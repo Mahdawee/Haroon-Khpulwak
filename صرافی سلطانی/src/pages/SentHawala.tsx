@@ -329,22 +329,22 @@ function SentModal({ open, onClose, currencies, customers, company, onSaved }: {
         <div className="entry-table-wrap" style={{ marginTop: 10 }}>
           <table className="tbl">
             <thead>
-              <tr><th>#</th><th>حواله</th><th>فرستنده</th><th>گیرنده</th><th>مبلغ ارسال</th><th>نرخ</th><th>از حساب</th><th>به حساب</th><th>کمیشن رسید</th><th>کمیشن برد</th><th>تاریخ</th><th>حذف</th></tr>
+              <tr><th>Date</th><th>Hawala#</th><th>Sender</th><th>Receiver</th><th>Send/Amount</th><th>Rate</th><th>Received/Amount</th><th>From/Acc</th><th>To/Acc</th><th>Dr/Com</th><th>Cr/Com</th><th>Action</th></tr>
             </thead>
             <tbody>
               {queue.map((r, i) => (
                 <tr key={i}>
-                  <td>{i + 1}</td>
+                  <td className="ltr">{r.date}</td>
                   <td className="ltr">{r.hawalaNum}</td>
                   <td>{r.sender}</td>
                   <td>{r.receiver}</td>
                   <td className="ltr money">{fmt(r.sendAmount)} <small>{ccyName(r.sendCurrency)}</small></td>
                   <td className="ltr">{r.hawalaIsRate === "exchange" ? fmt(r.rate, 2) : "—"}</td>
+                  <td className="ltr money">{fmt(r.recAmount || r.sendAmount)} <small>{ccyName(r.sendCurrency)}</small></td>
                   <td>{r.hawalaType === "sent_hawala_cash" ? company.name : nameOf(r.fromAccount)}</td>
                   <td>{nameOf(r.toAccount)}</td>
-                  <td className="ltr">{fmt(r.commission)}</td>
                   <td className="ltr">{fmt(r.debitCommission)}</td>
-                  <td className="ltr">{r.date}</td>
+                  <td className="ltr">{fmt(r.commission)}</td>
                   <td><button className="act danger" type="button" onClick={() => setQueue((q) => q.filter((_, k) => k !== i))}><Trash2 size={12} /></button></td>
                 </tr>
               ))}

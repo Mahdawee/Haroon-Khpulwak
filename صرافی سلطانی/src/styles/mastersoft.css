@@ -1056,3 +1056,445 @@ table.tbl.balance-popup th, .entry-table-wrap table.tbl th {
 .toast { border-radius: 10px; font-size: 11.5px; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: #d3dce8; border: 2px solid transparent; background-clip: padding-box; border-radius: 20px; }
+
+/* ==================================================================
+   Round 6 — ظاهر دقیق MasterSoft مستقیماً از custom.css و ویوهای Base app
+   ================================================================== */
+:root {
+  --ms-teal: #1bc5bd;
+  --ms-peach: #ffa800;
+  --ms-input: #d8f3fe;
+  --ms-input-line: #ccc6cd;
+  --ms-page: #f4f9fc;
+  --ms-navy: #1b1b28;
+  --ms-gray: #7e8299;
+  --m-primary: #1bc5bd;
+  --m-primary-2: #0fa79f;
+  --m-bg: #f4f9fc;
+  --m-line: #ebedf3;
+  --font: "DroidArabicKufi", "DroidArabicKufiRegular", "Vazirmatn", Tahoma, sans-serif;
+}
+body { font-family: var(--font); font-size: 13px; background: var(--ms-page); color: #222; }
+h1, h2, h3, h4, h5, h6, p, th, td, span, strong, a, li, label, button, .btn { font-family: var(--font); font-weight: 900; }
+label { font-size: 14px !important; color: #000 !important; font-weight: 900 !important; margin-bottom: 2px !important; display: block; width: 100%; text-align: right; }
+.form-group, .field { margin-bottom: 8px !important; }
+
+/* ---------- چیدمان اصلی ---------- */
+.app { grid-template-columns: 265px minmax(0,1fr); grid-template-rows: 65px minmax(0,1fr); }
+.topbar { height: 65px; border-bottom: 1px solid #ebedf3; background: #fff; padding: 0 16px; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+.sidebar { top: 65px; height: calc(100dvh - 65px); background: #fff; border-left: 1px solid #ebedf3; }
+
+/* برند و لوگوی اصلی */
+.sidebar-head {
+  display: flex !important; align-items: center; justify-content: center; height: 76px;
+  padding: 8px 14px !important; border-bottom: 0; background: #fff;
+}
+.sidebar-head img, .sidebar-head .logo-img { width: 160px; max-width: 100%; height: auto; }
+.sidebar-head .brand-copy { display: none; }
+.sidebar-branch { display: none !important; }
+.sidebar-nav { padding: 0 0 10px; }
+.nav-group { margin: 0; }
+.nav-group-head {
+  width: 100%; min-height: 42px; padding: 8px 22px; border: 0; background: transparent;
+  color: #000; font-size: 19px; font-weight: 900; text-align: right; border-radius: 0;
+  display: flex; align-items: center; gap: 8px; font-family: var(--font);
+}
+.nav-group-head:hover { background: #7e8299; color: #fff; }
+.nav-group-head .chev { margin-right: auto; color: #7e8299; }
+.nav-group-head:hover .chev { color: #fff; }
+.nav-group-head.closed { color: #000; }
+.nav-group-items { padding: 0; }
+.nav-item {
+  min-height: 38px; padding: 7px 24px 7px 36px; color: #000; font-size: 17px; font-weight: 900;
+  border-radius: 0; background: transparent; gap: 8px; line-height: 1.6;
+}
+.nav-item svg { width: 14px; height: 14px; color: #7e8299; order: 2; margin-right: auto; }
+.nav-item:hover { background: #7e8299; color: #fff; }
+.nav-item:hover svg { color: #fff; }
+.nav-item.active { background: #7e8299 !important; color: #fff !important; box-shadow: none; }
+.nav-item.active svg { color: #fff !important; }
+.sidebar-foot { border-top: 1px solid #ebedf3; padding: 10px 14px; }
+.user-chip b { font-size: 13px; }
+.user-chip span { font-size: 10px; }
+
+/* ---------- تاپ‌بار ---------- */
+.topbar-search { width: 260px; }
+.topbar-search .input {
+  height: 38px; border-radius: 4px; border: 1px solid #ccc6cd9e; background: #d8f3fe;
+  font-size: 12px; color: #222;
+}
+.topbar-search .input:focus { border-color: #1bc5bd; box-shadow: none; background: #d8f3fe; }
+.topbar-search-icon { color: #7e8299; top: 12px; }
+.topbar-scroll { height: 34px; border-radius: 4px; background: #3699ff; color: #fff; font-size: 12px; }
+.topbar-icons .icon-btn { width: 38px; height: 38px; border-radius: 4px; color: #7e8299; }
+.topbar-icons .icon-btn svg { width: 18px; height: 18px; }
+.topbar-icons .icon-btn:hover { background: #f3f6f9; color: #1bc5bd; }
+.topbar-title { display: block; margin-right: 14px; }
+.topbar-title h2 { font-size: 16px; font-weight: 900; color: #000; margin: 0; }
+.topbar-title .crumb { font-size: 10px; color: #7e8299; }
+.topbar .hamburger { display: none; }
+@media (max-width: 1024px) { .topbar .hamburger { display: grid; } .topbar-title { display: none; } }
+
+/* ---------- سرصفحه و محتوا ---------- */
+.page { padding: 0 0 30px; background: #f4f9fc; max-width: none; }
+.page-head {
+  background: #fff; margin: 0 0 14px; padding: 12px 24px; border-bottom: 1px solid #ebedf3;
+  display: flex; align-items: center; gap: 12px; min-height: 58px;
+}
+.page-head .title { font-size: 15px; color: #000; font-weight: 900; margin: 0; }
+.page-head .desc { font-size: 10.5px; color: #7e8299; }
+.page-head .actions { margin-right: auto; }
+.page-head .actions .btn { background: #f3f6f9; border-color: #f3f6f9; color: #3f4254; }
+.page-head .actions .btn-primary { background: #1bc5bd; border-color: #1bc5bd; color: #fff; }
+.page > .card, .page > div > .card { border-radius: 10px; border: 0; box-shadow: none; background: #fff; }
+.page > .card { margin: 0 20px; }
+.page > .grid, .page > .toolbar, .page > .page-head + * { margin-left: 20px; margin-right: 20px; }
+.page > .card { margin-left: 20px; margin-right: 20px; }
+.card { border-radius: 10px; border: 0; box-shadow: none; background: #fff; }
+.card-head { border-bottom: 1px solid #f3f6f9; padding: 12px 20px; }
+.card-head h3 { font-size: 14px; color: #000; }
+.card-body { padding: 1rem 2.25rem; }
+.toolbar { padding: 10px 16px; background: #fff; border-bottom: 1px solid #f3f6f9; gap: 8px; }
+
+/* ---------- فرم‌ها ---------- */
+.input, .select, textarea.input, .form-control {
+  height: 38px; border-radius: 4px; background: #d8f3fe !important;
+  border: 1px solid #ccc6cd9e !important; color: #222; font-size: 12px; padding: 0 10px;
+  box-shadow: none;
+}
+textarea.input, textarea.form-control { min-height: 62px; padding: 8px 10px; }
+.input:focus, .select:focus, textarea.input:focus, .form-control:focus {
+  border-color: #1bc5bd !important; box-shadow: none; background: #d8f3fe !important;
+}
+.input::placeholder, textarea.input::placeholder { color: #8b9aa1; font-size: 11px; }
+.select { padding-left: 26px; background-position: left 9px center; }
+input[type="checkbox"] { width: 15px; height: 15px; accent-color: #f64e60; }
+.field > label { font-size: 14px !important; color: #000 !important; text-align: right; margin-bottom: 2px; }
+
+/* ---------- دکمه‌ها ---------- */
+.btn {
+  height: 38px; border-radius: 4px; border: 1px solid #ebedf3; background: #f3f6f9;
+  color: #3f4254; font-size: 12px; font-weight: 900; padding: 0 15px; box-shadow: none;
+}
+.btn:hover { background: #e7eaef; border-color: #e7eaef; color: #3f4254; }
+.btn-primary { background: #3699ff; border-color: #3699ff; color: #fff; }
+.btn-primary:hover { background: #1a8cff; border-color: #1a8cff; color: #fff; }
+.btn-gold { background: #1bc5bd; border-color: #1bc5bd; color: #fff; }
+.btn-gold:hover { background: #0fa79f; border-color: #0fa79f; color: #fff; }
+.btn-danger { background: #f64e60; border-color: #f64e60; color: #fff; }
+.btn-sm { height: 30px; padding: 0 10px; font-size: 11px; }
+.btn-ghost { background: transparent; border-color: transparent; }
+
+/* ---------- جدول‌ها ---------- */
+table.tbl { border-collapse: collapse; font-size: 12px; width: 100%; }
+table.tbl th {
+  background: #1bc5bd; color: #000; font-size: 14px !important; font-weight: 900 !important;
+  padding: 8px 6px; border: 1px solid #ebedf3; text-align: center; text-transform: none;
+}
+table.tbl td {
+  padding: 5px 6px; border: 1px solid #ebedf3; font-size: 12px; text-align: center; background: #fff;
+  vertical-align: middle;
+}
+table.tbl tbody tr:hover td { background: #f8fbfd !important; }
+table.tbl tfoot td { background: #fff; border: 1px solid #ebedf3; padding: 6px; font-size: 12px; }
+table.tbl td.ltr, table.tbl th.ltr { text-align: center; direction: ltr; }
+table.tbl.stmt-tbl th, table.tbl.balance th { background: #1b1b28 !important; color: #fff !important; }
+.entry-table-wrap table.tbl th, table.tbl.bal-popup-tbl th { background: #fff !important; color: #000 !important; }
+.table-wrap { background: #fff; }
+.act { width: 25px; height: 25px; border-radius: 4px; background: #f3f6f9; color: #3699ff; }
+.act.danger { color: #f64e60; }
+
+/* هدر جدول‌های لیست بر اساس صفحه (کلاس‌های واقعی custom.css) */
+.page-sent table.tbl th, .page-received table.tbl th, .page-journal table.tbl th,
+.page-exchange table.tbl th, .page-transactions table.tbl th, .page-cheques table.tbl th,
+.page-expenses table.tbl th, .page-reports table.tbl th.hawala-head {
+  background: #ffa80063 !important; color: #000 !important;
+}
+.page-customers table.tbl th { background: #1bc5bd !important; color: #000 !important; }
+
+/* ---------- مودال‌ها ---------- */
+.overlay { background: rgba(0,0,0,.55); backdrop-filter: none; }
+.modal { border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.35); border: 0; }
+.modal.lg { width: min(1100px, 96vw); }
+.modal-head {
+  background: #fff; padding: 8px 18px; border-bottom: 1px solid #ebedf3; border-radius: 6px 6px 0 0;
+  min-height: 46px;
+}
+.modal-head h3 { font-size: 16px; color: #3f4254; font-weight: 900; }
+.modal-head .sub { font-size: 10px; color: #7e8299; }
+.modal-head .close { width: 26px; height: 26px; border: 0; background: transparent; color: #3f4254; font-size: 14px; border-radius: 4px; }
+.modal-body { padding: 18px 20px; background: #fff; }
+.modal-foot { background: #fff; border-top: 1px solid #ebedf3; padding: 10px 20px; border-radius: 0 0 6px 6px; }
+
+/* ---------- اجزای پاپ‌آپ‌ها، دقیقاً مثل ویوها ---------- */
+.entry-modal { font-size: 12px; }
+.entry-modal .field > label { text-align: right !important; font-size: 14px !important; font-weight: 900 !important; color: #000 !important; }
+.entry-modal .input, .entry-modal .select { text-align: right; }
+.entry-modal .input.ltr { text-align: right; direction: ltr; }
+.entry-balance-line span { color: #f64e60; font-size: 15px; font-weight: 900; }
+.entry-balance-line b { font-size: 16px; color: #000; }
+.entry-grid { gap: 8px 12px; }
+.group-box {
+  border: 2px solid #acb2b7; border-radius: 0; padding: 4px 8px 8px; background: #fff;
+}
+.group-box-head {
+  background: #fff !important; border: 0; border-bottom: 0; margin: 0 0 6px; padding: 2px;
+  font-size: 16px; font-weight: 900; color: #000; text-align: center;
+}
+.check-strip {
+  background: #f64e6024; border: 0; border-radius: 0; color: #f64e60; font-size: 14px;
+  padding: 10px 12px; grid-template-columns: 1fr 1fr;
+}
+.check-strip label { color: #f64e60; font-size: 14px; font-weight: 900; justify-content: flex-start; }
+.pill-add {
+  height: 38px; border-radius: 4px; background: #38bdf8; box-shadow: none;
+  font-size: 13px; font-weight: 900;
+}
+.entry-submit {
+  height: 38px; border-radius: 4px; background: #38bdf8; box-shadow: none;
+  font-size: 13px; font-weight: 900;
+}
+.customer-add-card {
+  background: #e8faf7; border: 1px solid #1bc5bd33; color: #0a9688; border-radius: 4px;
+  font-size: 13px; padding: 8px 10px;
+}
+.customer-add-card .plus { background: #ffc94d; color: #7a5200; }
+.warn-strip { background: #fff6e0; border: 1px solid #ffe7ad; color: #b7791f; border-radius: 4px; font-size: 12px; }
+.entry-table-wrap { border: 1px solid #ebedf3; border-radius: 0; }
+.entry-table-wrap table.tbl th { font-size: 13px !important; }
+.entry-table-wrap table.tbl td { padding: 4px; }
+
+/* کارت پاپ‌آپ بیلانس مثل MasterSoft */
+.modal:has(.bal-popup) { border-radius: 20px; }
+.modal:has(.bal-popup) .modal-head { border-radius: 20px 20px 0 0; border-bottom: 0; }
+.modal:has(.bal-popup) .modal-foot { border-radius: 0 0 20px 20px; border-top: 0; }
+
+@media (max-width: 1024px) {
+  .app { grid-template-columns: minmax(0,1fr); grid-template-rows: 65px minmax(0,1fr); }
+  .sidebar { top: 65px; height: calc(100dvh - 65px); width: 265px; }
+  .topbar { height: 65px; }
+  .page-head { padding: 10px 14px; }
+  .page > .card { margin-left: 10px; margin-right: 10px; }
+}
+
+/* تاپ‌بار اصلی: خوش آمدید + تکمه‌های ۷۰×۷۰ مانند rightbar.php */
+.topbar { justify-content: flex-start; gap: 14px; overflow: visible; }
+.ms-welcome { flex: 1 1 auto; min-width: 0; }
+.ms-welcome h1 {
+  margin: 0; font-size: 18px; line-height: 1.5; font-weight: 900; color: #000;
+  text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ms-shortcuts { display: flex; align-items: center; gap: 2px; }
+.ms-shortcut {
+  width: 60px; height: 60px; border: 0; background: transparent; color: #000;
+  display: grid; place-items: center; border-radius: 50%; position: relative; cursor: pointer;
+  transition: background .15s;
+}
+.ms-shortcut svg { width: 27px; height: 27px; stroke-width: 1.8; }
+.ms-shortcut:hover { background: #f3f6f9; }
+.ms-shortcut.pulse-warning { color: #ffb822; }
+.ms-shortcut.pulse-info { color: #3699ff; }
+.ms-shortcut.pulse-danger { color: #f64e60; }
+.ms-shortcut.pulse-success { color: #1bc5bd; }
+.ms-shortcut::after {
+  content: ""; position: absolute; inset: 7px; border-radius: 50%; border: 1px solid currentColor;
+  opacity: .55; animation: msPulse 1.8s ease-out infinite;
+}
+@keyframes msPulse { 0% { transform: scale(.86); opacity: .55; } 70% { transform: scale(1.18); opacity: 0; } 100% { opacity: 0; } }
+.topbar-search { margin-right: auto; width: 240px; }
+.topbar-scroll, .topbar-icons { display: none !important; }
+.topbar-title { display: none !important; }
+.topbar-user { margin-right: 4px; }
+@media (max-width: 1200px) { .ms-welcome h1 { font-size: 14px; } .ms-shortcut { width: 46px; height: 46px; } .ms-shortcut svg { width: 22px; height: 22px; } }
+@media (max-width: 900px) { .ms-welcome, .topbar-search { display: none; } .ms-shortcuts { margin-right: auto; } }
+
+/* ارتفاع دقیق هدر برای تکمه‌های ۷۰ پیکسلی */
+.app { grid-template-rows: 80px minmax(0,1fr); }
+.topbar { height: 80px; }
+.sidebar { top: 80px; height: calc(100dvh - 80px); }
+.ms-shortcut { width: 70px; height: 70px; }
+.ms-shortcut svg { width: 30px; height: 30px; }
+.sr-only { position:absolute!important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
+/* ---------- صفحهٔ ورود، مطابق resources/views/login.php ---------- */
+.ms-login { min-height: 100dvh; display: flex; flex-direction: row; background: #fff; font-family: var(--font); direction: rtl; }
+.ms-login-aside {
+  width: 43%; min-height: 100dvh; background-size: cover; background-position: center; background-repeat: no-repeat;
+  background-color: #1b1b28;
+}
+.ms-login-content { flex: 1; display: flex; align-items: center; justify-content: center; padding: 30px; background: #fff; }
+.ms-login-form { width: 100%; max-width: 420px; text-align: center; }
+.ms-login-logo { display: inline-block; margin-bottom: 24px; }
+.ms-login-logo img { max-height: 90px; max-width: 280px; width: auto; }
+.ms-login-form h3 { font-size: 26px; font-weight: 900; color: #1b1b28; margin: 0 0 4px; }
+.ms-login-sub { font-size: 13px; color: #7e8299; font-weight: 900; margin: 0 0 30px; }
+.ms-login-body { text-align: right; }
+.ms-login-input { height: 46px !important; padding: 0 16px !important; border-radius: 4px !important; border: 0 !important; background: #f3f6f9 !important; font-size: 13px; }
+.ms-login-input:focus { background: #ebedf3 !important; }
+.ms-login-action { display: flex; justify-content: flex-start; margin-top: 4px; }
+.ms-login-btn { height: 44px !important; padding: 0 34px !important; background: #1bc5bd; border-color: #1bc5bd; color: #fff; font-size: 13px; box-shadow: 0 2px 6px rgba(27,197,189,.35); }
+.ms-login-btn:hover { background: #0fa79f; border-color: #0fa79f; }
+.ms-login-error { background: #ffe2e5; color: #f64e60; padding: 9px 12px; font-size: 12px; margin-bottom: 12px; border-radius: 4px; }
+.ms-login-demo { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 26px; }
+.ms-login-demo .btn { font-size: 10px; height: 26px; color: #7e8299; }
+@media (max-width: 900px) { .ms-login-aside { display: none; } .ms-login-content { padding: 20px; } }
+
+/* ---------- داشبورد مطابق dashboard.php / screenshots/dashboard.png ---------- */
+.ms-dashboard { padding: 10px 16px 30px; background: #f4f9fc; }
+.ms-dash-row4 { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin-bottom: 14px; }
+.ms-dash-card { background: #fff; border: 0; border-radius: 6px; box-shadow: none; min-height: 210px; }
+.ms-dash-card .card-body { padding: 14px 16px !important; }
+.ms-dash-stack { display: flex; flex-direction: column; gap: 2px; }
+.ms-dash-title { color: #59d0ff !important; font-size: 21px; font-weight: 900; margin-bottom: 8px; cursor: default; }
+.ms-dash-line { display: flex; align-items: baseline; gap: 5px; font-size: 17px; font-weight: 900; color: #222; direction: ltr; justify-content: flex-end; }
+.ms-dash-line small { color: #9aa4b2; font-size: 11px; font-weight: 900; }
+.ms-dash-line.red { color: red !important; } .ms-dash-line.green { color: green !important; }
+.ms-dash-row-main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(240px, 1fr); gap: 14px; margin-bottom: 14px; align-items: start; }
+.ms-dash-sheet .card-body { padding: 12px 14px !important; }
+.ms-sheet-title { font-size: 17px; font-weight: 900; color: #222; text-align: center; margin: 0 0 10px; }
+.ms-sheet-tbl { font-size: 11px; }
+.ms-sheet-tbl th { background: #fff !important; color: #333 !important; border: 1px solid #e2e8f0 !important; font-size: 11px !important; padding: 8px 3px !important; }
+.ms-sheet-tbl td { border: 1px solid #e2e8f0 !important; font-size: 11px; padding: 4px 3px !important; color: #222; }
+.ms-sheet-tbl tfoot td { background: #ededed !important; font-size: 12px; font-weight: 900; color: #222; }
+.ms-sheet-ccy { color: #f64e60 !important; direction: ltr; }
+.ms-sheet-profit { margin-top: 10px; background: #1bc5bd; color: #fff; text-align: center; padding: 6px; display: flex; gap: 12px; justify-content: center; font-size: 13px; }
+.ms-dash-activities { min-height: 100%; }
+.ms-dash-activities .card-head { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #f1f4f8; padding: 10px 14px; }
+.ms-dash-activities .card-head h3 { font-size: 15px; margin: 0; }
+.ms-dash-activities .card-head .select { margin-right: auto; }
+.ms-activity-list { padding: 6px 12px; max-height: 560px; overflow: auto; }
+.ms-activity { padding: 8px 0; border-bottom: 1px dashed #ebedf3; font-size: 11.5px; }
+.ms-activity-head { display: flex; gap: 6px; align-items: center; color: #333; }
+.ms-dot { width: 7px; height: 7px; border-radius: 50%; background: #3699ff; flex: 0 0 auto; }
+.ms-dot.green { background: #1bc5bd; }
+.ms-activity-meta { color: #9aa4b2; font-size: 9.5px; margin-top: 2px; direction: ltr; text-align: right; }
+.ms-activity-empty { padding: 14px; color: #9aa4b2; font-size: 12px; }
+.ms-dash-row-bottom { display: grid; grid-template-columns: minmax(0, 3fr) minmax(240px, 1fr); gap: 14px; }
+.ms-dash-cash3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
+.ms-dash-cash3 .ms-dash-card { min-height: 190px; }
+.ms-dash-quick .card-head { padding: 10px 14px; border-bottom: 1px solid #f1f4f8; }
+.ms-dash-quick .card-head h3 { font-size: 15px; margin: 0; }
+.ms-quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding: 12px 14px !important; }
+.ms-quick-grid .btn { height: 34px; font-size: 11px; background: #f3f6f9; }
+.ms-dash-branch { margin-top: auto; padding: 10px 14px; border-top: 1px solid #f1f4f8; font-size: 10.5px; color: #7e8299; }
+@media (max-width: 1100px) {
+  .ms-dash-row4 { grid-template-columns: 1fr 1fr; }
+  .ms-dash-row-main, .ms-dash-row-bottom { grid-template-columns: 1fr; }
+  .ms-dash-cash3 { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 700px) { .ms-dash-row4, .ms-dash-cash3 { grid-template-columns: 1fr; } }
+
+/* ---------- فلتر و جدول جمع/بنام مطابق الروزنامچه ---------- */
+.ms-filter-card { background: #fff; border: 0; border-radius: 0; padding: 22px 24px 16px; margin-bottom: 14px; }
+.ms-filter-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px 34px; }
+.ms-filter-grid .field { margin-bottom: 2px !important; }
+.ms-filter-grid label { text-align: right; font-size: 14px !important; color: #000 !important; }
+.ms-filter-gap { display: none; }
+.ms-filter-btn {
+  display: block; width: 235px; height: 48px; margin: 14px auto 0; border: 0; border-radius: 22px;
+  background: #38bdf8; color: #fff; font-size: 14px; font-weight: 900; cursor: pointer;
+  box-shadow: 0 4px 10px rgba(56,189,248,.35);
+}
+.ms-filter-btn:hover { background: #22aef0; }
+.ms-list-card { border-radius: 0; background: #fff; }
+.ms-list-card .tbl { margin-top: 14px; }
+.ms-list-card .tbl th { background: #ffdf9f !important; color: #333 !important; border: 1px solid #fff; font-size: 15px !important; }
+.ms-row-debit td { background: #f64e6036 !important; }
+.ms-row-credit td { background: #1bc5bd36 !important; }
+.ms-date-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; direction: ltr; }
+.ms-time-chip { background: #ffa800; color: #fff; font-size: 9px; padding: 1px 5px; border-radius: 8px; font-weight: 900; }
+.ms-account-cell { display: flex; gap: 4px; justify-content: flex-end; font-size: 12.5px; }
+.ms-account-cell b { font-weight: 900; }
+.ms-account-cell span { color: #333; }
+.tbl-act { display: flex; gap: 3px; justify-content: center; }
+.act-view { background: #fff3cd !important; color: #ffa800 !important; }
+.act-del { background: #ffe2e5 !important; color: #f64e60 !important; }
+@media (max-width: 900px) { .ms-filter-grid { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- پاپ‌آپ بیلانس دقیقاً مثل اسکرین‌شات ---------- */
+.overlay.balance { background: rgba(15,23,42,.16) !important; backdrop-filter: none !important; }
+.modal.balance {
+  width: 420px !important; max-width: 94vw !important; border-radius: 20px !important;
+  box-shadow: 0 18px 60px rgba(0,0,0,.28) !important; overflow: hidden;
+}
+.modal.balance .modal-head {
+  border: 0 !important; padding: 12px 16px 2px !important; justify-content: center !important;
+  position: relative; min-height: 34px;
+}
+.modal.balance .modal-head > div { width: 100%; text-align: center; }
+.modal.balance .modal-head h3 { font-size: 13px !important; color: #111 !important; }
+.modal.balance .modal-head .sub { font-size: 11px; color: #444; margin-top: 4px; }
+.modal.balance .modal-head .close {
+  position: absolute; left: 10px; top: 8px; width: 24px; height: 24px; background: transparent !important;
+  color: #9aa4b2 !important; border: 0 !important; font-size: 13px;
+}
+.modal.balance .modal-body { padding: 4px 16px 8px !important; }
+.modal.balance .modal-foot { border: 0 !important; padding: 0 16px 12px !important; background: #fff; }
+.modal.balance .bal-popup-tbl th { background: #fff !important; color: #555 !important; border: 0 !important; font-size: 11px !important; font-weight: 500 !important; border-bottom: 1px solid #ebedf3 !important; }
+.modal.balance .bal-popup-tbl td { border: 0 !important; border-bottom: 1px solid #f1f4f8 !important; font-size: 11px; padding: 6px 4px !important; }
+.modal.balance .bal-popup-tbl tbody tr:hover td { background: #f7fbff !important; cursor: pointer; }
+.modal.balance .bal-popup-tbl .ccy-chip { background: #1bc5bd !important; color: #fff !important; border-radius: 3px; font-size: 10px; padding: 1px 6px; }
+.modal.balance .bal-num { font-weight: 900; }
+.modal.balance .bal-num.pos { color: #f64e60 !important; }
+.modal.balance .bal-num.neg { color: #1bc5bd !important; }
+.modal.balance .bal-num.zero { color: #1bc5bd !important; }
+.modal.balance .bal-rate { color: #222; }
+.modal.balance .bal-popup-sum { display: none; }
+.modal.balance .bal-popup-hint { display: none; }
+.modal.balance .bal-modal-foot { display: flex; gap: 6px; justify-content: flex-start; }
+.modal.balance .bal-modal-foot .btn {
+  height: 26px !important; background: #fff !important; border: 1px solid #59d0ff !important;
+  color: #59d0ff !important; font-size: 10px !important; padding: 0 9px !important; border-radius: 4px !important;
+}
+
+/* ---------- منوی ثبت سریع مثل «popup start» ---------- */
+.quick-menu {
+  background: #1b2437 !important; border-radius: 12px !important; padding: 12px 14px 16px !important;
+  width: 250px !important; box-shadow: 0 18px 48px rgba(0,0,0,.45) !important; border: 0 !important;
+}
+.quick-menu-title {
+  background: #2563eb; color: #fff; text-align: center; font-size: 14px; font-weight: 900;
+  padding: 5px 0; margin: 0 24px 12px; display: block;
+}
+.quick-menu-item {
+  width: 100%; height: 38px; margin-bottom: 9px; border-radius: 20px; background: rgba(255,255,255,.02) !important;
+  border: 1px solid currentColor !important; color: #1bc5bd; font-size: 13px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center; gap: 8px; direction: rtl;
+}
+.quick-menu-item svg { width: 15px; height: 15px; }
+.quick-menu-item:hover { background: rgba(255,255,255,.08) !important; }
+.quick-menu-item.qmi-0 { color: #2dd4bf; }
+.quick-menu-item.qmi-1 { color: #38bdf8; }
+.quick-menu-item.qmi-2 { color: #f87171; }
+.quick-menu-item.qmi-3 { color: #a78bfa; }
+.quick-menu-item.qmi-4 { color: #2dd4bf; }
+.quick-menu-item.qmi-5 { color: #38bdf8; }
+.quick-menu-item.qmi-6 { color: #f87171; }
+
+/* پاپ‌آپ جمع/بنام: دقیقاً مثل اسکرین‌شات */
+.modal:has(.entry-modal) { width: min(800px, 95vw); }
+.modal:has(.entry-modal) .modal-head { justify-content: center; position: relative; border-bottom: 0; padding: 10px 18px 4px; }
+.modal:has(.entry-modal) .modal-head > div { width: 100%; text-align: center; }
+.modal:has(.entry-modal) .modal-head .close { position: absolute; left: 12px; top: 8px; font-size: 14px; color: #9aa4b2; }
+.modal:has(.entry-modal) .modal-body { padding: 8px 16px 14px; }
+.modal:has(.entry-modal) .entry-grid-3 { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+.modal:has(.entry-modal) .entry-balance-line { justify-content: flex-start; font-size: 14px; }
+.modal:has(.entry-modal) .entry-balance-line span { font-size: 14px; }
+.modal:has(.entry-modal) .check-strip { border-radius: 0; padding: 12px 16px; margin-top: 12px; }
+.modal:has(.entry-modal) .check-strip label { font-size: 14px; color: #f64e60; }
+.modal:has(.entry-modal) .pill-add,
+.modal:has(.entry-modal) .entry-submit {
+  width: 100%; height: 32px; border: 0; border-radius: 16px; background: #59d0ff; color: #fff;
+  font-size: 12px; font-weight: 900; cursor: pointer;
+}
+.modal:has(.entry-modal) .entry-table-wrap { margin-top: 12px; border: 0; }
+.modal:has(.entry-modal) .entry-table-wrap th { font-size: 13px !important; background: #fff !important; border: 1px solid #ebedf3 !important; }
+.modal:has(.entry-modal) .entry-table-wrap td { border: 1px solid #ebedf3; }
+
+/* اصلاح چیدمان فلکس اصلی: سایدبار تمام‌قد، هدر فقط سمت محتوا */
+.sidebar { top: 0 !important; height: 100dvh !important; width: 264px !important; flex: 0 0 264px !important; }
+.sidebar-foot { border-top: 1px solid #ebedf3 !important; }
+.user-chip b { color: #000 !important; }
+.user-chip span { color: #7e8299 !important; }
+.user-chip .avatar { background: #e8faf7 !important; color: #0a9688 !important; }
+.sidebar-close { display: none !important; }

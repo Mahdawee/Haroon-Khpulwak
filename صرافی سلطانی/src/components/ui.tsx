@@ -41,10 +41,11 @@ export function useToast() { return useContext(ToastCtx); }
 /* Modal                                                               */
 /* ------------------------------------------------------------------ */
 export function Modal({
-  open, onClose, title, sub, children, footer, size = "",
+  open, onClose, title, sub, children, footer, size = "", variant = "",
 }: {
   open: boolean; onClose: () => void; title: string; sub?: string;
   children: React.ReactNode; footer?: React.ReactNode; size?: "" | "lg" | "xl";
+  variant?: "" | "balance";
 }) {
   useEffect(() => {
     if (!open) return;
@@ -55,8 +56,8 @@ export function Modal({
   }, [open, onClose]);
   if (!open) return null;
   return createPortal(
-    <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={`modal ${size}`} role="dialog" aria-modal="true">
+    <div className={`overlay ${variant}`} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={`modal ${size} ${variant}`} role="dialog" aria-modal="true">
         <div className="modal-head">
           <div>
             <h3>{title}</h3>

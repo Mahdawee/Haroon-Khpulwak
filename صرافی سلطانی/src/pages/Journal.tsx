@@ -81,26 +81,42 @@ export default function Journal() {
           </>
         }
       />
-      <div className="card">
-        <div className="toolbar">
-          <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="جستجوی حساب، شرح یا نمبر سند…" style={{ flex: 1, minWidth: 200 }} />
-          <select className="select" value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} style={{ width: 120 }}>
-            <option value="">همه انواع</option>
-            <option value="debit">بنام (برد)</option>
-            <option value="credit">جمع (رسید)</option>
-          </select>
-          <select className="select" value={currency} onChange={(e) => { setCurrency(e.target.value); setPage(1); }} style={{ width: 130 }}>
-            <option value="">همه ارزها</option>
-            {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
-          </select>
-          <input className="input" type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} style={{ width: 135 }} title="از تاریخ" />
-          <input className="input" type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} style={{ width: 135 }} title="الی تاریخ" />
-          {(q || type || currency || from || to) && (
-            <button className="btn btn-sm btn-ghost" onClick={() => { setQ(""); setType(""); setCurrency(""); setFrom(""); setTo(""); setPage(1); }}>
-              <X size={13} /> پاک کردن
-            </button>
-          )}
+      <div className="ms-filter-card">
+        <div className="ms-filter-grid">
+          <Field label="وارد کنید">
+            <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="وارد کنید" />
+          </Field>
+          <Field label="واحد پول">
+            <select className="select" value={currency} onChange={(e) => { setCurrency(e.target.value); setPage(1); }}>
+              <option value="">--انتخاب کنید--</option>
+              {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
+            </select>
+          </Field>
+          <Field label="تایپ کنید">
+            <select className="select" value={type} onChange={(e) => { setType(e.target.value); setPage(1); }}>
+              <option value="">--انتخاب کنید--</option>
+              <option value="debit">بنام</option>
+              <option value="credit">جمع</option>
+            </select>
+          </Field>
+          <Field label="از تاریخ">
+            <input className="input ltr" type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} />
+          </Field>
+          <div className="ms-filter-gap" />
+          <Field label="الی تاریخ">
+            <input className="input ltr" type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} />
+          </Field>
+          <Field label="به ترتیب">
+            <select className="select" defaultValue="date_desc">
+              <option value="date_desc">به تاریخ</option>
+              <option value="alpha">به الفبا</option>
+            </select>
+          </Field>
         </div>
+        <button className="ms-filter-btn" onClick={() => setPage(1)}>جستجو</button>
+      </div>
+
+      <div className="card ms-list-card">
         {error && <ErrorBox error={error} onRetry={reload} />}
         {loading && !data ? <Loading /> : data ? (
           <>
@@ -109,44 +125,42 @@ export default function Journal() {
                 <table className="tbl">
                   <thead>
                     <tr>
-                      <th style={{ width: 48 }}>شماره</th>
-                      <th>تاریخ</th>
+                      <th style={{ width: 70 }}>#Sr</th>
+                      <th style={{ width: 120 }}>تاریخ</th>
                       <th>حساب</th>
-                      <th className="ltr">نرخ</th>
-                      <th>نوعیت</th>
-                      <th className="ltr">جمع (رسید)</th>
-                      <th className="ltr">بنام (برد)</th>
-                      <th>تفصیل</th>
-                      <th>ثبت‌کننده</th>
-                      <th style={{ width: 62 }}>عملیات</th>
+                      <th className="ltr" style={{ width: 120 }}>جمع</th>
+                      <th className="ltr" style={{ width: 120 }}>بنام</th>
+                      <th>شرح</th>
+                      <th style={{ width: 90 }}>انجام</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.rows.map((j, i) => {
                       const credit = j.transaction_type === "credit";
+                      const ccyName = credit ? j.recieved_currency_name : j.paid_currency_name;
+                      const time = (j.created_at || "").slice(11, 19);
                       return (
-                        <tr key={j.uid}>
-                          <td>{(page - 1) * 25 + i + 1}</td>
-                          <td><DateText value={j.journal_date} /></td>
+                        <tr key={j.uid} className={credit ? "ms-row-credit" : "ms-row-debit"}>
+                          <td>{50000 + (page - 1) * 25 + i + 1}</td>
                           <td>
-                            <div className="cust-cell">
-                              <span className="avatar-sm" style={{ background: j.account === company.uid ? "#0e9f98" : "#3699ff" }}>{j.account_name?.slice(0, 1) || "؟"}</span>
-                              <div>
-                                <b>{j.account_name || j.firstname || "—"}</b>
-                                <span>{j.account === company.uid ? "حساب شرکت" : (j.recieved_currency_name || j.paid_currency_name || "مشتری")}</span>
-                              </div>
+                            <div className="ms-date-cell">
+                              <span dir="ltr">{j.journal_date}</span>
+                              {time && <span className="ms-time-chip" dir="ltr">{time}</span>}
                             </div>
                           </td>
-                          <td className="ltr">{j.rate ? fmt(j.rate, 4) : "—"}</td>
-                          <td><span className={`chip ${credit ? "green" : "red"}`}>{credit ? "جمع" : "بنام"}</span></td>
-                          <td className="ltr money" style={{ color: "#0e9f98" }}>{Number(j.recieved_amount) ? fmt(j.recieved_amount) : "—"}</td>
-                          <td className="ltr money" style={{ color: "#f64e60" }}>{Number(j.paid_amount) ? fmt(j.paid_amount) : "—"}</td>
-                          <td style={{ maxWidth: 260, fontSize: 10.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={j.description || ""}>{j.description || "—"}</td>
-                          <td style={{ fontSize: 10.5, color: "var(--muted)" }}>{j.user_name || "—"}</td>
+                          <td style={{ textAlign: "right" }}>
+                            <div className="ms-account-cell">
+                              <b>{j.account_name || j.firstname || "—"}</b>
+                              <span>({j.lastname || j.ccy_name || ""})</span>
+                            </div>
+                          </td>
+                          <td className="ltr">{credit ? fmt(j.recieved_amount) : "0.00"} <small>{credit ? ccyName : ""}</small></td>
+                          <td className="ltr">{!credit ? fmt(j.paid_amount) : "0.00"} <small>{!credit ? ccyName : ""}</small></td>
+                          <td style={{ maxWidth: 260, fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={j.description || ""}>{j.description || "—"}</td>
                           <td>
                             <div className="tbl-act">
-                              <button className="act" title="مشاهده" onClick={() => setSelected(j)}><Eye /></button>
-                              <button className="act danger" title="حذف" onClick={() => setDeleting(j)}><Trash2 /></button>
+                              <button className="act act-view" title="مشاهده" onClick={() => setSelected(j)}><Eye size={11} /></button>
+                              <button className="act act-del" title="حذف" onClick={() => setDeleting(j)}><Trash2 size={11} /></button>
                             </div>
                           </td>
                         </tr>
@@ -257,18 +271,13 @@ function NewJournalModal({ open, onClose, currencies, company, customers, onSave
   const totalDebit = queue.filter((r) => r.transType === "debit").reduce((s, r) => s + num(r.amount), 0);
 
   return (
-    <Modal open={open} onClose={onClose} size="lg" title="مطلب ثبت شده در روزنامه، قلم روزنامه، دفتر روزنامه"
-      footer={<button className="entry-submit" disabled={busy} onClick={submit}>{busy ? <span className="spinner light" /> : "ثبت"}</button>}>
+    <Modal open={open} onClose={onClose} size="lg" title="مطلب ثبت شده در روزنامه، فلم روزنامه، دفتر روزنامه">
       <div className="entry-modal">
-        <div className="entry-grid entry-grid-3" style={{ marginBottom: 12, alignItems: "end" }}>
+        <div className="entry-grid entry-grid-2" style={{ marginBottom: 10 }}>
           <div className="entry-balance-line" style={{ alignItems: "flex-start" }}>
             <span>موجودی حساب جمع</span>
           </div>
           <div className="entry-balance-line"><span>موجودی حساب بنام</span></div>
-          <button type="button" className="customer-add-card" onClick={() => { onClose(); navigate("/customers?new=1"); }}>
-            <span className="plus">+</span>
-            <span>ثبت مشتری<br />متفرقه</span>
-          </button>
         </div>
 
         <div className="entry-grid entry-grid-3">
@@ -290,7 +299,7 @@ function NewJournalModal({ open, onClose, currencies, company, customers, onSave
             </select>
           </Field>
           <Field label="مبلغ"><input className="input ltr" inputMode="decimal" placeholder="مبلغ" value={entry.amount} onChange={(e) => set("amount", e.target.value)} /></Field>
-          <Field label="شرح"><textarea className="input" rows={2} placeholder="شرح" value={entry.description} onChange={(e) => set("description", e.target.value)} /></Field>
+          <Field label="شرح"><input className="input" placeholder="شرح" value={entry.description} onChange={(e) => set("description", e.target.value)} /></Field>
         </div>
 
         <div className="check-strip" style={{ marginTop: 12 }}>
@@ -298,7 +307,7 @@ function NewJournalModal({ open, onClose, currencies, company, customers, onSave
           <label><input type="checkbox" checked={comm} onChange={(e) => setComm(e.target.checked)} /> همین معامله مربوط کمیشن است؟</label>
         </div>
 
-        <button type="button" className="pill-add" style={{ marginTop: 12 }} onClick={addRow}>افزودن به لیست</button>
+        <button type="button" className="pill-add" style={{ marginTop: 10 }} onClick={addRow}>افزودن به لیست</button>
 
         <div className="entry-table-wrap">
           <table className="tbl">
@@ -325,6 +334,9 @@ function NewJournalModal({ open, onClose, currencies, company, customers, onSave
             </tfoot>
           </table>
         </div>
+        <button type="button" className="entry-submit" style={{ marginTop: 10 }} disabled={busy} onClick={submit}>
+          {busy ? <span className="spinner light" /> : "ثبت"}
+        </button>
       </div>
     </Modal>
   );

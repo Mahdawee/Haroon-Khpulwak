@@ -4,7 +4,7 @@ import {
   ArrowDown, ArrowLeftRight, BadgeDollarSign, BarChart3, Bell, BookOpen, CalendarDays,
   ChevronDown, CreditCard, Download, FileSpreadsheet, Grid3X3, Landmark, LayoutDashboard, LogOut, Menu,
   MessageSquare, ReceiptText, Search, Settings, SlidersHorizontal, Users, Wallet, X,
-  Building2, CircleDollarSign, ArrowDownUp, UserCog, Clock3,
+  Building2, CircleDollarSign, ArrowDownUp, UserCog, Clock3, UserPlus, Scale, ArrowRightLeft, Plus,
 } from "lucide-react";
 import { useApp, loadCustomersForPicker } from "../state/app";
 import { logout } from "../db/auth";
@@ -175,11 +175,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <div className="app">
       <aside className={`sidebar ${open ? "open" : ""}`}>
         <div className="sidebar-head">
-          <Logo size={39} />
-          <div>
-            <b>صرافی سلطانی</b>
-            <span>سیستم مدیریت صرافی · MASTERSOFT STYLE</span>
-          </div>
+          <img src="/nlogo.png" alt="صرافی سلطانی" className="logo-img" />
+          <span className="sr-only">صرافی سلطانی</span>
           <button className="icon-btn sidebar-close" onClick={() => setOpen(false)} aria-label="بستن منو"><X size={16} /></button>
         </div>
         <div className="sidebar-branch">
@@ -251,6 +248,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {open && <div className="mobile-scrim" onClick={() => setOpen(false)} />}
 
       <header className="topbar">
+        <div className="ms-welcome">
+          <h1>خوش آمدید {user?.name || "کاربر"} به {branchName || "صرافی سلطانی"}</h1>
+        </div>
+        <div className="ms-shortcuts" title="ثبت معاملات">
+          <button type="button" className="ms-shortcut pulse-warning" title="مشتری جدید" onClick={() => navigate("/customers?new=1")}><UserPlus /></button>
+          <button type="button" className="ms-shortcut pulse-info" title="رسید/برد" onClick={() => navigate("/journal?new=1")}><ReceiptText /></button>
+          <button type="button" className="ms-shortcut pulse-danger" title="ثبت تبادله" onClick={() => navigate("/exchange?new=1")}><Scale /></button>
+          <button type="button" className="ms-shortcut pulse-success" title="ثبت انتقالات حساب ها" onClick={() => navigate("/transactions?new=1")}><Grid3X3 /></button>
+          <button type="button" className="ms-shortcut pulse-warning" title="ثبت حواله ارسالی" onClick={() => navigate("/sent?new=1")}><ArrowRightLeft /></button>
+          <button type="button" className="ms-shortcut pulse-success" title="ثبت حواله دریافتی" onClick={() => navigate("/received?new=1")}><BadgeDollarSign /></button>
+        </div>
         <div className="topbar-search" title="جستجوی مشتری — انتخاب مشتری بیلانس او را باز می‌کند">
           <Search className="topbar-search-icon" />
           <CustomerPicker
@@ -285,6 +293,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {quickOpen && <div className="quick-scrim" onClick={() => setQuickOpen(false)} />}
       {quickOpen && (
         <div className="quick-menu" role="menu">
+          <span className="quick-menu-title">ثبت معاملات</span>
           {[
             { to: "/journal?new=1", label: "جمع و بنام" },
             { to: "/exchange?new=1", label: "تبادله" },
@@ -293,14 +302,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
             { to: "/expenses", label: "مصارف" },
             { to: "/sent?new=1", label: "ارسال حواله" },
             { to: "/received?new=1", label: "دریافت حواله" },
-          ].map((q) => (
-            <button key={q.to} className="quick-menu-item" role="menuitem"
-              onClick={() => { setQuickOpen(false); navigate(q.to); }}>{q.label}</button>
+          ].map((q, i) => (
+            <button key={q.to} className={`quick-menu-item qmi-${i}`} role="menuitem"
+              onClick={() => { setQuickOpen(false); navigate(q.to); }}><Plus size={15} />{q.label}</button>
           ))}
         </div>
       )}
       <div className="main">
-        <main className="page">{children}</main>
+        <main className={`page page-${location.pathname.split("/")[1] || "dashboard"}`}>{children}</main>
       </div>
 
       <Modal
@@ -309,6 +318,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         title="بیلانس حساب انتخاب شده"
         sub={balanceFor ? `${balanceFor.account ?? "—"} (${balanceFor.name_full || "بدون نام"})` : undefined}
         size="lg"
+        variant="balance"
         footer={
           <div className="bal-modal-foot">
             <button className="btn btn-sm" onClick={() => setBalanceFor(null)}>بستن</button>

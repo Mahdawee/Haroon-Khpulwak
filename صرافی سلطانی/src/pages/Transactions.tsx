@@ -228,7 +228,7 @@ function TxModal({ open, onClose, currencies, customers, onSaved }: {
         <div className="entry-table-wrap">
           <table className="tbl">
             <thead>
-              <tr><th>#</th><th>واحد پول</th><th>بنام حساب</th><th>مبلغ بنام</th><th>کمیشن برد</th><th>جمع حساب</th><th>مبلغ جمع</th><th>کمیشن رسید</th><th>انجام دادن</th></tr>
+              <tr><th>ترانس #</th><th>واحد پول</th><th>بنام حساب</th><th>مبلغ بنام</th><th>کمیشن برد</th><th>جمع   حساب</th><th>مبلغ جمع</th><th>کمیشن رسید</th><th>انجام دادن</th></tr>
             </thead>
             <tbody>
               {queue.map((r, i) => (
