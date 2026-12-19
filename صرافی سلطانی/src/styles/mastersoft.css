@@ -1509,3 +1509,16 @@ table.tbl .act, table.tbl .tbl-act .act {
 table.tbl .act svg { width: 11px; height: 11px; }
 table.tbl .act.danger, table.tbl .act-del { background: #ffe2e5 !important; color: #f64e60 !important; }
 table.tbl .act-view { background: #fff4de !important; color: #ffa800 !important; }
+
+.modal:has(.entry-modal) .input,
+.modal:has(.entry-modal) .select,
+.modal:has(.entry-modal) .form-control { height: 32px !important; font-size: 12px; }
+.modal:has(.entry-modal) textarea.input { height: auto !important; min-height: 48px; }
+.modal:has(.entry-modal) .field > label { font-size: 13px !important; }
+
+/* نوار عنوان صفحه، فشرده مثل breadcrumb بالای صفحات MasterSoft */
+.page-head { min-height: 36px; height: 36px; padding: 3px 18px !important; margin-bottom: 8px !important; border-bottom: 0 !important; }
+.page-head .title { font-size: 13px !important; color: #555 !important; font-weight: 700 !important; }
+.page-head .desc { display: none !important; }
+.page-head .actions { gap: 5px !important; }
+.page-head .actions .btn { height: 26px !important; font-size: 10.5px !important; padding: 0 8px !important; }
