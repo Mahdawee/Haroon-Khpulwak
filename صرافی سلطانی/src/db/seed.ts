@@ -1,4 +1,4 @@
-import { all, first, run, scalar, transaction } from "./database";
+import { all, first, getMeta, run, scalar, transaction } from "./database";
 import { hashPassword } from "./auth";
 import { insertRow, nowSql, todaySql, uid, toNum } from "./util";
 import { addDays } from "../lib/jalali";
@@ -14,10 +14,17 @@ export async function ensureSeed(): Promise<void> {
   if (seeded) return;
   const n = Number((await scalar<number>(`SELECT COUNT(*) FROM customers`)) ?? 0);
   if (n === 0) {
+    // blank_start یعنی کاربر «شروع از صفر» را زده است؛ فقط حساب‌های سیستمی ساخته می‌شوند
+    const blank = (await getMeta("blank_start")) === "1";
     await seedBase();
-    await seedDemo();
+    if (!blank) await seedDemo();
   }
   seeded = true;
+}
+
+/** فقط برای آزمون/بازنشانی در همان نشست */
+export function resetSeedCache(): void {
+  seeded = false;
 }
 
 function mulberry32(a: number) {

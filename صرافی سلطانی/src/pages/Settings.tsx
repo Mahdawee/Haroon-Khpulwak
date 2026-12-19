@@ -6,9 +6,10 @@ import {
 import { useApp } from "../state/app";
 import { useAsync } from "../lib/hooks";
 import {
-  all, databaseSize, first, getMeta, initDatabase, isTauri, replaceWithSqliteFile, resetDatabase, run, setMeta,
+  all, databaseSize, first, getMeta, initDatabase, isTauri, resetDatabase, run, scalar, setMeta,
 } from "../db/database";
 import { importSqlDump, readSqlFile, type ImportResult, type ImportProgress } from "../db/sql-import";
+import { importAppDbBytes, importLegacyDbBytes } from "../db/legacy";
 import { buildJsonDump, buildSqlDump, databaseStats, saveBlob } from "../db/export";
 import { ensureDefaultAdmin } from "../db/auth";
 import { clearCompanyCache, clearCurrencyCache } from "../db/accounting";
@@ -26,6 +27,7 @@ export default function Settings() {
   const [mode, setMode] = useState<"replace" | "merge">("replace");
   const [exporting, setExporting] = useState("");
   const [resetConfirm, setResetConfirm] = useState(false);
+  const [counts, setCounts] = useState<Record<string, number> | null>(null);
   const [roznamcha, setRoznamcha] = useState("cash");
   const [savingGeneral, setSavingGeneral] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -42,22 +44,42 @@ export default function Settings() {
 
   async function handleImport(file: File) {
     if (!isAdmin()) { toast.push("فقط مدیر سیستم می‌تواند بکاپ وارد کند", "error"); return; }
-    setBusy(true); setResult(null);
+    setBusy(true); setResult(null); setCounts(null);
     try {
       setProgress({ phase: "parse", percent: 1, rows: 0, totalRows: 0, message: "خواندن فایل…" });
       const text = await readSqlFile(file);
       setProgress({ phase: "parse", percent: 2, rows: 0, totalRows: 0, message: "تجزیهٔ دستورهای SQL…" });
       const res = await importSqlDump(text, { replace: mode === "replace", onProgress: setProgress });
-      setResult(res);
       await setMeta("demo_seeded", "0");
       clearCompanyCache(); clearCurrencyCache();
       await ensureDefaultAdmin();
-      toast.push(`بکاپ وارد شد — ${fmt(res.rows)} ردیف در ${res.tables} جدول`);
+      const c = await verifyCounts();
+      setCounts(c);
+      if (!c.customers) {
+        res.errors = [...res.errors, "هیچ مشتری‌ای وارد نشد — فایل بکاپ با ساختار برنامه سازگار نبود"];
+      }
+      setResult(res);
+      const warning = res.errors.length > 0 || !c.customers;
+      toast.push(
+        warning
+          ? `هشدار: ${fmt(res.rows)} ردیف وارد شد ولی گزارش خطا دارد — جزئیات را ببینید`
+          : `بکاپ وارد شد — ${fmt(res.rows)} ردیف، ${fmt(c.customers)} مشتری، ${fmt(c.statement)} سند مالی`,
+        warning ? "error" : undefined,
+      );
       reload(); refresh();
     } catch (e: any) {
       toast.push(String(e?.message || e), "error");
       setProgress(null);
     } finally { setBusy(false); }
+  }
+
+  async function verifyCounts(): Promise<Record<string, number>> {
+    const tables = ["customers", "currencies", "journal", "statement", "transactions", "sent_hawala", "recieved_hawala", "exchange", "cheques", "expenses"];
+    const out: Record<string, number> = {};
+    for (const t of tables) {
+      try { out[t] = Number((await scalar<number>(`SELECT COUNT(*) FROM "${t}"`)) ?? 0); } catch { out[t] = 0; }
+    }
+    return out;
   }
 
   async function exportSql() {
@@ -95,17 +117,27 @@ export default function Settings() {
   }
 
   async function handleDbImport(file: File) {
-    if (isTauri()) { toast.push("در نسخهٔ نصبی از بکاپ .sql استفاده کنید", "error"); return; }
     if (!isAdmin()) { toast.push("دسترسی ندارید", "error"); return; }
-    if (!confirm("کل دیتابیس فعلی با این فایل جایگزین شود؟")) return;
-    setBusy(true);
+    if (!confirm("داده‌های فعلی با محتوای این فایل جایگزین شود؟")) return;
+    setBusy(true); setResult(null); setCounts(null);
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
-      await replaceWithSqliteFile(bytes);
-      toast.push("فایل دیتابیس بازیابی شد");
-      setTimeout(() => location.reload(), 1200);
-    } catch (e: any) { toast.push(String(e?.message || e), "error"); }
-    finally { setBusy(false); }
+      // نسخهٔ PHP: ساختار قدیمی دارد و باید ترجمه شود
+      const probe = new TextDecoder("latin1").decode(bytes.slice(0, 300000));
+      const looksLegacy = /journal_entries|rec_hawala|opening_balances/.test(probe);
+      const res = looksLegacy
+        ? await importLegacyDbBytes(bytes, { onProgress: setProgress })
+        : await importAppDbBytes(bytes, { onProgress: setProgress });
+      setResult(res);
+      clearCompanyCache(); clearCurrencyCache();
+      const c = await verifyCounts();
+      setCounts(c);
+      toast.push(`دیتابیس بازیابی شد — ${fmt(c.customers)} مشتری و ${fmt(c.statement)} سند مالی`);
+      setTimeout(() => location.reload(), 1500);
+    } catch (e: any) {
+      toast.push(String(e?.message || e), "error");
+      setProgress(null);
+    } finally { setBusy(false); }
   }
 
   async function saveGeneral() {
@@ -184,9 +216,19 @@ export default function Settings() {
                 </div>
                 <div style={{ fontSize: 11.5, lineHeight: 2 }}>
                   {fmt(result.rows)} ردیف در {result.tables} جدول · {(result.durationMs / 1000).toFixed(1)} ثانیه
+                  {result.sourceRows != null && <> · {fmt(result.sourceRows)} ردیف خوانده‌شده از فایل</>}
                   {result.skipped > 0 && <> · {result.skipped} دستور نادیده گرفته شد</>}
                 </div>
                 {result.unknownTables.length > 0 && <div style={{ fontSize: 10.5, marginTop: 4 }}>جدول‌های تازه: {result.unknownTables.join("، ")}</div>}
+                {counts && (
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 4, marginTop: 8, fontSize: 10.5 }}>
+                    {([["customers", "مشتری"], ["currencies", "ارز"], ["journal", "ژورنال"], ["statement", "سند مالی"], ["sent_hawala", "حوالهٔ ارسالی"], ["recieved_hawala", "حوالهٔ وارده"], ["transactions", "معامله"], ["exchange", "تبدیل"], ["cheques", "چک"], ["expenses", "مصرف"]] as [string, string][]).map(([k, label]) => (
+                      <div key={k} style={{ display: "flex", justifyContent: "space-between", background: "var(--paper-2)", padding: "4px 7px", borderRadius: 7 }}>
+                        <span>{label}</span><b dir="ltr">{fmt(counts[k] || 0)}</b>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {result.errors.length > 0 && (
                   <ul style={{ margin: "6px 0 0", paddingRight: 16, fontSize: 10 }}>
                     {result.errors.slice(0, 4).map((e, i) => <li key={i}>{e}</li>)}
@@ -201,8 +243,8 @@ export default function Settings() {
             <div className="section-title" style={{ marginTop: 18 }}>بازیابی فایل SQLite</div>
             <input ref={dbFileRef} type="file" accept=".db,.sqlite,.sqlite3" style={{ display: "none" }}
               onChange={(e) => { const f = e.target.files?.[0]; if (f) handleDbImport(f); e.target.value = ""; }} />
-            <button className="btn btn-block" disabled={busy || isTauri()} onClick={() => dbFileRef.current?.click()}>
-              <Database size={15} /> بازیابی فایل .db {isTauri() && "(در نسخهٔ نصبی از .sql استفاده کنید)"}
+            <button className="btn btn-block" disabled={busy} onClick={() => dbFileRef.current?.click()}>
+              <Database size={15} /> بازیابی فایل .db (نسخهٔ PHP یا نسخهٔ نصبی)
             </button>
           </div>
         </div>

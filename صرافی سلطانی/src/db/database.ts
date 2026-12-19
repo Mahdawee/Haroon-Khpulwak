@@ -376,6 +376,11 @@ export async function resetDatabase(): Promise<void> {
   if (a.kind === "browser") await idbClear();
   await a.persist();
   await ensureSchema(a);
+  // پس از «شروع از صفر» نباید داده‌های نمونه دوباره ساخته شوند
+  await setMeta("blank_start", "1");
+  await setMeta("demo_seeded", "0");
+  // مهم: پرچم شروع خالی باید در همان IndexedDB ذخیره شود، وگرنه بار بعد دادهٔ نمونه برمی‌گردد
+  await a.persist();
 }
 
 /** جایگزینی کامل فایل SQLite (فقط در مرورگر) */

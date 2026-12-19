@@ -25,9 +25,12 @@ export interface ImportResult {
   errors: string[];
   unknownTables: string[];
   durationMs: number;
+  /** برای بکاپ نسخهٔ قدیمی: تعداد ردیف/جدول خوانده‌شده از فایل */
+  sourceRows?: number;
+  sourceTables?: number;
 }
 
-type ColumnDef = { name: string; aff: "TEXT" | "INTEGER" | "REAL" };
+export type ColumnDef = { name: string; aff: "TEXT" | "INTEGER" | "REAL" };
 
 const knownTables = new Map(TABLES.map((t) => [t.name, t]));
 
@@ -35,7 +38,7 @@ const knownTables = new Map(TABLES.map((t) => [t.name, t]));
 /* اسکنر دستورها                                                       */
 /* ------------------------------------------------------------------ */
 
-function* statements(text: string): Generator<{ sql: string; start: number; end: number }> {
+export function* statements(text: string): Generator<{ sql: string; start: number; end: number }> {
   let start = 0;
   let i = 0;
   const n = text.length;
@@ -83,29 +86,71 @@ function* statements(text: string): Generator<{ sql: string; start: number; end:
   if (tail) yield { sql: tail, start, end: n };
 }
 
-function mysqlAffinity(type: string): "TEXT" | "INTEGER" | "REAL" {
+export function mysqlAffinity(type: string): "TEXT" | "INTEGER" | "REAL" {
   const base = (type.toLowerCase().match(/^[a-z]+/) || ["text"])[0];
-  if (["int", "tinyint", "smallint", "mediumint", "bigint", "bit", "bool", "boolean"].includes(base)) return "INTEGER";
-  if (["float", "double", "decimal", "numeric", "real"].includes(base)) return "REAL";
+  if (["int", "integer", "tinyint", "smallint", "mediumint", "bigint", "bit", "bool", "boolean"].includes(base)) return "INTEGER";
+  if (["float", "double", "decimal", "numeric", "real", "money"].includes(base)) return "REAL";
   return "TEXT";
 }
 
-function parseCreate(sql: string): { name: string; columns: ColumnDef[] } | null {
-  const m = sql.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?([A-Za-z0-9_$]+)`?\s*\(([\s\S]*)\)\s*(?:ENGINE|$)/i);
+export function parseCreate(sql: string): { name: string; columns: ColumnDef[] } | null {
+  const m = sql.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"']?([A-Za-z0-9_$]+)[`"']?\s*\(([\s\S]*)\)\s*(?:ENGINE|WITHOUT\s+ROWID|STRICT\s*;?\s*$|;?\s*$)/i);
   if (!m) return null;
   const name = m[1];
-  const body = m[2];
+  if (/^sqlite_/i.test(name)) return null;
   const cols: ColumnDef[] = [];
-  // خط‌های ستون‌ها با بک‌تیک شروع می‌شوند؛ کلیدها و CONSTRAINT ها نادیده گرفته می‌شوند
-  const re = /`([^`]+)`\s+([A-Za-z]+(?:\([^)]*\))?)[^\n,]*/g;
-  let cm: RegExpExecArray | null;
-  while ((cm = re.exec(body))) {
-    const cname = cm[1];
-    if (/^(PRIMARY|KEY|UNIQUE|INDEX|CONSTRAINT|FULLTEXT|FOREIGN)$/i.test(cname)) continue;
+  for (const raw of splitTopLevel(m[2])) {
+    const part = raw.trim().replace(/^[,(\s]+/, "");
+    if (!part) continue;
+    if (/^(PRIMARY|KEY|UNIQUE|INDEX|CONSTRAINT|FULLTEXT|FOREIGN|CHECK)\b/i.test(part)) continue;
+    let cname = "";
+    let rest = "";
+    if (part.startsWith("`")) {
+      const j = part.indexOf("`", 1);
+      if (j < 0) continue;
+      cname = part.slice(1, j); rest = part.slice(j + 1);
+    } else if (part.startsWith('"') || part.startsWith("'")) {
+      const q = part[0]; const j = part.indexOf(q, 1);
+      if (j < 0) continue;
+      cname = part.slice(1, j); rest = part.slice(j + 1);
+    } else {
+      const mm = part.match(/^([A-Za-z_][A-Za-z0-9_$]*)\s+([\s\S]*)$/);
+      if (!mm) continue;
+      cname = mm[1]; rest = mm[2];
+    }
+    if (!cname || /^(PRIMARY|KEY|UNIQUE|INDEX|CONSTRAINT|FULLTEXT|FOREIGN|CHECK)$/i.test(cname)) continue;
     if (cols.some((c) => c.name === cname)) continue;
-    cols.push({ name: cname, aff: mysqlAffinity(cm[2]) });
+    const type = (rest.trim().match(/^([A-Za-z]+(?:\s*\([^)]*\))?)/) || ["", "text"])[1];
+    cols.push({ name: cname, aff: mysqlAffinity(type) });
   }
   return cols.length ? { name, columns: cols } : null;
+}
+
+/** تقسیم تعریف ستون‌ها با احترام به پرانتز و رشته‌ها */
+function splitTopLevel(body: string): string[] {
+  const out: string[] = [];
+  let buf = "";
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (quote) {
+      buf += c;
+      if (c === "\\" ) { if (i + 1 < body.length) buf += body[++i]; continue; }
+      if (c === quote) {
+        if (body[i + 1] === quote) { buf += body[++i]; continue; }
+        quote = null;
+      }
+      continue;
+    }
+    if (c === "'" || c === '"' || c === "`") { quote = c; buf += c; continue; }
+    if (c === "(") { depth++; buf += c; continue; }
+    if (c === ")") { depth--; buf += c; continue; }
+    if (c === "," && depth === 0) { out.push(buf); buf = ""; continue; }
+    buf += c;
+  }
+  if (buf.trim()) out.push(buf);
+  return out;
 }
 
 /* ------------------------------------------------------------------ */
@@ -129,7 +174,7 @@ function unescapeMysql(s: string): string {
   });
 }
 
-function parseValues(text: string, pos: number): { rows: SqlValue[][]; end: number } {
+export function parseValues(text: string, pos: number): { rows: SqlValue[][]; end: number } {
   const rows: SqlValue[][] = [];
   const n = text.length;
   let i = pos;
@@ -161,6 +206,14 @@ function parseValues(text: string, pos: number): { rows: SqlValue[][]; end: numb
           i++;
         }
         row.push(unescapeMysql(s));
+      } else if ((text[i] === "X" || text[i] === "x") && text[i + 1] === "'") {
+        const j = text.indexOf("'", i + 2);
+        const endq = j < 0 ? n : j;
+        const hex = text.slice(i + 2, endq);
+        const arr = new Uint8Array(Math.floor(hex.length / 2));
+        for (let k = 0; k < arr.length; k++) arr[k] = parseInt(hex.substr(k * 2, 2), 16) || 0;
+        row.push(arr);
+        i = j < 0 ? n : j + 1;
       } else if (text.startsWith("0x", i) || text.startsWith("0X", i)) {
         let j = i + 2;
         while (j < n && /[0-9a-fA-F]/.test(text[j])) j++;
@@ -250,6 +303,12 @@ export async function importSqlDump(
   if (!/CREATE\s+TABLE|INSERT\s+INTO/i.test(text.slice(0, 5000)) && !/INSERT\s+INTO/i.test(text.slice(0, 500000))) {
     throw new Error("این فایل یک دامپ SQL معتبر به نظر نمی‌رسد");
   }
+  // بکاپ نسخهٔ PHP قدیمی ساختار دیگری دارد (journal_entries / rec_hawala / opening_balances)
+  if (/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"']?(?:journal_entries|opening_balances|rec_hawala|currencies)[`"']?\s*\(/i.test(text)
+      && /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"']?(?:journal_entries|opening_balances|rec_hawala)[`"']?\s*\(/i.test(text)) {
+    const { importLegacySqliteDump } = await import("./legacy");
+    return importLegacySqliteDump(text, { onProgress: options.onProgress });
+  }
   const started = Date.now();
   const onProgress = options.onProgress;
   const errors: string[] = [];
@@ -310,12 +369,13 @@ export async function importSqlDump(
     const sql = st.sql;
     const head = sql.slice(0, 80).toUpperCase();
     if (head.startsWith("INSERT") || head.startsWith("REPLACE")) {
-      const m = sql.match(/^(?:INSERT|REPLACE)(?:\s+(?:OR\s+\w+))?(?:\s+IGNORE)?\s+INTO\s+`?([A-Za-z0-9_$]+)`?\s*(?:\(([^)]*)\))?\s*VALUES\s*/i);
+      const m = sql.match(/^(?:INSERT|REPLACE)(?:\s+(?:OR\s+\w+))?(?:\s+IGNORE)?\s+INTO\s+(?:`([^`]+)`|"([^"]+)"|'([^']+)'|([A-Za-z0-9_$.]+))\s*(?:\(([^)]*)\))?\s*VALUES\s*/i);
       if (!m) { skipped++; continue; }
-      const table = m[1];
+      const table = m[1] || m[2] || m[3] || m[4] || "";
+      if (/^sqlite_/i.test(table)) { skipped++; continue; }
       currentTable = table;
       let cols: string[];
-      if (m[2]) cols = m[2].split(",").map((c) => c.trim().replace(/`/g, ""));
+      if (m[5]) cols = m[5].split(",").map((c) => c.trim().replace(/[`"]/g, ""));
       else cols = dumpColumns.get(table) ?? (await tableColumns(table));
       if (!cols.length) { skipped++; continue; }
       const vpos = (m.index ?? 0) + m[0].length;
