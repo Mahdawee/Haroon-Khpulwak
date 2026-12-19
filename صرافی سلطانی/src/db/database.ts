@@ -283,10 +283,6 @@ export const META_TABLE = "_soltani_meta";
 async function ensureSchema(a: SqlAdapter, onProgress?: (m: string) => void) {
   onProgress?.("بررسی ساختار جدول‌ها…");
   await a.exec(`CREATE TABLE IF NOT EXISTS ${META_TABLE} (k TEXT PRIMARY KEY, v TEXT)`);
-  await a.exec(`CREATE TABLE IF NOT EXISTS _soltani_audit (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, user_name TEXT, module TEXT,
-    action TEXT, ref TEXT, details TEXT
-  )`);
 
   for (const t of TABLES) {
     await a.exec(sqliteDdl(t));
@@ -370,15 +366,12 @@ export async function transaction<T>(fn: () => Promise<T>): Promise<T> {
 /* Reset / full database import                                        */
 /* ------------------------------------------------------------------ */
 
-export const APP_TABLES = ["_soltani_audit"];
-
 export async function resetDatabase(): Promise<void> {
   const a = db();
   await a.exec("PRAGMA foreign_keys=OFF");
   for (const t of [...TABLES].reverse()) {
     await a.exec(`DROP TABLE IF EXISTS "${t.name}"`);
   }
-  await a.exec(`DROP TABLE IF EXISTS _soltani_audit`);
   await a.exec(`DROP TABLE IF EXISTS ${META_TABLE}`);
   if (a.kind === "browser") await idbClear();
   await a.persist();
