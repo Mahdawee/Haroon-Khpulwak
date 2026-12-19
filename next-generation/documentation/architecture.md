@@ -50,7 +50,7 @@
 
 ## تصمیم اجرایی foundation تا این مرحله
 
-در ADR [0001](architecture/ADR-0001-financial-core-foundation.md)، برای هستهٔ اولیهٔ قابل‌آزمایش Python 3.11 stdlib + SQLite و integer minor units انتخاب شد. این انتخاب **فقط foundation service/library** را پوشش می‌دهد، نه تصمیم نهایی برای UI، API شبکه‌ای یا اجرای mobile offline. محدویت portability برای iOS/Android و مسیر همگام‌سازی باید پیش از پیاده‌سازی آن لایه‌ها با prototype حل شود.
+برای محصول چندسکویی، تصمیم جهت‌گیری در ADR [0002](architecture/ADR-0002-cross-platform-stack.md) است: TypeScript shared domain، React web، Tauri desktop، React Native mobile، SQLite local، PostgreSQL central و sync service اختصاصی. ADR [0001](architecture/ADR-0001-financial-core-foundation.md) با Python 3.11/SQLite فقط executable prototype/reference بود؛ برای مسیر محصول superseded شده و تا هم‌ارزی آزمودهٔ TypeScript باقی می‌ماند. Web/native persistence، API و Sync هنوز prototype/implementation نشده‌اند.
 
 ## انتخاب‌های نیازمند نمونه‌سازی / تأیید
 

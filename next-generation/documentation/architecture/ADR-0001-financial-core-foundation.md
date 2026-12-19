@@ -1,6 +1,6 @@
 # ADR-0001: Financial core foundation storage and arithmetic
 
-- Status: Accepted for first executable foundation only; not a final choice for all OS/client packages.
+- Status: Superseded as product architecture by ADR-0002; retained as a standalone executable reference prototype until equivalent TypeScript integration tests exist.
 - Date: 2026-12-19
 
 ## Context

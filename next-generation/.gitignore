@@ -1,0 +1,11 @@
+node_modules/
+**/dist/
+**/build/
+**/.expo/
+**/.turbo/
+.env
+.env.*
+!.env.example
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm

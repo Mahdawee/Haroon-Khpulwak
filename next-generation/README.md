@@ -4,7 +4,9 @@
 
 ## وضعیت فعلی
 
-**Foundation milestone 1 پیاده‌سازی شده و تست محلی دارد:** هستهٔ حداقلی دفتر مالی با Python 3.11+ و کتابخانه‌های استاندارد، SQLite نسخه‌دار، پول integer-minor-unit، ثبت postingهای متوازن per currency، idempotency، reversal به‌جای تغییر سند، audit و outbox در یک transaction. این یک هستهٔ آزمایشی قابل اجراست؛ هنوز UI، API احراز هویت‌شده، مشتری، ارز/نرخ مدیریتی، workflow ژورنال/حواله، Sync transport، بکاپ عملیاتی، PostgreSQL و نصب چندپلتفرمی ندارد.
+**Foundation prototype اجرا و تست شده:** Python 3.11+ / stdlib / SQLite برای اعتبارسنجی transaction, audit, outbox, idempotency و reversal. این Python implementation اکنون فقط prototype/reference است، نه پشتهٔ نهایی محصول.
+
+**جهت محصول:** TypeScript shared domain (در حال پیاده‌سازی)؛ React + TypeScript برای web/PWA؛ Tauri برای desktop؛ React Native برای Android/iOS؛ SQLite local، PostgreSQL central و sync service idempotent بدون LWW. انتخاب adapterهای بومی، Web storage و Sync نیازمند prototype است. فعلاً هیچ UI، API احراز هویت‌شده، workflow مشتری/حواله، transport sync یا اپ نصب‌شونده پیاده‌سازی نشده.
 
 > Source check در این checkout: پوشه‌ای به نام `base app` و فایل `empty.sql` پیدا نشد. موجود است `mastersoft/`، `schema.sql`, `db.php` و اسناد قبلی Discovery/Golden Reference. بنابراین این foundation بر مبنای شواهد قبلی و نیازهای معماری ساخته شده، نه بررسی منبع تازه‌ای که این checkout ندارد. پس از در دسترس قرار گرفتن آن منابع باید قواعد مرجع دوباره تطبیق شوند.
 >
@@ -26,14 +28,24 @@ cd next-generation
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=packages/core python3 -m unittest discover -s tests/unit -v
 ```
 
-## قراردادهای پیاده‌سازی‌شده
+## هستهٔ مشترک TypeScript (در حال توسعه)
 
-- مقادیر با `Money(Currency, integer_minor_units)`؛ ورودی float رد می‌شود، مبلغ با scale بیش از حد رد می‌شود، جمع دو ارز متفاوت ممنوع است.
-- SQLite INTEGER مقیاس‌دار؛ currency scale ثبت‌شده در DB باید با scale مقدار برابر باشد. هر posting باید در محدودهٔ signed 64-bit SQLite باشد؛ جمع مانده با aggregate پایتونِ integer نامحدود محاسبه می‌شود تا overflow تابع `SUM(INTEGER)` رخ ندهد.
-- هر journal entry حداقل دو posting دارد، برای هر ارز debit == credit؛ FX را خودکار جمع نمی‌کند.
-- `operation_key` UUID یکتا؛ retry همان payload، نتیجهٔ همان سند را می‌دهد؛ همان key با payload متفاوت conflict است.
-- ثبت operation + entry + postings + audit + outbox در `BEGIN IMMEDIATE` واحد؛ failure همه را rollback می‌کند.
-- سند مالی/postings/audit در DB triggerها append-only هستند. اصلاح در این foundation فقط از مسیر reversal جدید با دلیل؛ منطق حسابداری business-specific هنوز باید تعریف شود.
+در `packages/domain` پیاده‌سازی اولیهٔ `Currency`, `Money` مبتنی بر `bigint`, `Posting` و balanced-per-currency validation است. ورودی مبلغ decimal string است؛ float رد می‌شود؛ FX و rounding تا تصویب قواعد وارد نشده‌اند.
+
+آزمون/build این بسته:
+
+```bash
+cd next-generation/packages/domain
+npm ci
+npm test
+```
+
+## قراردادهای Python prototype (فقط مرجع آزمایشی)
+
+- مقدار scaled integer و رد float/precision اضافی؛ SQLite INTEGER با range signed 64-bit.
+- journal per currency balanced؛ FX خودکار نیست.
+- idempotency, transaction, audit/outbox و reversal برای آزمون atomicity.
+- این implementation برای UI/API/product استفاده نشود؛ TypeScript shared domain جهت نهایی است.
 
 ## طرح پوشه
 
