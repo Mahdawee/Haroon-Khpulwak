@@ -1,6 +1,6 @@
 /* صرافی سلطانی — سرویس‌ورکر آفلاین
    استراتژی: پوستهٔ برنامه و دارایی‌های ساخته‌شده پس از اولین بازدید کش می‌شوند. */
-const VERSION = "soltani-v1";
+const VERSION = "soltani-v2";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./favicon.svg"];
 
 self.addEventListener("install", (event) => {

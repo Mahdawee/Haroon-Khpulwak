@@ -92,7 +92,13 @@ async function stageDump(text: string): Promise<{ tables: number; rows: number; 
       const m = sql.match(/^INSERT(?:\s+OR\s+\w+)?\s+INTO\s+(?:`([^`]+)`|"([^"]+)"|'([^']+)'|([A-Za-z0-9_$.]+))\s*(?:\(([^)]*)\))?\s*VALUES\s*/i);
       if (!m) { skipped++; continue; }
       const table = m[1] || m[2] || m[3] || m[4] || "";
-      if (/^sqlite_/i.test(table) || !defs.has(table)) { skipped++; continue; }
+      if (/^sqlite_/i.test(table)) continue;
+      if (!defs.has(table)) {
+        skipped++;
+        const msg = `${table}: دستور CREATE TABLE پیدا نشد`;
+        if (!errors.includes(msg)) errors.push(msg);
+        continue;
+      }
       const cols = m[5] ? m[5].split(",").map((c) => c.trim().replace(/[`"]/g, "")) : defs.get(table)!.map((c) => c.name);
       const valid = new Set(defs.get(table)!.map((c) => c.name));
       if (cols.some((c) => !valid.has(c))) { skipped++; errors.push(`${table}: ستون ناشناخته (${cols.filter((c) => !valid.has(c)).join(", ")})`); continue; }
