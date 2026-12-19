@@ -373,6 +373,10 @@ export async function resetDatabase(): Promise<void> {
     await a.exec(`DROP TABLE IF EXISTS "${t.name}"`);
   }
   await a.exec(`DROP TABLE IF EXISTS ${META_TABLE}`);
+  try {
+    const staging = await a.all<{ name: string }>(`SELECT name FROM sqlite_master WHERE type='table' AND name LIKE '\\_legacy\\_%' ESCAPE '\\'`);
+    for (const t of staging) await a.exec(`DROP TABLE IF EXISTS "${t.name}"`);
+  } catch { /* optional */ }
   if (a.kind === "browser") await idbClear();
   await a.persist();
   await ensureSchema(a);

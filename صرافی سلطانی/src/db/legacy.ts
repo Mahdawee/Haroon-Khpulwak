@@ -10,11 +10,17 @@
 import wasmUrl from "sql.js/dist/sql-wasm.wasm?url";
 import { all, db, run, scalar, tableColumns, setMeta } from "./database";
 import { TABLES } from "./schema.generated";
+import { jalaliToGregorian } from "../lib/jalali";
 import { parseCreate, parseValues, statements, type ColumnDef, type ImportResult } from "./sql-import";
 
 const PREFIX = "_legacy_";
 type Row = Record<string, any>;
 
+const SYMBOLS: Record<string, string> = {
+  USD: "$", AFN: "؋", PKR: "₨", EUR: "€", AED: "د.إ", TOMAN: "تومان", SAR: "ر.س",
+  IQD: "ع.د", TRY: "₺", GBP: "£", OMR: "ر.ع", BHD: "د.ب", QAR: "ر.ق", CAD: "C$",
+  CNY: "¥", INR: "₹", SEK: "kr", SILVER: "نقره",
+};
 const nowDate = () => new Date().toISOString().slice(0, 10);
 const nowStamp = () => new Date().toISOString().slice(0, 19).replace("T", " ");
 let seq = 0;
@@ -26,16 +32,33 @@ const num = (v: any): number => {
   return Number.isFinite(n) ? n : 0;
 };
 const str = (v: any): string => (v === null || v === undefined ? "" : String(v).trim());
+const normDate = (d: string): string | null => {
+  const m = d.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (!m) return null;
+  const mm = String(m[2]).padStart(2, "0");
+  const dd = String(m[3]).padStart(2, "0");
+  const y = Number(m[1]);
+  if (y < 1700) {
+    // تاریخ‌های شمسی نسخهٔ قدیمی را به میلادی (ذخیرهٔ داخلی برنامه) تبدیل کن
+    const g = jalaliToGregorian(y, Number(m[2]), Number(m[3]));
+    return `${g.gy}-${String(g.gm).padStart(2, "0")}-${String(g.gd).padStart(2, "0")}`;
+  }
+  return `${y}-${mm}-${dd}`;
+};
 const inputDate = (v: any, fallback?: any): string => {
-  const d = str(v);
-  if (/^\d{4}-\d{2}-\d{2}/.test(d)) return d.slice(0, 10);
-  const f = str(fallback);
-  if (/^\d{4}-\d{2}-\d{2}/.test(f)) return f.slice(0, 10);
+  const d = normDate(str(v));
+  if (d) return d;
+  const f = normDate(str(fallback));
+  if (f) return f;
   return nowDate();
 };
 const stamp = (date: string, created?: any): string => {
   const c = str(created);
-  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(c)) return c.replace("T", " ").slice(0, 19);
+  const cd = normDate(c);
+  if (cd) {
+    const t = c.match(/(\d{2}:\d{2})(:\d{2})?/);
+    return `${cd} ${t ? `${t[1]}${t[2] || ":00"}` : "00:00:00"}`;
+  }
   return `${date} 00:00:00`;
 };
 const yesNo = (v: any): string => {
@@ -260,9 +283,10 @@ export async function importAppDbBytes(bytes: Uint8Array, options: { onProgress?
     await setMeta("demo_seeded", "0");
     await resetStaging();
     await db().persist();
+    const known = new Set(TABLES.map((t) => t.name));
     return {
       tables: TABLES.filter((t) => staged.names.includes(t.name)).length,
-      rows: inserted, skipped: 0, errors, unknownTables: [],
+      rows: inserted, skipped: 0, errors, unknownTables: staged.names.filter((n) => !known.has(n)),
       durationMs: Date.now() - started, sourceRows: staged.rows, sourceTables: staged.tables,
     };
   } finally {
@@ -374,7 +398,7 @@ async function migrateStaged(
       if (rate === 1 && usdRaw > 1) rate = usdRaw; // دالر/افغانی قدیمی
     }
     if (!Number.isFinite(rate) || rate <= 0) { rate = 1; high = false; }
-    const symbol = str(c.symbol) || (isUsd ? "$" : legacyCode);
+    const symbol = str(c.symbol) || SYMBOLS[legacyCode.toUpperCase()] || legacyCode;
     const name = str(c.name_fa) || str(c.name) || legacyCode;
     const info: CurrencyInfo = { uid, name, symbol, high, rate, legacyCode };
     curMap.set(legacyCode, info);
@@ -738,13 +762,18 @@ async function migrateStaged(
   const legacyExp = await legacyRows("expenses");
   const expRows: Row[] = legacyExp.map((e) => {
     const c1 = curOf(e.currency1 || e.currency);
+    const c2 = curOf(e.currency2 || e.currency);
     const amount = num(e.amount1 ?? e.amount);
+    const amount2 = num(e.amount2);
     const catUid = catMap.get(str(e.category)) || "";
+    const catName = str(legacyCats.find((c) => str(c.id) === str(e.category))?.name) || str(e.category);
     return {
       uid: newUid("EXP"), branch_id: branchUid, expense_type: str(e.ex_type) === "income" ? "income" : "expense",
       account: company.uid, expense_date: inputDate(e.date, e.created_at), sorting_date_time: stamp(inputDate(e.date, e.created_at), e.created_at),
-      expense_title: str(e.title), expense_category: catUid, expense_category_name: str(e.category),
-      paid: String(amount), description: str(e.description), import_query: "legacy", created_at: stamp(inputDate(e.date, e.created_at), e.created_at),
+      expense_title: str(e.title), expense_category: catUid, expense_category_name: catName,
+      expense_amount_1: String(amount), expense_currency_1: c1.uid, expense_currency_name_1: c1.name, expense_currency_symbol_1: c1.symbol,
+      expense_amount_2: String(amount2), expense_currency_2: c2.uid, expense_currency_name_2: c2.name, expense_currency_symbol_2: c2.symbol,
+      paid: String(amount + amount2), description: str(e.description), import_query: "legacy", created_at: stamp(inputDate(e.date, e.created_at), e.created_at),
     };
   });
   inserted += await insertRows("expenses", expRows);

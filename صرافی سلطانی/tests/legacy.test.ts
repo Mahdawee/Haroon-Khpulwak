@@ -54,7 +54,7 @@ INSERT INTO "sent_hawala" (date,hawala_num,send_currency,send_amount,rec_currenc
 INSERT INTO "rec_hawala" (date,hawala_num,send_currency,send_amount,rec_currency,rec_amount,rate,from_account,to_account,sender,receiver,province,description,status,created_at) VALUES('2024-01-05','H2','USD',400,'USD',400,1,'CUS-COMPANY','CUS-2','ج','د','کابل','حواله وارده','done','2024-01-05 10:00:00');
 INSERT INTO "exchanges" (date,ex_type,sale_purchase,purchase_currency,purchase_amount,sale_currency,sale_amount,rate,formula,purchase_account,sale_account,description,profit_loss,created_at) VALUES('2024-01-06','cash','purchase','USD',100,'AFN',7000,70,'multiply','CUS-2','CUS-2','تبدیل',0,'2024-01-06 10:00:00');
 INSERT INTO "cheques" (date,cheque_num,account_id,currency,amount,description,created_at) VALUES('2024-01-07','CH1','CUS-2','USD',50,'چک','2024-01-07 10:00:00');
-INSERT INTO "expenses" (date,ex_type,title,category,currency1,amount1,description,created_at) VALUES('2024-01-08','expense','کرایه','1','USD',10,'کرایه','2024-01-08 10:00:00');
+INSERT INTO "expenses" (date,ex_type,title,category,currency1,amount1,description,created_at) VALUES('1403-01-01','expense','کرایه','1','USD',10,'کرایه','1403-01-01 10:00:00');
 `;
 
 describe("بکاپ نسخهٔ PHP قدیمی", () => {
@@ -82,7 +82,11 @@ describe("بکاپ نسخهٔ PHP قدیمی", () => {
     expect((await all(`SELECT * FROM transactions`)).length).toBe(1);
     expect((await all(`SELECT * FROM exchange`)).length).toBe(1);
     expect((await all(`SELECT * FROM cheques`)).length).toBe(1);
-    expect((await all(`SELECT * FROM expenses`)).length).toBe(1);
+    const exps = await all<any>(`SELECT * FROM expenses`);
+    expect(exps.length).toBe(1);
+    expect(Number(exps[0].expense_amount_1)).toBe(10);
+    expect(exps[0].expense_currency_1).toBe("USD");
+    expect(exps[0].expense_date).toBe("2024-03-20");
     expect((await all(`SELECT * FROM channels`)).length).toBe(4);
     expect((await all(`SELECT * FROM users`)).length).toBe(3);
 

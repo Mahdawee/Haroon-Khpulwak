@@ -15,7 +15,7 @@ import { ensureDefaultAdmin } from "../db/auth";
 import { clearCompanyCache, clearCurrencyCache } from "../db/accounting";
 import { Notice, PageHead, useToast } from "../components/ui";
 import { fmt } from "../lib/format";
-import { isAdmin } from "../state/session";
+import { clearSession, isAdmin } from "../state/session";
 import { TABLES } from "../db/schema.generated";
 
 export default function Settings() {
@@ -60,6 +60,7 @@ export default function Settings() {
         res.errors = [...res.errors, "هیچ مشتری‌ای وارد نشد — فایل بکاپ با ساختار برنامه سازگار نبود"];
       }
       setResult(res);
+      if (!res.errors.length && c.customers) clearSession();
       const warning = res.errors.length > 0 || !c.customers;
       toast.push(
         warning
@@ -134,6 +135,7 @@ export default function Settings() {
       await ensureDefaultAdmin();
       const c = await verifyCounts();
       setCounts(c);
+      clearSession();
       toast.push(`دیتابیس بازیابی شد — ${fmt(c.customers)} مشتری و ${fmt(c.statement)} سند مالی`);
       setTimeout(() => location.reload(), 1500);
     } catch (e: any) {
@@ -161,6 +163,7 @@ export default function Settings() {
       await resetDatabase();
       setProgress(null); setResult(null);
       await initDatabase();
+      clearSession();
       toast.push("دیتابیس خالی شد — برنامه بازنشانی می‌شود");
       setTimeout(() => location.reload(), 1000);
     } catch (e: any) { toast.push(String(e?.message || e), "error"); }
