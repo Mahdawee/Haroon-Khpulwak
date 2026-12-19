@@ -1,0 +1,131 @@
+import { useEffect, useState } from "react";
+import { CircleDollarSign, Plus, Save } from "lucide-react";
+import { useApp } from "../state/app";
+import { useAsync } from "../lib/hooks";
+import { all, run } from "../db/database";
+import { clearCurrencyCache } from "../db/accounting";
+import { insertRow, nowSql, uid, updateRow } from "../db/util";
+import { Field, Loading, Modal, PageHead, useToast } from "../components/ui";
+import { num } from "../lib/format";
+
+export default function Currencies() {
+  const { revision, refresh } = useApp();
+  const toast = useToast();
+  const [rows, setRows] = useState<any[]>([]);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const { data, loading, reload } = useAsync(() => all<any>(`SELECT * FROM currencies ORDER BY is_high DESC, id`), [revision]);
+  useEffect(() => { if (data) setRows(data.map((r) => ({ ...r }))); }, [data]);
+
+  const set = (i: number, k: string, v: any) => setRows((rs) => rs.map((r, idx) => idx === i ? { ...r, [k]: v } : r));
+
+  async function saveAll() {
+    setBusy(true);
+    try {
+      for (const r of rows) {
+        await updateRow("currencies", r.id, {
+          name: r.name, symbol: r.symbol, is_high: r.is_high, is_hide: r.is_hide,
+          is_afghani: r.is_afghani, usd_rate: String(r.usd_rate), db_rate: String(r.db_rate),
+          balancesheet_rate: String(r.balancesheet_rate),
+        });
+      }
+      clearCurrencyCache(); refresh();
+      toast.push("نرخ‌ها ذخیره شدند"); reload();
+    } catch (e: any) { toast.push(String(e?.message || e), "error"); } finally { setBusy(false); }
+  }
+
+  return (
+    <>
+      <PageHead title="اسعار و نرخ‌ها" desc="نرخ هر ارز در برابر دالر و نرخ‌های ترازنامه"
+        actions={<><button className="btn" onClick={() => setOpen(true)}><Plus size={15} /> ارز جدید</button><button className="btn btn-primary" disabled={busy} onClick={saveAll}>{busy ? <span className="spinner light" /> : <Save size={15} />} ذخیرهٔ نرخ‌ها</button></>} />
+
+      <div className="notice info" style={{ marginBottom: 14 }}>
+        <div>
+          قرارداد نرخ: ارزهای «بالاتر از دالر» (مثل یورو) — نرخ = ارزش یک واحد به دالر و در محاسبه ضرب می‌شود.
+          ارزهای پایین‌تر (افغانی، کلدار) — نرخ = تعداد واحد در یک دالر و تقسیم می‌شود.
+          نرخ ترازنامه برای محاسبهٔ ارزش دفتری استفاده می‌گردد.
+        </div>
+      </div>
+
+      <div className="card">
+        {loading ? <Loading /> : (
+          <div className="table-wrap">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>نام ارز</th><th>علامت</th><th>بالاتر از دالر</th><th>افغانی</th>
+                  <th className="ltr">نرخ دالر</th><th className="ltr">نرخ دفتر</th><th className="ltr">نرخ ترازنامه</th><th>پنهان</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <tr key={r.uid}>
+                    <td><div className="cust-cell"><span className="avatar-sm" style={{ background: "#0f766e" }}>{r.name?.slice(0, 2)}</span><b>{r.name}</b></div></td>
+                    <td><input className="input ltr" style={{ width: 80, height: 30 }} value={r.symbol || ""} onChange={(e) => set(i, "symbol", e.target.value)} /></td>
+                    <td>
+                      <select className="select" style={{ width: 80, height: 30 }} value={r.is_high === "yes" ? "yes" : "no"} onChange={(e) => set(i, "is_high", e.target.value)}>
+                        <option value="no">خیر</option><option value="yes">بلی</option>
+                      </select>
+                    </td>
+                    <td><span className={`chip ${r.is_afghani === "yes" ? "gold" : "gray"}`}>{r.is_afghani === "yes" ? "بلی" : "خیر"}</span></td>
+                    <td><input className="input ltr" style={{ width: 100, height: 30 }} value={r.usd_rate || ""} onChange={(e) => set(i, "usd_rate", e.target.value)} /></td>
+                    <td><input className="input ltr" style={{ width: 100, height: 30 }} value={r.db_rate || ""} onChange={(e) => set(i, "db_rate", e.target.value)} /></td>
+                    <td><input className="input ltr" style={{ width: 100, height: 30 }} value={r.balancesheet_rate || ""} onChange={(e) => set(i, "balancesheet_rate", e.target.value)} /></td>
+                    <td>
+                      <select className="select" style={{ width: 78, height: 30 }} value={r.is_hide === "yes" ? "yes" : "no"} onChange={(e) => set(i, "is_hide", e.target.value)}>
+                        <option value="no">نمایش</option><option value="yes">پنهان</option>
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <AddCurrency open={open} onClose={() => setOpen(false)} onSaved={() => { reload(); refresh(); }} />
+    </>
+  );
+}
+
+function AddCurrency({ open, onClose, onSaved }: any) {
+  const toast = useToast();
+  const [f, setF] = useState<any>({ name: "", symbol: "", rate: "", high: "no", afghani: "no" });
+  const set = (k: string, v: any) => setF((x: any) => ({ ...x, [k]: v }));
+  useEffect(() => { if (open) setF({ name: "", symbol: "", rate: "", high: "no", afghani: "no" }); }, [open]);
+
+  async function submit() {
+    if (!f.name.trim()) { toast.push("نام ارز را وارد کنید", "error"); return; }
+    await insertRow("currencies", {
+      uid: uid("CRC"), name: f.name.trim(), symbol: f.symbol || f.name, built_in: "no",
+      is_hide: "no", is_high: f.high, is_afghani: f.afghani,
+      usd_rate: String(num(f.rate) || 1), db_rate: "1", balancesheet_rate: String(num(f.rate) || 1),
+      micro_accounts_rate: String(num(f.rate) || 1), micro_cash_rate: String(num(f.rate) || 1),
+      ist_rate: String(num(f.rate) || 1),
+      micro_accounts_formula: f.high === "yes" ? "multiply" : "divide",
+      micro_cash_formula: f.high === "yes" ? "multiply" : "divide",
+      balancesheet_formula: f.high === "yes" ? "multiply" : "divide",
+      ist_formula: f.high === "yes" ? "multiply" : "divide",
+      max_limit: 0, created_at: nowSql(), import_query: "no",
+    });
+    clearCurrencyCache();
+    toast.push("ارز اضافه شد"); onSaved(); onClose();
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} title="افزودن ارز جدید"
+      footer={<><button className="btn btn-primary" onClick={submit}><Plus size={15} /> افزودن</button><button className="btn" onClick={onClose}>انصراف</button></>}>
+      <div className="grid grid-2" style={{ marginBottom: 12 }}>
+        <Field label="نام ارز" req><input className="input" value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="مثلاً لیر ترکیه" /></Field>
+        <Field label="علامت"><input className="input" value={f.symbol} onChange={(e) => set("symbol", e.target.value)} /></Field>
+      </div>
+      <div className="grid grid-3">
+        <Field label="نرخ به دالر"><input className="input ltr" value={f.rate} onChange={(e) => set("rate", e.target.value)} /></Field>
+        <Field label="بالاتر از دالر"><select className="select" value={f.high} onChange={(e) => set("high", e.target.value)}><option value="no">خیر</option><option value="yes">بلی</option></select></Field>
+        <Field label="افغانی"><select className="select" value={f.afghani} onChange={(e) => set("afghani", e.target.value)}><option value="no">خیر</option><option value="yes">بلی</option></select></Field>
+      </div>
+    </Modal>
+  );
+}

@@ -1,0 +1,76 @@
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { all, first } from "../db/database";
+import { clearCompanyCache, clearCurrencyCache, currencies as loadCurrencies, getCompany } from "../db/accounting";
+import { getSession, type SessionUser } from "./session";
+
+interface AppState {
+  user: SessionUser | null;
+  company: { uid: string; name: string; branchId: string };
+  currencies: any[];
+  branchName: string;
+  branchId: string;
+  revision: number;
+  refresh: () => void;
+  setUser: (u: SessionUser | null) => void;
+}
+
+const Ctx = createContext<AppState | null>(null);
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUserState] = useState<SessionUser | null>(getSession());
+  const [company, setCompany] = useState({ uid: "", name: "حساب شرکت", branchId: "" });
+  const [currencies, setCurrencies] = useState<any[]>([]);
+  const [branchName, setBranchName] = useState("شعبهٔ مرکزی");
+  const [branchId, setBranchId] = useState("");
+  const [revision, setRevision] = useState(0);
+
+  const load = useCallback(async () => {
+    try {
+      clearCompanyCache();
+      clearCurrencyCache();
+      const c = await getCompany();
+      setCompany(c);
+      setCurrencies(await loadCurrencies());
+      const b = await first<any>(`SELECT uid, name FROM branches ORDER BY central DESC, id LIMIT 1`);
+      if (b) { setBranchName(String(b.name || "شعبهٔ مرکزی")); setBranchId(String(b.uid || "")); }
+    } catch (e) { console.error(e); }
+  }, []);
+
+  useEffect(() => { load(); }, [load, revision]);
+
+  const refresh = useCallback(() => setRevision((r) => r + 1), []);
+  const setUser = useCallback((u: SessionUser | null) => setUserState(u), []);
+
+  return (
+    <Ctx.Provider value={{ user, company, currencies, branchName, branchId, revision, refresh, setUser }}>
+      {children}
+    </Ctx.Provider>
+  );
+}
+
+export function useApp(): AppState {
+  const c = useContext(Ctx);
+  if (!c) throw new Error("AppProvider missing");
+  return c;
+}
+
+/** مشتری‌ها برای انتخاب‌گرها (کش‌شده در هر رندر صفحه) */
+export async function loadCustomersForPicker(limit = 5000): Promise<any[]> {
+  const rows = await all<any>(
+    `SELECT uid, firstname, lastname, account, type, is_safe_equalance, built_in,
+            TRIM(COALESCE(firstname,'') || ' ' || COALESCE(lastname,'')) AS name_full
+     FROM customers
+     WHERE COALESCE(is_customer,'yes') <> 'no'
+     ORDER BY (built_in='yes') DESC, id DESC LIMIT ?`,
+    [limit]
+  );
+  const typeLabel: Record<string, string> = {
+    general: "مشتری", bank: "بانک", sarafi: "صرافی", rep: "نمایندگی",
+    employee: "کارمند", expense: "مصرف", company: "شرکت",
+  };
+  return rows.map((r) => ({
+    ...r,
+    name_full: r.name_full || "(بی‌نام)",
+    type_label: r.built_in === "yes" ? "حساب سیستمی" : typeLabel[r.type] || r.type || "مشتری",
+  }));
+}

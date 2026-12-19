@@ -1,0 +1,1019 @@
+/**
+ * موتور حسابداری صرافی سلطانی
+ * ------------------------------------------------------------------
+ * قاعدهٔ علامت‌ها (مطابق Mastersoft):
+ *   debit  = برد / بنام  → حساب مشتری بدهکار می‌شود (از صرافی گرفت)
+ *   credit = رسید / جمع  → حساب مشتری بستانکار می‌شود (به صرافی داد)
+ * مانده هر حساب = Σ debit − Σ credit  (مثبت = بنام / مشتری مقروض)
+ * هر سند تجاری علاوه بر حساب مشتری، طرف حساب شرکت را هم (در صورت لزوم، مخفی)
+ * ثبت می‌کند تا مجموع دفتر در هر ارز متوازن بماند.
+ */
+import { all, first, run, scalar, transaction } from "./database";
+import { getSession } from "../state/session";
+import {
+  insertRow, isYes, logActivity, nowSql, toNum, todaySql, uid, updateRow,
+} from "./util";
+
+export interface Currency {
+  uid: string;
+  name: string;
+  symbol: string;
+  usd_rate: number;
+  is_high: boolean;
+  is_hide: boolean;
+  is_afghani: boolean;
+}
+
+let currencyCache: Currency[] | null = null;
+
+export function clearCurrencyCache() { currencyCache = null; }
+
+export async function currencies(force = false): Promise<Currency[]> {
+  if (currencyCache && !force) return currencyCache;
+  const rows = await all<any>(`SELECT uid, name, symbol, usd_rate, is_high, is_hide, is_afghani, db_rate FROM currencies ORDER BY is_high DESC, id`);
+  currencyCache = rows.map((r) => ({
+    uid: String(r.uid ?? ""),
+    name: String(r.name ?? ""),
+    symbol: String(r.symbol ?? r.name ?? ""),
+    usd_rate: toNum(r.usd_rate || r.db_rate) || 1,
+    is_high: isYes(r.is_high),
+    is_hide: isYes(r.is_hide),
+    is_afghani: isYes(r.is_afghani),
+    db_rate: toNum(r.db_rate),
+  })) as Currency[];
+  return currencyCache!;
+}
+
+export async function currencyMap(): Promise<Map<string, Currency>> {
+  const list = await currencies();
+  const m = new Map<string, Currency>();
+  for (const c of list) { m.set(c.uid, c); m.set(c.name, c); m.set(c.symbol, c); }
+  return m;
+}
+
+export function toUsd(amount: number, c: Currency | undefined | null): number {
+  if (!c) return 0;
+  const rate = c.usd_rate || 1;
+  return c.is_high ? amount * rate : amount / rate;
+}
+
+export function convert(amount: number, from: Currency | null | undefined, to: Currency | null | undefined): number {
+  if (!from || !to) return 0;
+  const usd = toUsd(amount, from);
+  const rate = to.usd_rate || 1;
+  return to.is_high ? usd / rate : usd * rate;
+}
+
+/* ------------------------------------------------------------------ */
+/* شرکت / شعبه                                                         */
+/* ------------------------------------------------------------------ */
+
+let companyCache: { uid: string; name: string; branchId: string } | null = null;
+
+export async function getCompany(): Promise<{ uid: string; name: string; branchId: string }> {
+  if (companyCache) return companyCache;
+  let branchId = String((await scalar<string>(`SELECT uid FROM branches WHERE central='yes' LIMIT 1`)) ?? "");
+  if (!branchId) branchId = String((await scalar<string>(`SELECT uid FROM branches ORDER BY id LIMIT 1`)) ?? "");
+  let uidv = "";
+  if (branchId) uidv = String((await scalar<string>(`SELECT company_account FROM branches WHERE uid=? LIMIT 1`, [branchId])) ?? "");
+  if (!uidv) {
+    uidv = String((await scalar<string>(`SELECT uid FROM customers WHERE built_in='yes' AND is_customer='yes' ORDER BY id LIMIT 1`)) ?? "");
+  }
+  if (!uidv) {
+    uidv = String((await scalar<string>(`SELECT uid FROM customers WHERE is_safe_equalance='yes' LIMIT 1`)) ?? "");
+  }
+  const name = String((await scalar<string>(`SELECT TRIM(COALESCE(firstname,'')||' '||COALESCE(lastname,'')) FROM customers WHERE uid=?`, [uidv])) ?? "حساب شرکت");
+  companyCache = { uid: uidv, name: name || "حساب شرکت", branchId };
+  return companyCache;
+}
+
+export function clearCompanyCache() { companyCache = null; }
+
+export function currentBranch(): string {
+  return getSession()?.branch_id || "";
+}
+
+/* ------------------------------------------------------------------ */
+/* قید روزنامچه                                                       */
+/* ------------------------------------------------------------------ */
+
+export interface StatementInput {
+  customer: string;
+  customerName?: string;
+  currency: string;
+  debit?: number;
+  credit?: number;
+  date: string;
+  description?: string;
+  moduleUid: string;
+  moduleName: string;
+  link?: string;
+  hide?: boolean;
+  isCommission?: boolean;
+  entryType?: "customer" | "company" | "other";
+  sender?: string | null;
+  receiver?: string | null;
+  hawala?: number | null;
+  sendCurrency?: string | null;
+  sendAmount?: number | null;
+  recCurrency?: string | null;
+  recAmount?: number | null;
+  rate?: number | null;
+  province?: string | null;
+  moduleDetails?: string | null;
+  remarks?: string | null;
+  mashkok?: boolean;
+  crossCheck?: string;
+  branchId?: string;
+}
+
+let customerNameCache = new Map<string, string>();
+
+export async function customerName(uidv: string): Promise<string> {
+  if (!uidv) return "";
+  if (customerNameCache.has(uidv)) return customerNameCache.get(uidv)!;
+  const r = await first<any>(`SELECT TRIM(COALESCE(firstname,'')||' '||COALESCE(lastname,'')) AS n FROM customers WHERE uid=?`, [uidv]);
+  const n = String(r?.n ?? uidv);
+  customerNameCache.set(uidv, n);
+  return n;
+}
+
+export function clearCustomerNameCache() { customerNameCache = new Map(); }
+
+export async function postStatements(entries: StatementInput[]): Promise<void> {
+  if (!entries.length) return;
+  const sess = getSession();
+  const cmap = await currencyMap();
+  const company = await getCompany();
+  for (const e of entries) {
+    const cur = cmap.get(e.currency);
+    const cust = e.customer || company.uid;
+    const name = e.customerName || (cust === company.uid ? company.name : await customerName(cust));
+    const debit = Number(e.debit || 0);
+    const credit = Number(e.credit || 0);
+    if (!cust || (!debit && !credit)) continue;
+    const isCompany = cust === company.uid;
+    await insertRow("statement", {
+      uid: uid("STMT"),
+      branch_id: e.branchId || sess?.branch_id || company.branchId || null,
+      entry_type: e.entryType || (isCompany ? "company" : "customer"),
+      statement_date: e.date,
+      sorting_date_time: nowSql(),
+      module_uid: e.moduleUid,
+      module_name: e.moduleName,
+      currency_name: cur?.name || e.currency,
+      currency_symbol: cur?.symbol || cur?.name || e.currency,
+      customer_name: name,
+      description: e.description || "",
+      currency: cur?.uid || e.currency,
+      customer: cust,
+      debit: String(round2(debit)),
+      credit: String(round2(credit)),
+      hide: e.hide ? "yes" : "no",
+      cross_check_id: e.crossCheck || `${e.moduleName}_${e.moduleUid}`,
+      is_commission: e.isCommission ? "yes" : "no",
+      is_document: "no",
+      link: e.link || null,
+      user_id: sess?.uid || null,
+      user_name: sess?.name || null,
+      show_db: "no",
+      sender: e.sender ?? null,
+      receiver: e.receiver ?? null,
+      hawala: e.hawala ?? null,
+      send_currency: e.sendCurrency ?? null,
+      send_currency_symbol: e.sendCurrency ? cmap.get(e.sendCurrency)?.symbol ?? null : null,
+      send_amount: e.sendAmount != null ? String(e.sendAmount) : null,
+      rate: e.rate != null ? String(e.rate) : null,
+      rec_currency: e.recCurrency ?? null,
+      rec_currency_symbol: e.recCurrency ? cmap.get(e.recCurrency)?.symbol ?? null : null,
+      rec_amount: e.recAmount != null ? String(e.recAmount) : null,
+      province: e.province ?? null,
+      module_details: e.moduleDetails ?? null,
+      remarks: e.remarks ?? null,
+      check_status: "no",
+      mashkok: e.mashkok ? "yes" : "no",
+      color_code: "#ffffff",
+      color_code_statement: "#ffffff",
+      created_at: nowSql(),
+      import_query: "no",
+    });
+  }
+}
+
+export function round2(n: number): number {
+  return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+}
+
+/* ------------------------------------------------------------------ */
+/* ژورنال (جمع / بنام)                                                */
+/* ------------------------------------------------------------------ */
+
+export interface JournalInput {
+  date: string;
+  transType: "debit" | "credit";
+  account: string;
+  journalType?: "simple" | "exchange";
+  currency?: string;
+  amount?: number;
+  paidCurrency?: string;
+  paidAmount?: number;
+  recCurrency?: string;
+  recAmount?: number;
+  rate?: number;
+  formula?: "multiply" | "divide";
+  description?: string;
+  mashkok?: boolean;
+  comm?: boolean;
+  voucherId?: string;
+}
+
+export async function createJournal(rows: JournalInput[]): Promise<number> {
+  const sess = getSession();
+  const company = await getCompany();
+  if (!rows.length) return 0;
+  let count = 0;
+  await transaction(async () => {
+    for (const r of rows) {
+      if (!r.account || !r.date) continue;
+      const journalUid = uid("JRL");
+      const voucher = r.voucherId || uid("JRLVCH");
+      const isExchange = r.journalType === "exchange";
+      let cur = r.currency || "";
+      let amount = toNum(r.amount);
+      let paidCur = r.paidCurrency || "";
+      let paidAmt = toNum(r.paidAmount);
+      let recCur = r.recCurrency || "";
+      let recAmt = toNum(r.recAmount);
+      const rate = toNum(r.rate);
+      const formula = r.formula === "divide" ? "divide" : "multiply";
+      if (!isExchange) {
+        if (!cur || amount <= 0) continue;
+        if (r.transType === "credit") { recCur = cur; recAmt = amount; paidCur = ""; paidAmt = 0; }
+        else { paidCur = cur; paidAmt = amount; recCur = ""; recAmt = 0; }
+      } else {
+        if (!paidCur || !recCur || paidAmt <= 0 || recAmt <= 0) continue;
+        if (paidCur === recCur) throw new Error("در تبادله، ارز برد و ارز رسید نباید یکی باشد");
+        if (r.transType === "credit") { cur = recCur; amount = recAmt; }
+        else { cur = paidCur; amount = paidAmt; }
+      }
+      await insertRow("journal", {
+        uid: journalUid,
+        voucher_id: voucher,
+        branch_id: sess?.branch_id || company.branchId || null,
+        journal_type: isExchange ? "exchange" : "simple",
+        journal_date: r.date,
+        sorting_date_time: nowSql(),
+        transaction_type: r.transType,
+        account: r.account,
+        account_name: await customerName(r.account),
+        calculation_type: isExchange ? formula : null,
+        rate: isExchange ? String(rate) : null,
+        paid_currency: paidCur || null,
+        paid_currency_symbol: paidCur ? (await currencyMap()).get(paidCur)?.symbol ?? null : null,
+        paid_currency_name: paidCur ? (await currencyMap()).get(paidCur)?.name ?? null : null,
+        paid_amount: paidAmt ? String(paidAmt) : null,
+        recieved_currency: recCur || null,
+        recieved_currency_symbol: recCur ? (await currencyMap()).get(recCur)?.symbol ?? null : null,
+        recieved_currency_name: recCur ? (await currencyMap()).get(recCur)?.name ?? null : null,
+        recieved_amount: recAmt ? String(recAmt) : null,
+        description: r.description || "",
+        user_id: sess?.uid || null,
+        user_name: sess?.name || null,
+        mashkok: r.mashkok ? "yes" : "no",
+        comm: r.comm ? "yes" : "no",
+        created_at: nowSql(),
+        import_query: "no",
+      });
+
+      const entries: StatementInput[] = [];
+      const base = {
+        date: r.date, moduleUid: journalUid, moduleName: "Journal",
+        link: `journal/edit/${journalUid}`, description: r.description || "",
+        mashkok: !!r.mashkok,
+      };
+      if (!isExchange) {
+        entries.push({
+          ...base, customer: r.account, currency: cur,
+          debit: r.transType === "debit" ? amount : 0,
+          credit: r.transType === "credit" ? amount : 0,
+          isCommission: !!r.comm,
+          crossCheck: `journal_account_${r.transType}_simple_type_${r.transType}${journalUid}`,
+        });
+        if (r.account !== company.uid) {
+          entries.push({
+            ...base, customer: company.uid, hide: true, currency: cur,
+            debit: r.transType === "credit" ? amount : 0,
+            credit: r.transType === "debit" ? amount : 0,
+            crossCheck: `journal_company_${r.transType}${journalUid}`,
+          });
+        }
+      } else {
+        const isCash = r.account === company.uid;
+        if (isCash) {
+          entries.push({
+            ...base, customer: company.uid, currency: recCur, credit: recAmt,
+            crossCheck: `journal_account_credit_exchange${journalUid}`,
+          });
+          entries.push({
+            ...base, customer: company.uid, currency: paidCur, debit: paidAmt,
+            crossCheck: `journal_account_debit_exchange${journalUid}`,
+          });
+        } else {
+          entries.push({
+            ...base, customer: r.account, currency: recCur, credit: recAmt,
+            crossCheck: `journal_account_credit_exchange${journalUid}`,
+          });
+          entries.push({
+            ...base, customer: r.account, currency: paidCur, debit: paidAmt,
+            crossCheck: `journal_account_debit_exchange${journalUid}`,
+          });
+          entries.push({
+            ...base, customer: company.uid, hide: true, currency: recCur, debit: recAmt,
+            crossCheck: `journal_company_debit_exchange${journalUid}`,
+          });
+          entries.push({
+            ...base, customer: company.uid, hide: true, currency: paidCur, credit: paidAmt,
+            crossCheck: `journal_company_credit_exchange${journalUid}`,
+          });
+        }
+      }
+      await postStatements(entries);
+      count++;
+    }
+  });
+  await logActivity("Journal", "New", "", `${count} سند ژورنال ثبت شد`, sess || {});
+  return count;
+}
+
+/* ------------------------------------------------------------------ */
+/* حواله ارسالی                                                       */
+/* ------------------------------------------------------------------ */
+
+export interface SentHawalaInput {
+  date: string;
+  hawalaType: "sent_hawala_cash" | "sent_hawala_account";
+  hawalaIsRate?: "simple" | "exchange";
+  fromAccount?: string;
+  toAccount?: string;
+  hawalaNum: string;
+  sender: string;
+  receiver: string;
+  sendCurrency: string;
+  sendAmount: number;
+  recCurrency?: string;
+  recAmount?: number;
+  rate?: number;
+  formula?: "multiply" | "divide";
+  creditCommissionCurrency?: string;
+  creditCommission?: number;
+  debitCommissionCurrency?: string;
+  debitCommission?: number;
+  description?: string;
+  province?: string;
+  status?: string;
+}
+
+export async function createSentHawala(rows: SentHawalaInput[]): Promise<number> {
+  const sess = getSession();
+  const company = await getCompany();
+  const cmap = await currencyMap();
+  let count = 0;
+  await transaction(async () => {
+    for (const r of rows) {
+      if (!r.hawalaNum || !r.sendCurrency || r.sendAmount <= 0) continue;
+      if (!r.sender || !r.receiver) throw new Error("نام فرستنده و گیرنده ضروری است");
+      if (!/^\d+$/.test(String(r.hawalaNum).trim())) throw new Error("نمبر حواله باید عدد باشد");
+      const from = r.hawalaType === "sent_hawala_cash" ? company.uid : (r.fromAccount || "");
+      const to = r.toAccount || "";
+      if (!from) throw new Error("برای حواله ازحساب، حساب مبدأ را انتخاب کنید");
+      if (from && to && from === to) throw new Error("حساب مبدأ و مقصد نباید یکی باشد");
+      const recCur = r.recCurrency || r.sendCurrency;
+      const recAmt = toNum(r.recAmount) || toNum(r.sendAmount);
+      if (recCur === r.sendCurrency ? false : false) { /* noop */ }
+      if (r.hawalaIsRate === "exchange" && recCur === r.sendCurrency) throw new Error("در حوالهٔ تبادله‌ای، ارز ارسال و دریافت نباید یکی باشد");
+      const hUid = uid("SHWL");
+      const sc = cmap.get(r.sendCurrency);
+      const rc = cmap.get(recCur);
+      await insertRow("sent_hawala", {
+        uid: hUid,
+        branch_id: sess?.branch_id || company.branchId || null,
+        hawala_type: r.hawalaType,
+        hawala_is_rate: r.hawalaIsRate || "simple",
+        hawala_date: r.date,
+        sorting_date_time: nowSql(),
+        from_account: from,
+        from_account_name: await customerName(from),
+        to_account: to,
+        to_account_name: to ? await customerName(to) : null,
+        hawala_num: String(r.hawalaNum).trim(),
+        sender_name: r.sender,
+        reciever_name: r.receiver,
+        send_currency: r.sendCurrency,
+        send_currency_symbol: sc?.symbol,
+        send_currency_name: sc?.name,
+        recieved_currency: recCur,
+        recieved_currency_symbol: rc?.symbol,
+        recieved_currency_name: rc?.name,
+        send_amount: String(r.sendAmount),
+        recieved_amount: String(recAmt),
+        commission: r.creditCommission ? String(r.creditCommission) : null,
+        description: r.description || "",
+        hawala_doc: "",
+        sent_hawala_calculation_type: r.formula || "multiply",
+        rate: String(toNum(r.rate) || 1),
+        credit_commission_currency: r.creditCommissionCurrency || null,
+        credit_commission: r.creditCommission ? String(r.creditCommission) : null,
+        debit_commission_currency: r.debitCommissionCurrency || null,
+        debit_commission: r.debitCommission ? String(r.debitCommission) : null,
+        com_account: company.uid,
+        is_channel: "no",
+        province: r.province || null,
+        user_id: sess?.uid || null,
+        user_name: sess?.name || null,
+        status: r.status || "passed",
+        created_at: nowSql(),
+        import_query: "no",
+      });
+
+      const entries: StatementInput[] = [];
+      const base = {
+        date: r.date, moduleUid: hUid, moduleName: "Sent Hawala",
+        link: `sent_hawala/edit/${hUid}`, description: r.description || "",
+        sender: r.sender, receiver: r.receiver, hawala: Number(r.hawalaNum),
+        sendCurrency: r.sendCurrency, sendAmount: r.sendAmount,
+        recCurrency: recCur, recAmount: recAmt, rate: toNum(r.rate) || 1,
+        province: r.province,
+      };
+      if (from) {
+        entries.push({
+          ...base, customer: from, currency: r.sendCurrency, debit: r.sendAmount,
+          crossCheck: `sent_hawala_from_debit_${hUid}`,
+        });
+      }
+      if (to) {
+        entries.push({
+          ...base, customer: to, currency: recCur, credit: recAmt,
+          crossCheck: `sent_hawala_to_credit_${hUid}`,
+        });
+      }
+      const comCur = r.creditCommissionCurrency || r.sendCurrency;
+      const comAmt = toNum(r.creditCommission) + toNum(r.debitCommission);
+      if (comAmt > 0) {
+        if (from && from !== company.uid) {
+          entries.push({
+            ...base, customer: from, currency: comCur, debit: comAmt, isCommission: true,
+            crossCheck: `sent_hawala_commission_from_${hUid}`,
+          });
+        }
+        entries.push({
+          ...base, customer: company.uid, currency: comCur, credit: comAmt, isCommission: true,
+          hide: true, crossCheck: `sent_hawala_commission_company_${hUid}`,
+        });
+      }
+      await postStatements(entries);
+      count++;
+    }
+  });
+  await logActivity("Sent Hawala", "New", "", `${count} حوالهٔ ارسالی ثبت شد`, sess || {});
+  return count;
+}
+
+/* ------------------------------------------------------------------ */
+/* حواله دریافتی                                                      */
+/* ------------------------------------------------------------------ */
+
+export interface ReceivedHawalaInput {
+  date: string;
+  recHawalaType: "rec_hawala_with_account" | "rec_hawala_without_account";
+  hawalaIsRate?: "simple" | "exchange";
+  fromAccount: string;
+  toAccount?: string;
+  hawalaNum: string;
+  sender: string;
+  receiver: string;
+  sendCurrency: string;
+  sendAmount: number;
+  recCurrency?: string;
+  recAmount?: number;
+  rate?: number;
+  formula?: "multiply" | "divide";
+  commissionCurrency?: string;
+  commission?: number;
+  description?: string;
+  province?: string;
+  status?: "pending" | "passed" | "done";
+}
+
+export async function createReceivedHawala(rows: ReceivedHawalaInput[]): Promise<number> {
+  const sess = getSession();
+  const company = await getCompany();
+  const cmap = await currencyMap();
+  let count = 0;
+  await transaction(async () => {
+    for (const r of rows) {
+      if (!r.hawalaNum || !r.sendCurrency || r.sendAmount <= 0) continue;
+      if (!r.sender || !r.receiver) throw new Error("نام فرستنده و گیرنده ضروری است");
+      if (!/^\d+$/.test(String(r.hawalaNum).trim())) throw new Error("نمبر حواله باید عدد باشد");
+      if (!r.fromAccount) throw new Error("از نمایندگی را انتخاب کنید");
+      if (r.toAccount && r.toAccount === r.fromAccount) throw new Error("از و به حساب نباید یکی باشد");
+      const recCur = r.recCurrency || r.sendCurrency;
+      const recAmt = toNum(r.recAmount) || toNum(r.sendAmount);
+      if (r.hawalaIsRate === "exchange" && recCur === r.sendCurrency) throw new Error("در حوالهٔ تبادله‌ای، ارز ارسال و دریافت نباید یکی باشد");
+      const hUid = uid("RHWL");
+      const sc = cmap.get(r.sendCurrency);
+      const rc = cmap.get(recCur);
+      const status = r.status || "pending";
+      await insertRow("recieved_hawala", {
+        uid: hUid,
+        branch_id: sess?.branch_id || company.branchId || null,
+        channel_type: "branch",
+        rec_hawala_type: r.recHawalaType,
+        rec_hawala_is_rate: r.hawalaIsRate || "simple",
+        rec_hawala_date: r.date,
+        sorting_date_time: nowSql(),
+        from_account: r.fromAccount,
+        from_account_name: await customerName(r.fromAccount),
+        rec_hawala_num: Number(r.hawalaNum),
+        to_account: r.toAccount || null,
+        to_account_name: r.toAccount ? await customerName(r.toAccount) : null,
+        sender_name: r.sender,
+        reciever_name: r.receiver,
+        rec_currency: recCur,
+        rec_currency_symbol: rc?.symbol,
+        rec_currency_name: rc?.name,
+        rec_amount: String(recAmt),
+        send_currency: r.sendCurrency,
+        send_currency_symbol: sc?.symbol,
+        send_currency_name: sc?.name,
+        send_amount: String(r.sendAmount),
+        description: r.description || "",
+        hawala_doc: "",
+        status,
+        is_checked: "yes",
+        rec_hawala_calculation_type: `divide_rec_hawala`,
+        rate: String(toNum(r.rate) || 1),
+        com_currency: r.commissionCurrency || null,
+        com: r.commission ? String(r.commission) : null,
+        credit_commission_currency: r.commissionCurrency || null,
+        credit_commission: r.commission ? String(r.commission) : null,
+        province: r.province || null,
+        is_channel: "no",
+        cancelled: "no",
+        user_id: sess?.uid || null,
+        user_name: sess?.name || null,
+        created_at: nowSql(),
+        import_query: "no",
+      });
+
+      const base = {
+        date: r.date, moduleUid: hUid, moduleName: "Rec Hawala",
+        link: `recieved_hawala/edit/${hUid}`, description: r.description || "",
+        sender: r.sender, receiver: r.receiver, hawala: Number(r.hawalaNum),
+        sendCurrency: r.sendCurrency, sendAmount: r.sendAmount,
+        recCurrency: recCur, recAmount: recAmt, rate: toNum(r.rate) || 1,
+        province: r.province,
+      };
+      const entries: StatementInput[] = [];
+      // نمایندگی (از حساب) همیشه بنام/بدهکار
+      entries.push({
+        ...base, customer: r.fromAccount, currency: r.sendCurrency, debit: r.sendAmount,
+        crossCheck: `rec_hawala_from_debit_${hUid}`,
+      });
+      // طرف مقصد فقط وقتی پاس/اجرا شده، جمع می‌شود
+      if (r.toAccount && (status === "done" || status === "passed")) {
+        entries.push({
+          ...base, customer: r.toAccount, currency: recCur, credit: recAmt, hide: r.toAccount === company.uid,
+          crossCheck: `rec_hawala_to_credit_${hUid}`,
+        });
+      }
+      const comAmt = toNum(r.commission);
+      if (comAmt > 0) {
+        entries.push({
+          ...base, customer: company.uid, currency: r.commissionCurrency || r.sendCurrency,
+          credit: comAmt, isCommission: true, hide: true,
+          crossCheck: `rec_hawala_commission_company_${hUid}`,
+        });
+      }
+      await postStatements(entries);
+      count++;
+    }
+  });
+  await logActivity("Rec Hawala", "New", "", `${count} حوالهٔ دریافتی ثبت شد`, sess || {});
+  return count;
+}
+
+export async function passReceivedHawala(hawalaUid: string, toAccount: string, date?: string): Promise<void> {
+  const sess = getSession();
+  const company = await getCompany();
+  const row = await first<any>(`SELECT * FROM recieved_hawala WHERE uid=?`, [hawalaUid]);
+  if (!row) throw new Error("حواله پیدا نشد");
+  if (row.cancelled === "yes") throw new Error("حواله لغو شده است");
+  const recCur = row.rec_currency || row.send_currency;
+  const recAmt = toNum(row.rec_amount) || toNum(row.send_amount);
+  await transaction(async () => {
+    await run(`DELETE FROM statement WHERE module_uid=? AND (cross_check_id LIKE 'rec_hawala_to_%' OR cross_check_id LIKE 'rec_hawala_pass_%')`, [hawalaUid]);
+    await updateRow("recieved_hawala", row.id, {
+      to_account: toAccount,
+      to_account_name: await customerName(toAccount),
+      status: "passed",
+      status_date: date || todaySql(),
+    });
+    await postStatements([{
+      date: date || row.rec_hawala_date || todaySql(),
+      customer: toAccount || company.uid,
+      currency: recCur,
+      credit: recAmt,
+      hide: (toAccount || company.uid) === company.uid,
+      moduleUid: hawalaUid,
+      moduleName: "Rec Hawala",
+      link: `recieved_hawala/edit/${hawalaUid}`,
+      description: row.description || "",
+      sender: row.sender_name, receiver: row.reciever_name, hawala: Number(row.rec_hawala_num),
+      sendCurrency: row.send_currency, sendAmount: toNum(row.send_amount),
+      recCurrency: recCur, recAmount: recAmt, rate: toNum(row.rate),
+      province: row.province,
+      crossCheck: `rec_hawala_pass_to_${hawalaUid}`,
+    }]);
+  });
+  await logActivity("Rec Hawala", "Pass", hawalaUid, `پاس به ${toAccount}`, sess || {});
+}
+
+/* ------------------------------------------------------------------ */
+/* تبادله                                                             */
+/* ------------------------------------------------------------------ */
+
+export interface ExchangeInput {
+  date: string;
+  exchangeType: "cash_exchange" | "account_exchange" | "client_to_client";
+  salePurchase?: "purchase" | "sale";
+  purchaseCurrency: string;
+  saleCurrency: string;
+  rate: number;
+  purchaseAmount: number;
+  saleAmount: number;
+  purchaseAccount?: string;
+  saleAccount?: string;
+  description?: string;
+  profitLoss?: number;
+  profitStatus?: "profit" | "loss" | "neutral";
+  customerInfo?: Record<string, string>;
+}
+
+export async function createExchange(rows: ExchangeInput[]): Promise<number> {
+  const sess = getSession();
+  const company = await getCompany();
+  const cmap = await currencyMap();
+  let count = 0;
+  await transaction(async () => {
+    for (const r of rows) {
+      if (!r.purchaseCurrency || !r.saleCurrency || r.purchaseCurrency === r.saleCurrency) {
+        throw new Error("ارز خرید و فروش نباید یکی باشد");
+      }
+      let pc = r.purchaseCurrency, sc = r.saleCurrency;
+      let pa = toNum(r.purchaseAmount), sa = toNum(r.saleAmount);
+      const rate = toNum(r.rate);
+      if (rate > 0) {
+        if (!pa && sa) pa = round2(sc === pc ? sa : sa / rate);
+        if (!sa && pa) sa = round2(pa * rate);
+      }
+      if (!pa || !sa) continue;
+      let pacc = r.exchangeType === "cash_exchange" ? company.uid : (r.purchaseAccount || "");
+      let sacc = r.exchangeType === "cash_exchange" ? company.uid : (r.saleAccount || "");
+      if (!pacc || !sacc) throw new Error("حساب خرید و فروش را انتخاب کنید");
+      const exUid = uid("EXC");
+      await insertRow("exchange", {
+        uid: exUid,
+        branch_id: sess?.branch_id || company.branchId || null,
+        exchange_date: r.date,
+        sorting_date_time: nowSql(),
+        exchange_type: r.exchangeType,
+        exchange_calculation_type: "multiply",
+        purchase_currency: pc,
+        purchase_currency_symbol: cmap.get(pc)?.symbol,
+        purchase_currency_name: cmap.get(pc)?.name,
+        sale_currency: sc,
+        sale_currency_symbol: cmap.get(sc)?.symbol,
+        sale_currency_name: cmap.get(sc)?.name,
+        rate: String(rate),
+        purchase_amount: String(pa),
+        sale_amount: String(sa),
+        purchase_account: pacc,
+        purchase_account_name: await customerName(pacc),
+        sale_account: sacc,
+        sale_account_name: await customerName(sacc),
+        exchange_doc: "",
+        sale_purchase_ex: r.salePurchase || "purchase",
+        is_journal: "no",
+        is_sent_hawala: "no",
+        is_rec_hawala: "no",
+        user_id: sess?.uid || null,
+        user_name: sess?.name || null,
+        description: r.description || "",
+        rate_field_default: String(rate),
+        sale_amount_default: String(sa),
+        profit_loss: String(r.profitLoss || 0),
+        profit_status: r.profitStatus || "neutral",
+        calculation_input: "sale_amount",
+        created_at: nowSql(),
+        import_query: "no",
+      });
+
+      const entries: StatementInput[] = [];
+      const base = {
+        date: r.date, moduleUid: exUid, moduleName: "Exchange",
+        link: `exchange/edit/${exUid}`, description: r.description || "",
+        sendCurrency: pc, sendAmount: pa, recCurrency: sc, recAmount: sa, rate,
+      };
+      if (pacc === sacc) {
+        entries.push({ ...base, customer: pacc, currency: pc, credit: pa, crossCheck: `exchange_purchase_credit_${exUid}` });
+        entries.push({ ...base, customer: sacc, currency: sc, debit: sa, crossCheck: `exchange_sale_debit_${exUid}` });
+      } else {
+        entries.push({ ...base, customer: pacc, currency: pc, credit: pa, crossCheck: `exchange_purchase_credit_${exUid}` });
+        entries.push({ ...base, customer: pacc, currency: sc, debit: sa, crossCheck: `exchange_sale_debit_purchase_side_${exUid}` });
+        entries.push({ ...base, customer: sacc, currency: pc, debit: pa, crossCheck: `exchange_purchase_debit_sale_side_${exUid}` });
+        entries.push({ ...base, customer: sacc, currency: sc, credit: sa, crossCheck: `exchange_sale_credit_${exUid}` });
+      }
+      await postStatements(entries);
+      count++;
+    }
+  });
+  await logActivity("Exchange", "New", "", `${count} تبادله ثبت شد`, sess || {});
+  return count;
+}
+
+/* ------------------------------------------------------------------ */
+/* انتقالات                                                           */
+/* ------------------------------------------------------------------ */
+
+export interface TransactionInput {
+  date: string;
+  transactionType?: string;
+  num?: string;
+  currency: string;
+  amount: number;
+  fromAccount: string;
+  toAccount: string;
+  fromCommission?: number;
+  toCommission?: number;
+  description?: string;
+  status?: "pending" | "approved" | "done" | "cancelled";
+}
+
+export async function createTransactions(rows: TransactionInput[]): Promise<number> {
+  const sess = getSession();
+  const company = await getCompany();
+  const cmap = await currencyMap();
+  let count = 0;
+  await transaction(async () => {
+    for (const r of rows) {
+      if (!r.fromAccount || !r.toAccount || r.fromAccount === r.toAccount) throw new Error("حساب مبدأ و مقصد باید متفاوت باشند");
+      if (!r.currency || toNum(r.amount) <= 0) continue;
+      const txUid = uid("TRC");
+      const cur = cmap.get(r.currency);
+      const status = r.status || "pending";
+      await insertRow("transactions", {
+        uid: txUid,
+        branch_id: sess?.branch_id || company.branchId || null,
+        transaction_type: r.transactionType || "simple_transaction",
+        transaction_date: r.date,
+        sorting_date_time: nowSql(),
+        transaction_num: r.num || null,
+        transaction_currency: r.currency,
+        transaction_currency_symbol: cur?.symbol,
+        transaction_currency_name: cur?.name,
+        transaction_amount: toNum(r.amount),
+        transaction_from_account: r.fromAccount,
+        transaction_from_account_name: await customerName(r.fromAccount),
+        transaction_to_account: r.toAccount,
+        transaction_to_account_name: await customerName(r.toAccount),
+        transaction_from_commission: toNum(r.fromCommission),
+        transaction_to_commission: toNum(r.toCommission),
+        description: r.description || "",
+        status,
+        is_channel: "no",
+        mashkok: "no",
+        user_id: sess?.uid || null,
+        user_name: sess?.name || null,
+        created_at: nowSql(),
+        import_query: "no",
+      });
+      if (status !== "cancelled") {
+        const entries: StatementInput[] = [{
+          date: r.date, customer: r.fromAccount, currency: r.currency,
+          debit: toNum(r.amount) + toNum(r.fromCommission), moduleUid: txUid,
+          moduleName: "Transaction", link: `transactions/edit/${txUid}`,
+          description: r.description || "", crossCheck: `transaction_from_debit_${txUid}`,
+        }, {
+          date: r.date, customer: r.toAccount, currency: r.currency,
+          credit: toNum(r.amount) + toNum(r.toCommission), moduleUid: txUid,
+          moduleName: "Transaction", link: `transactions/edit/${txUid}`,
+          description: r.description || "", crossCheck: `transaction_to_credit_${txUid}`,
+        }];
+        if (toNum(r.fromCommission) > 0) {
+          entries.push({
+            date: r.date, customer: company.uid, currency: r.currency, credit: toNum(r.fromCommission),
+            moduleUid: txUid, moduleName: "Transaction", isCommission: true, hide: true,
+            link: `transactions/edit/${txUid}`, crossCheck: `transaction_company_from_comm_${txUid}`,
+          });
+        }
+        if (toNum(r.toCommission) > 0) {
+          entries.push({
+            date: r.date, customer: company.uid, currency: r.currency, debit: toNum(r.toCommission),
+            moduleUid: txUid, moduleName: "Transaction", isCommission: true, hide: true,
+            link: `transactions/edit/${txUid}`, crossCheck: `transaction_company_to_comm_${txUid}`,
+          });
+        }
+        await postStatements(entries);
+      }
+      count++;
+    }
+  });
+  await logActivity("Transaction", "New", "", `${count} انتقال ثبت شد`, sess || {});
+  return count;
+}
+
+export async function setTransactionStatus(txUid: string, status: string): Promise<void> {
+  const row = await first<any>(`SELECT * FROM transactions WHERE uid=?`, [txUid]);
+  if (!row) return;
+  await updateRow("transactions", row.id, { status });
+  await logActivity("Transaction", "Status", txUid, `وضعیت: ${status}`, getSession() || {});
+}
+
+/* ------------------------------------------------------------------ */
+/* چک، مصارف، افتتاحیه                                                */
+/* ------------------------------------------------------------------ */
+
+export async function createCheque(input: {
+  date: string; num: string; account: string; currency: string; amount: number;
+  description?: string; status?: string;
+}): Promise<number> {
+  const sess = getSession();
+  const company = await getCompany();
+  const cmap = await currencyMap();
+  const qUid = uid("CHQ");
+  await insertRow("cheques", {
+    uid: qUid,
+    branch_id: sess?.branch_id || company.branchId || null,
+    cheque_date: input.date,
+    sorting_date_time: nowSql(),
+    cheque_num: input.num,
+    cheque_account: input.account,
+    account_name: await customerName(input.account),
+    cheque_currency: input.currency,
+    currency_symbol: cmap.get(input.currency)?.symbol,
+    currency_name: cmap.get(input.currency)?.name,
+    cheque_amount: String(input.amount),
+    description: input.description || "",
+    status: input.status || "pending",
+    user_id: sess?.uid || null,
+    user_name: sess?.name || null,
+    created_at: nowSql(),
+    import_query: "no",
+  });
+  if ((input.status || "pending") === "passed") {
+    await postStatements([
+      { date: input.date, customer: input.account, currency: input.currency, debit: input.amount, moduleUid: qUid, moduleName: "Cheque", link: `cheques/edit/${qUid}`, description: input.description || "", crossCheck: `cheque_debit_${qUid}` },
+      { date: input.date, customer: company.uid, currency: input.currency, credit: input.amount, hide: true, moduleUid: qUid, moduleName: "Cheque", link: `cheques/edit/${qUid}`, crossCheck: `cheque_company_${qUid}` },
+    ]);
+  }
+  await logActivity("Cheque", "New", qUid, input.num, sess || {});
+  return 1;
+}
+
+export async function createExpense(input: {
+  date: string; category: string; account?: string; currency: string; amount: number;
+  description?: string; recipient?: string;
+}): Promise<number> {
+  const sess = getSession();
+  const company = await getCompany();
+  const cmap = await currencyMap();
+  const eUid = uid("EXP");
+  const cur = cmap.get(input.currency);
+  await insertRow("expenses", {
+    uid: eUid,
+    branch_id: sess?.branch_id || company.branchId || null,
+    expense_type: "normal",
+    account: input.account || null,
+    expense_date: input.date,
+    sorting_date_time: nowSql(),
+    expense_title: input.recipient || input.category || "مصرف",
+    expense_category: input.category,
+    expense_category_name: input.category,
+    expense_amount_1: input.amount,
+    expense_currency_1: input.currency,
+    expense_currency_symbol_1: cur?.symbol,
+    expense_currency_name_1: cur?.name,
+    description: input.description || "",
+    paid: "yes",
+    user_id: sess?.uid || null,
+    user_name: sess?.name || null,
+    created_at: nowSql(),
+    import_query: "no",
+  });
+  const entries: StatementInput[] = [
+    { date: input.date, customer: company.uid, currency: input.currency, credit: input.amount, hide: true, moduleUid: eUid, moduleName: "Expense", link: `expenses/edit/${eUid}`, description: input.description || "", crossCheck: `expense_company_${eUid}` },
+  ];
+  if (input.account) {
+    entries.push({ date: input.date, customer: input.account, currency: input.currency, debit: input.amount, moduleUid: eUid, moduleName: "Expense", link: `expenses/edit/${eUid}`, description: input.description || "", crossCheck: `expense_account_${eUid}` });
+  }
+  await postStatements(entries);
+  await logActivity("Expense", "New", eUid, `مصرف ${input.amount}`, sess || {});
+  return 1;
+}
+
+/** ثبت/به‌روزرسانی ماندهٔ افتتاحیه مشتری (هم در جدول مخصوص و هم در statement) */
+export async function setOpeningBalance(customerUid: string, currencyUid: string, debit: number, credit: number): Promise<void> {
+  const company = await getCompany();
+  const sess = getSession();
+  const existing = await first<any>(`SELECT * FROM customer_opening_balance WHERE customer_id=? AND currency=?`, [customerUid, currencyUid]);
+  const obUid = existing?.uid || uid("OB");
+  if (existing) {
+    await updateRow("customer_opening_balance", existing.id, { debit: String(debit), credit: String(credit) });
+  } else {
+    await insertRow("customer_opening_balance", {
+      uid: obUid,
+      customer_id: customerUid,
+      currency: currencyUid,
+      credit: String(credit),
+      debit: String(debit),
+      branch_id: sess?.branch_id || company.branchId || null,
+      created_at: nowSql(),
+      import_query: "no",
+    });
+  }
+  await run(`DELETE FROM statement WHERE cross_check_id=?`, [`customer_opening_balance${obUid}`]);
+  if (debit || credit) {
+    const cmap = await currencyMap();
+    await postStatements([{
+      date: todaySql(), customer: customerUid, currency: currencyUid,
+      debit, credit, moduleUid: obUid, moduleName: "Opening Balance",
+      link: `customers/edit/${customerUid}`, description: "Customer Opening Balance",
+      hide: true, crossCheck: `customer_opening_balance${obUid}`,
+      remarks: "ماندهٔ افتتاحیه",
+    }]);
+  }
+  await logActivity("Customer", "Opening", customerUid, `افتتاحیه ${currencyUid}: ${debit}/${credit}`, sess || {});
+}
+
+/* ------------------------------------------------------------------ */
+/* حذف                                                                 */
+/* ------------------------------------------------------------------ */
+
+const MODULE_TABLES: Record<string, string> = {
+  Journal: "journal",
+  "Sent Hawala": "sent_hawala",
+  "Rec Hawala": "recieved_hawala",
+  Exchange: "exchange",
+  Transaction: "transactions",
+  Cheque: "cheques",
+  Expense: "expenses",
+};
+
+export async function deleteByUid(moduleName: string, moduleUid: string): Promise<void> {
+  const table = MODULE_TABLES[moduleName];
+  if (!table) throw new Error("این نوع سند قابل حذف نیست");
+  await transaction(async () => {
+    await run(`DELETE FROM statement WHERE module_uid=?`, [moduleUid]);
+    await run(`DELETE FROM "${table}" WHERE uid=?`, [moduleUid]);
+  });
+  await logActivity(moduleName, "Delete", moduleUid, "", getSession() || {});
+}
+
+export async function updateRowByUid(table: string, uidv: string, data: Record<string, any>): Promise<void> {
+  const row = await first<any>(`SELECT id FROM "${table}" WHERE uid=?`, [uidv]);
+  if (!row) throw new Error("سند پیدا نشد");
+  await updateRow(table, row.id, data);
+}
+
+export async function cancelReceivedHawala(hawalaUid: string): Promise<void> {
+  const row = await first<any>(`SELECT * FROM recieved_hawala WHERE uid=?`, [hawalaUid]);
+  if (!row) return;
+  await transaction(async () => {
+    await run(`DELETE FROM statement WHERE module_uid=?`, [hawalaUid]);
+    await updateRow("recieved_hawala", row.id, { cancelled: "yes", status: "cancelled" });
+  });
+  await logActivity("Rec Hawala", "Cancel", hawalaUid, "", getSession() || {});
+}
+
+export async function setChequeStatus(chequeUid: string, status: "pending" | "passed" | "cancelled"): Promise<void> {
+  const row = await first<any>(`SELECT * FROM cheques WHERE uid=?`, [chequeUid]);
+  if (!row) return;
+  const company = await getCompany();
+  await transaction(async () => {
+    await run(`DELETE FROM statement WHERE module_uid=?`, [chequeUid]);
+    await updateRow("cheques", row.id, { status });
+    if (status === "passed") {
+      const amount = toNum(row.cheque_amount);
+      await postStatements([
+        { date: row.cheque_date || todaySql(), customer: row.cheque_account, currency: row.cheque_currency, debit: amount, moduleUid: chequeUid, moduleName: "Cheque", link: `cheques/edit/${chequeUid}`, description: row.description || "", crossCheck: `cheque_debit_${chequeUid}` },
+        { date: row.cheque_date || todaySql(), customer: company.uid, currency: row.cheque_currency, credit: amount, hide: true, moduleUid: chequeUid, moduleName: "Cheque", link: `cheques/edit/${chequeUid}`, crossCheck: `cheque_company_${chequeUid}` },
+      ]);
+    }
+  });
+  await logActivity("Cheque", "Status", chequeUid, status, getSession() || {});
+}
+
+export async function nextNumber(table: string, column: string): Promise<string> {
+  const row = await first<any>(`SELECT MAX(CAST(${column} AS INTEGER)) AS m FROM ${table}`);
+  return String(Number(row?.m ?? 0) + 1);
+}

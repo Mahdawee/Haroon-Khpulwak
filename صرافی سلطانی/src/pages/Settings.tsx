@@ -1,0 +1,318 @@
+import { useRef, useState } from "react";
+import {
+  Database, Download, FileJson, HardDriveDownload, Info, Loader2, RefreshCw,
+  ShieldAlert, Sparkles, Upload, CheckCircle2, AlertTriangle, Trash2,
+} from "lucide-react";
+import { useApp } from "../state/app";
+import { useAsync } from "../lib/hooks";
+import {
+  all, databaseSize, first, getMeta, initDatabase, isTauri, replaceWithSqliteFile, resetDatabase, run, setMeta,
+} from "../db/database";
+import { importSqlDump, readSqlFile, type ImportResult, type ImportProgress } from "../db/sql-import";
+import { buildJsonDump, buildSqlDump, databaseStats, saveBlob } from "../db/export";
+import { ensureDefaultAdmin } from "../db/auth";
+import { clearCompanyCache, clearCurrencyCache } from "../db/accounting";
+import { Notice, PageHead, useToast } from "../components/ui";
+import { fmt } from "../lib/format";
+import { isAdmin } from "../state/session";
+import { TABLES } from "../db/schema.generated";
+
+export default function Settings() {
+  const { revision, refresh } = useApp();
+  const toast = useToast();
+  const [progress, setProgress] = useState<ImportProgress | null>(null);
+  const [result, setResult] = useState<ImportResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<"replace" | "merge">("replace");
+  const [exporting, setExporting] = useState("");
+  const [resetConfirm, setResetConfirm] = useState(false);
+  const [roznamcha, setRoznamcha] = useState("cash");
+  const [savingGeneral, setSavingGeneral] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const dbFileRef = useRef<HTMLInputElement>(null);
+
+  const { data, reload } = useAsync(async () => {
+    const [stats, size, demo] = await Promise.all([databaseStats(), databaseSize(), getMeta("demo_seeded")]);
+    const gs = await first<any>(`SELECT * FROM general_settings ORDER BY id LIMIT 1`);
+    if (gs) setRoznamcha(String(gs.records_switch_roznamcha || "cash"));
+    return { stats, size, demo, gs, engine: isTauri() ? "Tauri SQLite" : "مرورگر (sql.js + IndexedDB)" };
+  }, [revision]);
+
+  const totalRows = data?.stats.reduce((s, t) => s + t.rows, 0) ?? 0;
+
+  async function handleImport(file: File) {
+    if (!isAdmin()) { toast.push("فقط مدیر سیستم می‌تواند بکاپ وارد کند", "error"); return; }
+    setBusy(true); setResult(null);
+    try {
+      setProgress({ phase: "parse", percent: 1, rows: 0, totalRows: 0, message: "خواندن فایل…" });
+      const text = await readSqlFile(file);
+      setProgress({ phase: "parse", percent: 2, rows: 0, totalRows: 0, message: "تجزیهٔ دستورهای SQL…" });
+      const res = await importSqlDump(text, { replace: mode === "replace", onProgress: setProgress });
+      setResult(res);
+      await setMeta("demo_seeded", "0");
+      clearCompanyCache(); clearCurrencyCache();
+      await ensureDefaultAdmin();
+      toast.push(`بکاپ وارد شد — ${fmt(res.rows)} ردیف در ${res.tables} جدول`);
+      reload(); refresh();
+    } catch (e: any) {
+      toast.push(String(e?.message || e), "error");
+      setProgress(null);
+    } finally { setBusy(false); }
+  }
+
+  async function exportSql() {
+    setExporting("sql");
+    try {
+      const blob = await buildSqlDump((done, total, table) => setProgress({
+        phase: "data", percent: Math.round((done / total) * 100), rows: done, totalRows: total, message: `آماده‌سازی ${table}…`,
+      }));
+      const name = `sarafi-soltani-backup-${new Date().toISOString().slice(0, 10)}.sql`;
+      const p = await saveBlob(blob, name);
+      if (p) toast.push(`بکاپ ذخیره شد (${(blob.size / 1024 / 1024).toFixed(1)} MB)`);
+    } catch (e: any) { toast.push(String(e?.message || e), "error"); }
+    finally { setExporting(""); setProgress(null); }
+  }
+
+  async function exportJson() {
+    setExporting("json");
+    try {
+      const blob = await buildJsonDump();
+      const p = await saveBlob(blob, `sarafi-soltani-data-${new Date().toISOString().slice(0, 10)}.json`);
+      if (p) toast.push("خروجی JSON ذخیره شد");
+    } catch (e: any) { toast.push(String(e?.message || e), "error"); }
+    finally { setExporting(""); }
+  }
+
+  async function exportDb() {
+    setExporting("db");
+    try {
+      const bytes = await (await import("../db/database")).db().fileBytes();
+      if (!bytes) { toast.push("در نسخهٔ نصبی، فایل SQLite را از مسیر برنامه بردارید", "error"); return; }
+      await saveBlob(new Blob([bytes as unknown as BlobPart], { type: "application/x-sqlite3" }), `sarafi-soltani-${new Date().toISOString().slice(0, 10)}.db`);
+      toast.push("فایل دیتابیس ذخیره شد");
+    } catch (e: any) { toast.push(String(e?.message || e), "error"); }
+    finally { setExporting(""); }
+  }
+
+  async function handleDbImport(file: File) {
+    if (isTauri()) { toast.push("در نسخهٔ نصبی از بکاپ .sql استفاده کنید", "error"); return; }
+    if (!isAdmin()) { toast.push("دسترسی ندارید", "error"); return; }
+    if (!confirm("کل دیتابیس فعلی با این فایل جایگزین شود؟")) return;
+    setBusy(true);
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      await replaceWithSqliteFile(bytes);
+      toast.push("فایل دیتابیس بازیابی شد");
+      setTimeout(() => location.reload(), 1200);
+    } catch (e: any) { toast.push(String(e?.message || e), "error"); }
+    finally { setBusy(false); }
+  }
+
+  async function saveGeneral() {
+    setSavingGeneral(true);
+    try {
+      const gs = await first<any>(`SELECT id FROM general_settings ORDER BY id LIMIT 1`);
+      if (gs) await run(`UPDATE general_settings SET records_switch_roznamcha=? WHERE id=?`, [roznamcha, gs.id]);
+      else await run(`INSERT INTO general_settings(uid, branch_id, records_switch_roznamcha, created_at, import_query) VALUES(?,?,?,?,?)`,
+        ["", "", roznamcha, new Date().toISOString().slice(0, 19).replace("T", " "), "no"]);
+      toast.push("تنظیمات عمومی ذخیره شد");
+      reload();
+    } catch (e: any) { toast.push(String(e?.message || e), "error"); }
+    finally { setSavingGeneral(false); }
+  }
+
+  async function doReset() {
+    setBusy(true);
+    try {
+      await resetDatabase();
+      setProgress(null); setResult(null);
+      await initDatabase();
+      toast.push("دیتابیس خالی شد — برنامه بازنشانی می‌شود");
+      setTimeout(() => location.reload(), 1000);
+    } catch (e: any) { toast.push(String(e?.message || e), "error"); }
+    finally { setBusy(false); setResetConfirm(false); }
+  }
+
+  return (
+    <>
+      <PageHead title="تنظیمات و بکاپ" desc="ورود و خروج داده، پایگاه‌داده و اطلاعات سیستم" />
+
+      <div className="grid grid-4" style={{ marginBottom: 16 }}>
+        <div className="stat"><div className="label">حجم پایگاه‌داده</div><div className="value" dir="ltr">{((data?.size || 0) / 1024 / 1024).toFixed(1)} <small>MB</small></div><div className="foot">{data?.engine}</div></div>
+        <div className="stat"><div className="label">کل ردیف‌ها</div><div className="value">{fmt(totalRows)}</div><div className="foot">{data?.stats.length} جدول دارای داده</div></div>
+        <div className="stat"><div className="label">جدول‌های سیستمی</div><div className="value">{TABLES.length}</div><div className="foot">هم‌ساختار با Mastersoft</div></div>
+        <div className="stat"><div className="label">وضعیت داده</div><div className="value" style={{ fontSize: 16 }}>{data?.demo === "1" ? "داده‌های نمونه" : "داده‌های واقعی"}</div><div className="foot">{isTauri() ? "نسخهٔ نصبی (آفلاین)" : "نسخهٔ وب (PWA)"}</div></div>
+      </div>
+
+      <div className="grid grid-2">
+        <div className="card">
+          <div className="card-head">
+            <span style={{ width: 34, height: 34, borderRadius: 10, background: "var(--green-soft)", color: "var(--green)", display: "grid", placeItems: "center" }}><Upload size={17} /></span>
+            <div><h3>وارد کردن بکاپ (.sql)</h3><div className="sub">سازگار با دامپ MySQL / Mastersoft</div></div>
+          </div>
+          <div className="card-body">
+            <Notice kind="warn" title="قبل از وارد کردن">
+              توصیه می‌شود اول از داده‌های فعلی یک بکاپ بگیرید. حالت «جایگزینی کامل» همهٔ داده‌های فعلی را پاک می‌کند؛
+              حالت «ادغام» ردیف‌های هم‌شناسه (id) را به‌روزرسانی می‌کند.
+            </Notice>
+            <div style={{ display: "flex", gap: 8, margin: "14px 0" }}>
+              <div className="seg">
+                <button className={mode === "replace" ? "active" : ""} onClick={() => setMode("replace")}>جایگزینی کامل</button>
+                <button className={mode === "merge" ? "active" : ""} onClick={() => setMode("merge")}>ادغام</button>
+              </div>
+            </div>
+            <input ref={fileRef} type="file" accept=".sql,text/plain" style={{ display: "none" }}
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImport(f); e.target.value = ""; }} />
+            <button className="btn btn-primary btn-block" disabled={busy} onClick={() => fileRef.current?.click()}>
+              {busy ? <Loader2 className="spin" size={16} /> : <Upload size={16} />} انتخاب فایل بکاپ
+            </button>
+
+            {progress && (
+              <div style={{ marginTop: 16 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10.5, color: "var(--muted)", marginBottom: 5 }}>
+                  <span>{progress.message}</span><span>{progress.percent}٪</span>
+                </div>
+                <div className="boot-bar" style={{ background: "var(--paper-2)" }}><i style={{ width: `${progress.percent}%`, background: "linear-gradient(90deg,var(--green),#3aa993)" }} /></div>
+              </div>
+            )}
+
+            {result && (
+              <div className={`notice ${result.errors.length ? "warn" : "ok"}`} style={{ marginTop: 14, display: "block" }}>
+                <div style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 700, marginBottom: 4 }}>
+                  {result.errors.length ? <AlertTriangle size={15} /> : <CheckCircle2 size={15} />}
+                  وارد‌سازی کامل شد
+                </div>
+                <div style={{ fontSize: 11.5, lineHeight: 2 }}>
+                  {fmt(result.rows)} ردیف در {result.tables} جدول · {(result.durationMs / 1000).toFixed(1)} ثانیه
+                  {result.skipped > 0 && <> · {result.skipped} دستور نادیده گرفته شد</>}
+                </div>
+                {result.unknownTables.length > 0 && <div style={{ fontSize: 10.5, marginTop: 4 }}>جدول‌های تازه: {result.unknownTables.join("، ")}</div>}
+                {result.errors.length > 0 && (
+                  <ul style={{ margin: "6px 0 0", paddingRight: 16, fontSize: 10 }}>
+                    {result.errors.slice(0, 4).map((e, i) => <li key={i}>{e}</li>)}
+                  </ul>
+                )}
+                <button className="btn btn-sm" style={{ marginTop: 8 }} onClick={() => { if (confirm("برنامه برای بارگذاری داده‌های جدید بازنشانی شود؟")) location.reload(); }}>
+                  <RefreshCw size={13} /> بارگذاری مجدد برنامه
+                </button>
+              </div>
+            )}
+
+            <div className="section-title" style={{ marginTop: 18 }}>بازیابی فایل SQLite</div>
+            <input ref={dbFileRef} type="file" accept=".db,.sqlite,.sqlite3" style={{ display: "none" }}
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) handleDbImport(f); e.target.value = ""; }} />
+            <button className="btn btn-block" disabled={busy || isTauri()} onClick={() => dbFileRef.current?.click()}>
+              <Database size={15} /> بازیابی فایل .db {isTauri() && "(در نسخهٔ نصبی از .sql استفاده کنید)"}
+            </button>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card-head">
+            <span style={{ width: 34, height: 34, borderRadius: 10, background: "var(--gold-soft)", color: "#8a6a24", display: "grid", placeItems: "center" }}><Download size={17} /></span>
+            <div><h3>گرفتن بکاپ</h3><div className="sub">خروجی کامل و قابل بازیابی</div></div>
+          </div>
+          <div className="card-body">
+            <p style={{ marginTop: 0, fontSize: 11.5, color: "var(--muted)", lineHeight: 2 }}>
+              بکاپ SQL همهٔ ۵۵ جدول را با ساختار اصلی Mastersoft تولید می‌کند و می‌تواند در همین برنامه،
+              در نسخهٔ PHP یا Mastersoft بازیابی شود. برای نگهداری بلندمدت، بکاپ را در جای امن و رمزگذاری‌شده نگه دارید.
+            </p>
+            <div className="grid" style={{ gap: 8 }}>
+              <button className="btn btn-primary" disabled={!!exporting} onClick={exportSql}>
+                {exporting === "sql" ? <Loader2 className="spin" size={16} /> : <HardDriveDownload size={16} />} خروجی کامل SQL (MySQL)
+              </button>
+              <button className="btn" disabled={!!exporting} onClick={exportJson}>
+                {exporting === "json" ? <Loader2 className="spin" size={16} /> : <FileJson size={16} />} خروجی JSON (تبادل داده)
+              </button>
+              <button className="btn" disabled={!!exporting || isTauri()} onClick={exportDb}>
+                {exporting === "db" ? <Loader2 className="spin" size={16} /> : <Database size={16} />} فایل دیتابیس SQLite
+              </button>
+            </div>
+            <div className="notice info" style={{ marginTop: 14 }}>
+              <div>بکاپ شامل اسناد هویتی و تصاویر پیوست (BLOB) نیز می‌شود؛ آن را عمومی منتشر نکنید.</div>
+            </div>
+
+            <div className="section-title" style={{ marginTop: 18 }}>نگهداری</div>
+            <div className="grid" style={{ gap: 8 }}>
+              <button className="btn btn-danger" onClick={() => setResetConfirm(true)}><Trash2 size={15} /> پاک‌سازی کامل داده‌ها و شروع خالی</button>
+            </div>
+            {resetConfirm && (
+              <div className="notice danger" style={{ marginTop: 10 }}>
+                <div>
+                  <b>آیا مطمئن هستید؟</b> همهٔ اسناد، مشتریان و کاربران حذف می‌شوند. این عمل برگشت‌پذیر نیست.
+                  <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+                    <button className="btn btn-sm btn-danger" disabled={busy} onClick={doReset}>بلی، پاک کن</button>
+                    <button className="btn btn-sm" onClick={() => setResetConfirm(false)}>انصراف</button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="card" style={{ marginTop: 16 }}>
+        <div className="card-head"><h3>تنظیمات عمومی</h3><div className="spacer" /><span className="chip gray">general_settings</span></div>
+        <div className="card-body">
+          <div className="grid grid-2" style={{ alignItems: "end" }}>
+            <div>
+              <div className="field-label">نمایش پیش‌فرض روزنامچه</div>
+              <div className="seg" style={{ width: "fit-content" }}>
+                <button className={roznamcha === "cash" ? "active" : ""} onClick={() => setRoznamcha("cash")}>فقط نقد (cash)</button>
+                <button className={roznamcha === "all" ? "active" : ""} onClick={() => setRoznamcha("all")}>همهٔ اسناد (all)</button>
+              </div>
+              <div style={{ fontSize: 10.5, color: "var(--muted)", marginTop: 6 }}>
+                تعیین می‌کند روزنامچه به‌صورت پیش‌فرض کدام اسناد را نشان دهد؛ بعداً از خود صفحهٔ روزنامچه نیز قابل تغییر است.
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+              <button className="btn btn-primary" disabled={savingGeneral} onClick={saveGeneral}>
+                {savingGeneral ? <Loader2 className="spin" size={15} /> : <CheckCircle2 size={15} />} ذخیرهٔ تنظیمات
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-2" style={{ marginTop: 16 }}>
+        <div className="card">
+          <div className="card-head"><h3>جدول‌های پایگاه‌داده</h3><div className="spacer" /><span className="chip gray">{data?.stats.length} جدول دارای داده</span></div>
+          <div className="table-wrap" style={{ maxHeight: 330, overflow: "auto" }}>
+            <table className="tbl">
+              <thead><tr><th>جدول</th><th className="ltr">تعداد ردیف</th><th>وضعیت</th></tr></thead>
+              <tbody>
+                {(data?.stats || []).map((t) => (
+                  <tr key={t.table}><td style={{ direction: "ltr", fontSize: 11 }}>{t.table}</td><td className="ltr">{fmt(t.rows)}</td><td><span className="chip green">فعال</span></td></tr>
+                ))}
+              </tbody>
+              <tfoot><tr><td>جمع</td><td className="ltr">{fmt(totalRows)}</td><td /></tr></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card-head"><h3>اطلاعات سیستم</h3></div>
+          <div className="card-body">
+            <div className="kv">
+              <dt>برنامه</dt><dd>صرافی سلطانی — نسخهٔ ۱.۰</dd>
+              <dt>موتور</dt><dd>{data?.engine}</dd>
+              <dt>ساختار داده</dt><dd>Mastersoft · {TABLES.length} جدول</dd>
+              <dt>حالت اجرا</dt><dd>{isTauri() ? "دسکتاپ/موبایل (Tauri)" : "وب/PWA"}</dd>
+              <dt>ذخیره‌سازی</dt><dd>{isTauri() ? "فایل SQLite محلی" : "IndexedDB مرورگر"}</dd>
+              <dt>کارکرد</dt><dd>کاملاً آفلاین — بدون وابستگی به اینترنت</dd>
+            </div>
+            <div className="notice info" style={{ marginTop: 14 }}>
+              <div style={{ display: "flex", gap: 8 }}><Info size={15} style={{ flex: "0 0 auto", marginTop: 2 }} />
+                <div>برای نصب روی گوشی اندروید/iOS یا لپ‌تاپ، از راهنمای پوشهٔ <code style={{ direction: "ltr" }}>src-tauri</code> و فایل README استفاده کنید.</div>
+              </div>
+            </div>
+            <div className="notice ok" style={{ marginTop: 10 }}>
+              <Sparkles size={15} />
+              <div>نکته: داده‌های شما فقط روی همین دستگاه ذخیره می‌شود؛ برای انتقال به دستگاه دیگر از بکاپ استفاده کنید.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

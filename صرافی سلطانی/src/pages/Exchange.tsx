@@ -1,0 +1,253 @@
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { ArrowDownUp, Calculator, Plus, Trash2, Eye } from "lucide-react";
+import { useApp, loadCustomersForPicker } from "../state/app";
+import { useAsync, useDebounced } from "../lib/hooks";
+import { all, scalar } from "../db/database";
+import { createExchange, deleteByUid, round2 } from "../db/accounting";
+import {
+  Confirm, CustomerPicker, DateText, Empty, ErrorBox, Field, Loading, Modal, PageHead,
+  Pagination, SearchInput, useToast,
+} from "../components/ui";
+import { fmt, num } from "../lib/format";
+import { todaySql } from "../db/util";
+
+const TYPE_LABEL: Record<string, string> = {
+  cash_exchange: "نقده", account_exchange: "از حساب", client_to_client: "مشتری به مشتری",
+};
+
+export default function Exchange() {
+  const { currencies, revision, refresh, company } = useApp();
+  const toast = useToast();
+  const [params, setParams] = useSearchParams();
+  const [q, setQ] = useState("");
+  const dq = useDebounced(q);
+  const [type, setType] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [page, setPage] = useState(1);
+  const [open, setOpen] = useState(params.get("new") === "1");
+  const [selected, setSelected] = useState<any>(null);
+  const [deleting, setDeleting] = useState<any>(null);
+  const [customers, setCustomers] = useState<any[]>([]);
+  const [total, setTotal] = useState(0);
+  const pageSize = 25;
+
+  useEffect(() => { loadCustomersForPicker().then(setCustomers); }, [revision]);
+  const { data, loading, error, reload } = useAsync(async () => {
+    const where = ["1=1"];
+    const p: any[] = [];
+    if (dq) { where.push("(e.description LIKE ? OR e.purchase_account_name LIKE ? OR e.sale_account_name LIKE ? OR e.uid LIKE ?)"); const l = `%${dq}%`; p.push(l, l, l, l); }
+    if (type) { where.push("e.exchange_type=?"); p.push(type); }
+    if (from) { where.push("e.exchange_date >= ?"); p.push(from); }
+    if (to) { where.push("e.exchange_date <= ?"); p.push(to); }
+    const w = where.join(" AND ");
+    const n = Number(await scalar<number>(`SELECT COUNT(*) FROM exchange e WHERE ${w}`, p) ?? 0);
+    setTotal(n);
+    const rows = await all<any>(
+      `SELECT e.*, pc.name AS p_ccy, sc.name AS s_ccy
+       FROM exchange e LEFT JOIN currencies pc ON pc.uid=e.purchase_currency LEFT JOIN currencies sc ON sc.uid=e.sale_currency
+       WHERE ${w} ORDER BY e.exchange_date DESC, e.id DESC LIMIT ? OFFSET ?`,
+      [...p, pageSize, (page - 1) * pageSize]
+    );
+    return { rows, pages: Math.max(1, Math.ceil(n / pageSize)), total: n };
+  }, [dq, type, from, to, page, revision]);
+
+  useEffect(() => {
+    if (params.get("new") === "1") { setOpen(true); params.delete("new"); setParams(params, { replace: true }); }
+  }, []);
+
+  async function remove() {
+    if (!deleting) return;
+    try { await deleteByUid("Exchange", deleting.uid); toast.push("تبادله حذف شد"); setDeleting(null); reload(); refresh(); }
+    catch (e: any) { toast.push(String(e?.message || e), "error"); }
+  }
+
+  return (
+    <>
+      <PageHead title="تبادله" desc="خرید و فروش اسعار — نقدی، از حساب یا مشتری به مشتری"
+        actions={<button className="btn btn-primary" onClick={() => setOpen(true)}><Plus size={16} /> تبادلهٔ جدید</button>} />
+      <div className="card">
+        <div className="toolbar">
+          <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="جستجو در شرح یا حساب‌ها…" style={{ flex: 1, minWidth: 200 }} />
+          <select className="select" value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} style={{ width: 150 }}>
+            <option value="">همه انواع</option>
+            <option value="cash_exchange">نقده</option>
+            <option value="account_exchange">از حساب</option>
+            <option value="client_to_client">مشتری به مشتری</option>
+          </select>
+          <input className="input" type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} style={{ width: 135 }} />
+          <input className="input" type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} style={{ width: 135 }} />
+        </div>
+        {error && <ErrorBox error={error} onRetry={reload} />}
+        {loading && !data ? <Loading /> : data ? (
+          <>
+            <div className="table-wrap">
+              {data.rows.length ? (
+                <table className="tbl">
+                  <thead><tr><th>تاریخ</th><th>نوعیت</th><th>خرید</th><th>فروش</th><th>حساب خرید</th><th>حساب فروش</th><th className="ltr">نرخ</th><th>شرح</th><th style={{ width: 70 }}>عملیات</th></tr></thead>
+                  <tbody>
+                    {data.rows.map((e) => (
+                      <tr key={e.uid}>
+                        <td><DateText value={e.exchange_date} /></td>
+                        <td><span className="chip blue">{TYPE_LABEL[e.exchange_type] || e.exchange_type}</span></td>
+                        <td className="ltr money">{fmt(e.purchase_amount)} <span style={{ fontSize: 9, color: "var(--muted-2)" }}>{e.p_ccy}</span></td>
+                        <td className="ltr money">{fmt(e.sale_amount)} <span style={{ fontSize: 9, color: "var(--muted-2)" }}>{e.s_ccy}</span></td>
+                        <td style={{ fontSize: 11 }}>{e.purchase_account_name || "—"}</td>
+                        <td style={{ fontSize: 11 }}>{e.sale_account_name || "—"}</td>
+                        <td className="ltr">{fmt(e.rate, 4)}</td>
+                        <td style={{ maxWidth: 220, fontSize: 11, color: "var(--muted)" }}>{e.description || "—"}</td>
+                        <td>
+                          <div style={{ display: "flex", gap: 3 }}>
+                            <button className="icon-x" onClick={() => setSelected(e)}><Eye size={14} /></button>
+                            <button className="icon-x" onClick={() => setDeleting(e)}><Trash2 size={14} /></button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : <Empty title="تبادله‌ای ثبت نشده" desc="اولین تبادله را ثبت کنید" />}
+            </div>
+            <Pagination page={page} pages={data.pages} total={data.total} onPage={setPage} label="تبادله" />
+          </>
+        ) : null}
+      </div>
+
+      <ExchangeModal open={open} onClose={() => setOpen(false)} currencies={currencies} customers={customers}
+        company={company} onSaved={() => { reload(); refresh(); }} />
+
+      <Modal open={!!selected} onClose={() => setSelected(null)} title="جزئیات تبادله"
+        footer={<><button className="btn btn-danger" onClick={() => { setDeleting(selected); setSelected(null); }}><Trash2 size={14} /> حذف</button><button className="btn" onClick={() => setSelected(null)}>بستن</button></>}>
+        {selected && (
+          <div className="kv">
+            <dt>تاریخ</dt><dd><DateText value={selected.exchange_date} /></dd>
+            <dt>نوعیت</dt><dd>{TYPE_LABEL[selected.exchange_type]}</dd>
+            <dt>خرید</dt><dd>{selected.p_ccy} — <span dir="ltr">{fmt(selected.purchase_amount)}</span></dd>
+            <dt>فروش</dt><dd>{selected.s_ccy} — <span dir="ltr">{fmt(selected.sale_amount)}</span></dd>
+            <dt>نرخ</dt><dd dir="ltr">{fmt(selected.rate, 4)}</dd>
+            <dt>حساب خرید</dt><dd>{selected.purchase_account_name}</dd>
+            <dt>حساب فروش</dt><dd>{selected.sale_account_name}</dd>
+            <dt>شرح</dt><dd style={{ fontWeight: 400 }}>{selected.description || "—"}</dd>
+            <dt>ثبت‌کننده</dt><dd>{selected.user_name || "—"}</dd>
+          </div>
+        )}
+      </Modal>
+
+      <Confirm open={!!deleting} onClose={() => setDeleting(null)} onConfirm={remove}
+        text="این تبادله و قیدهای حساب مرتبط با آن حذف شوند؟" />
+    </>
+  );
+}
+
+function ExchangeModal({ open, onClose, currencies, customers, company, onSaved }: {
+  open: boolean; onClose: () => void; currencies: any[]; customers: any[]; company: any; onSaved: () => void;
+}) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [f, setF] = useState<any>({
+    date: todaySql(), exchangeType: "cash_exchange", purchaseAccount: "", saleAccount: "",
+    purchaseCurrency: currencies.find((c) => c.is_high)?.uid || "",
+    saleCurrency: currencies.find((c) => c.is_afghani)?.uid || currencies[1]?.uid || "",
+    purchaseAmount: "", saleAmount: "", rate: "", description: "", formula: "multiply",
+  });
+  const set = (k: string, v: any) => setF((x: any) => ({ ...x, [k]: v }));
+
+  useEffect(() => {
+    if (open) {
+      setF((x: any) => ({
+        ...x, date: todaySql(), purchaseAmount: "", saleAmount: "", rate: "", description: "",
+        purchaseAccount: company.uid, saleAccount: company.uid,
+      }));
+    }
+  }, [open, company.uid]);
+
+  const computed = useMemo(() => {
+    const r = num(f.rate);
+    const pa = num(f.purchaseAmount);
+    const sa = num(f.saleAmount);
+    if (!r) return 0;
+    if (pa > 0) return round2(f.formula === "multiply" ? pa * r : pa / r);
+    if (sa > 0) return round2(f.formula === "multiply" ? sa / r : sa * r);
+    return 0;
+  }, [f]);
+
+  async function submit() {
+    setBusy(true);
+    try {
+      const isCash = f.exchangeType === "cash_exchange";
+      const n = await createExchange([{
+        date: f.date, exchangeType: f.exchangeType,
+        purchaseCurrency: f.purchaseCurrency, saleCurrency: f.saleCurrency,
+        purchaseAmount: num(f.purchaseAmount),
+        saleAmount: num(f.saleAmount) || computed,
+        rate: num(f.rate) || (num(f.purchaseAmount) && num(f.saleAmount) ? num(f.saleAmount) / num(f.purchaseAmount) : 0),
+        purchaseAccount: isCash ? company.uid : f.purchaseAccount,
+        saleAccount: isCash ? company.uid : f.saleAccount,
+        description: f.description,
+      }]);
+      toast.push(`${n} تبادله ثبت شد`);
+      onSaved(); onClose();
+    } catch (e: any) { toast.push(String(e?.message || e), "error"); } finally { setBusy(false); }
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} size="lg" title="ثبت تبادله" sub="خرید و فروش اسعار با محاسبهٔ خودکار"
+      footer={<><button className="btn btn-primary" disabled={busy} onClick={submit}>{busy ? <span className="spinner light" /> : <Calculator size={15} />} ثبت تبادله</button><button className="btn" onClick={onClose}>انصراف</button></>}>
+      <div className="grid grid-3" style={{ marginBottom: 12 }}>
+        <Field label="تاریخ"><input className="input" type="date" value={f.date} onChange={(e) => set("date", e.target.value)} /></Field>
+        <Field label="نوعیت تبادله">
+          <select className="select" value={f.exchangeType} onChange={(e) => {
+            const t = e.target.value; set("exchangeType", t);
+            if (t === "cash_exchange") { set("purchaseAccount", company.uid); set("saleAccount", company.uid); }
+          }}>
+            <option value="cash_exchange">نقده (صندوق شرکت)</option>
+            <option value="account_exchange">از حساب</option>
+            <option value="client_to_client">مشتری به مشتری</option>
+          </select>
+        </Field>
+        <Field label="فارمول"><select className="select" value={f.formula} onChange={(e) => set("formula", e.target.value)}>
+          <option value="multiply">ضرب (×)</option><option value="divide">تقسیم (÷)</option>
+        </select></Field>
+      </div>
+
+      {f.exchangeType !== "cash_exchange" && (
+        <div className="grid grid-2" style={{ marginBottom: 12 }}>
+          <Field label="حساب خریدار" req><CustomerPicker customers={customers} value={f.purchaseAccount} onChange={(v) => set("purchaseAccount", v)} allowEmpty={false} /></Field>
+          <Field label="حساب فروشنده" req><CustomerPicker customers={customers} value={f.saleAccount} onChange={(v) => set("saleAccount", v)} allowEmpty={false} /></Field>
+        </div>
+      )}
+
+      <div className="grid grid-2" style={{ marginBottom: 12 }}>
+        <div style={{ background: "var(--paper)", padding: 12, borderRadius: 12 }}>
+          <div className="section-title" style={{ marginTop: 0 }}>ارز خرید (دریافتی)</div>
+          <div className="field-row">
+            <Field label="ارز"><select className="select" value={f.purchaseCurrency} onChange={(e) => set("purchaseCurrency", e.target.value)}>
+              {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
+            </select></Field>
+            <Field label="مبلغ"><input className="input ltr" value={f.purchaseAmount} onChange={(e) => set("purchaseAmount", e.target.value)} placeholder="0" /></Field>
+          </div>
+        </div>
+        <div style={{ background: "var(--paper)", padding: 12, borderRadius: 12 }}>
+          <div className="section-title" style={{ marginTop: 0 }}>ارز فروش (پرداختی)</div>
+          <div className="field-row">
+            <Field label="ارز"><select className="select" value={f.saleCurrency} onChange={(e) => set("saleCurrency", e.target.value)}>
+              {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
+            </select></Field>
+            <Field label="مبلغ"><input className="input ltr" value={f.saleAmount} onChange={(e) => set("saleAmount", e.target.value)} placeholder={computed ? String(computed) : "0"} /></Field>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-3">
+        <Field label="نرخ" req><input className="input ltr" value={f.rate} onChange={(e) => set("rate", e.target.value)} placeholder="مثلاً 72.50" /></Field>
+        <Field label="مبلغ محاسبه‌شده"><input className="input ltr" readOnly value={computed || ""} style={{ background: "var(--paper)" }} /></Field>
+        <Field label="شرح"><input className="input" value={f.description} onChange={(e) => set("description", e.target.value)} /></Field>
+      </div>
+
+      <div className="notice info" style={{ marginTop: 12 }}>
+        <div>در تبادلهٔ از حساب، خریدار ارز خرید را «جمع» و ارز فروش را «بنام» می‌شود؛ فروشنده برعکس. در نقده، هر دو طرف روی حساب شرکت ثبت می‌شوند.</div>
+      </div>
+    </Modal>
+  );
+}

@@ -1,0 +1,98 @@
+import { useState } from "react";
+import { KeyRound, Plus, ShieldCheck, Trash2, UserCog, UserX } from "lucide-react";
+import { useApp } from "../state/app";
+import { useAsync } from "../lib/hooks";
+import { all, run } from "../db/database";
+import { createUser } from "../db/auth";
+import { updateRow } from "../db/util";
+import { DateText, Empty, Field, Modal, PageHead, useToast, UserCell } from "../components/ui";
+import { getSession } from "../state/session";
+import { isAdmin } from "../state/session";
+
+export default function Users() {
+  const { revision, refresh } = useApp();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [f, setF] = useState({ name: "", username: "", password: "", role: "manager" });
+  const sess = getSession();
+  const { data, reload } = useAsync(() => all<any>(`SELECT * FROM users ORDER BY id`), [revision]);
+
+  if (!isAdmin()) {
+    return <><PageHead title="کاربران" desc="دسترسی محدود" /><div className="card"><Empty title="دسترسی ندارید" desc="فقط مدیر سیستم می‌تواند کاربران را مدیریت کند" /></div></>;
+  }
+
+  async function add() {
+    setBusy(true);
+    try {
+      await createUser({ ...f, branchId: sess?.branch_id });
+      toast.push("کاربر ساخته شد"); setOpen(false); setF({ name: "", username: "", password: "", role: "manager" }); reload(); refresh();
+    } catch (e: any) { toast.push(String(e?.message || e), "error"); } finally { setBusy(false); }
+  }
+  async function toggle(u: any) {
+    await updateRow("users", u.id, { status: u.status === "active" ? "inactive" : "active" });
+    reload(); refresh(); toast.push("وضعیت کاربر تغییر کرد");
+  }
+  async function remove(u: any) {
+    if (u.username === sess?.username) { toast.push("حساب خودتان را حذف نمی‌توانید", "error"); return; }
+    if (u.role === "admin" && (data || []).filter((x) => x.role === "admin" && x.status === "active").length <= 1) {
+      toast.push("آخرین مدیر سیستم قابل حذف نیست", "error"); return;
+    }
+    await run(`DELETE FROM users WHERE id=?`, [u.id]); reload(); refresh(); toast.push("کاربر حذف شد");
+  }
+
+  return (
+    <>
+      <PageHead title="کاربران و دسترسی‌ها" desc="مدیریت کاربران سیستم"
+        actions={<button className="btn btn-primary" onClick={() => setOpen(true)}><Plus size={16} /> کاربر جدید</button>} />
+      <div className="card">
+        <div className="table-wrap">
+          {(data || []).length ? (
+            <table className="tbl">
+              <thead><tr><th>کاربر</th><th>نام کاربری</th><th>نقش</th><th>وضعیت</th><th>آخرین ورود</th><th>تاریخ ایجاد</th><th>عملیات</th></tr></thead>
+              <tbody>
+                {(data || []).map((u) => (
+                  <tr key={u.id}>
+                    <td><UserCell name={u.name} sub={u.role === "admin" ? "مدیر سیستم" : u.role === "viewer" ? "فقط خواندن" : "مدیر"} /></td>
+                    <td dir="ltr" style={{ fontSize: 11.5 }}>{u.username}</td>
+                    <td>
+                      <span className={`chip ${u.role === "admin" ? "violet" : u.role === "viewer" ? "gray" : "blue"}`}>
+                        {u.role === "admin" ? "ادمین" : u.role === "viewer" ? "بیننده" : "مدیر"}
+                      </span>
+                    </td>
+                    <td>{u.status === "active" ? <span className="chip green"><ShieldCheck size={11} /> فعال</span> : <span className="chip red">غیرفعال</span>}</td>
+                    <td><DateText value={u.last_login_at} withTime /></td>
+                    <td><DateText value={u.created_at} /></td>
+                    <td>
+                      <div style={{ display: "flex", gap: 3 }}>
+                        <button className="icon-x" title="تغییر وضعیت" onClick={() => toggle(u)}><UserX size={14} /></button>
+                        <button className="icon-x" title="حذف" onClick={() => remove(u)}><Trash2 size={14} /></button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <Empty title="کاربری وجود ندارد" />}
+        </div>
+      </div>
+
+      <Modal open={open} onClose={() => setOpen(false)} title="کاربر جدید"
+        footer={<><button className="btn btn-primary" disabled={busy} onClick={add}>{busy ? <span className="spinner light" /> : <UserCog size={15} />} ساخت کاربر</button><button className="btn" onClick={() => setOpen(false)}>انصراف</button></>}>
+        <div className="grid grid-2" style={{ marginBottom: 12 }}>
+          <Field label="نام کامل" req><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+          <Field label="نام کاربری" req><input className="input ltr" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} /></Field>
+        </div>
+        <div className="grid grid-2">
+          <Field label="رمز عبور" req><input className="input ltr" type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
+          <Field label="نقش"><select className="select" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>
+            <option value="admin">ادمین — دسترسی کامل</option>
+            <option value="manager">مدیر — ثبت و ویرایش</option>
+            <option value="viewer">بیننده — فقط خواندن</option>
+          </select></Field>
+        </div>
+        <div className="notice info" style={{ marginTop: 12 }}><div>رمز عبور باید حداقل ۶ حرف باشد. نقش «بیننده» فقط اجازهٔ مشاهده دارد.</div></div>
+      </Modal>
+    </>
+  );
+}

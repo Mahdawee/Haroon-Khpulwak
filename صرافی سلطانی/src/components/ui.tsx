@@ -1,0 +1,325 @@
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import {
+  AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, Inbox, Info,
+  Loader2, Search, X, XCircle,
+} from "lucide-react";
+import { toJalali } from "../lib/jalali";
+import { initials, colorFor } from "../lib/format";
+
+/* ------------------------------------------------------------------ */
+/* Toast                                                               */
+/* ------------------------------------------------------------------ */
+type ToastKind = "success" | "error" | "info";
+interface ToastItem { id: number; kind: ToastKind; text: string }
+const ToastCtx = createContext<{ push: (text: string, kind?: ToastKind) => void }>({ push: () => {} });
+
+export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const [items, setItems] = useState<ToastItem[]>([]);
+  const push = useCallback((text: string, kind: ToastKind = "success") => {
+    const id = Date.now() + Math.random();
+    setItems((prev) => [...prev, { id, kind, text }]);
+    setTimeout(() => setItems((prev) => prev.filter((i) => i.id !== id)), 4200);
+  }, []);
+  return (
+    <ToastCtx.Provider value={{ push }}>
+      {children}
+      <div className="toasts">
+        {items.map((i) => (
+          <div key={i.id} className={`toast ${i.kind === "error" ? "error" : ""}`}>
+            {i.kind === "error" ? <XCircle /> : i.kind === "info" ? <Info /> : <CheckCircle2 />}
+            <span>{i.text}</span>
+          </div>
+        ))}
+      </div>
+    </ToastCtx.Provider>
+  );
+}
+export function useToast() { return useContext(ToastCtx); }
+
+/* ------------------------------------------------------------------ */
+/* Modal                                                               */
+/* ------------------------------------------------------------------ */
+export function Modal({
+  open, onClose, title, sub, children, footer, size = "",
+}: {
+  open: boolean; onClose: () => void; title: string; sub?: string;
+  children: React.ReactNode; footer?: React.ReactNode; size?: "" | "lg" | "xl";
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const fn = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", fn);
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", fn); document.body.style.overflow = ""; };
+  }, [open, onClose]);
+  if (!open) return null;
+  return createPortal(
+    <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={`modal ${size}`} role="dialog" aria-modal="true">
+        <div className="modal-head">
+          <div>
+            <h3>{title}</h3>
+            {sub && <div className="sub">{sub}</div>}
+          </div>
+          <button className="icon-btn close" onClick={onClose} aria-label="بستن"><X /></button>
+        </div>
+        <div className="modal-body">{children}</div>
+        {footer && <div className="modal-foot">{footer}</div>}
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+export function Confirm({
+  open, onClose, onConfirm, title = "تأیید حذف", text, danger = true, confirmText = "حذف کن",
+}: {
+  open: boolean; onClose: () => void; onConfirm: () => void | Promise<void>;
+  title?: string; text?: React.ReactNode; danger?: boolean; confirmText?: string;
+}) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Modal
+      open={open} onClose={onClose} title={title}
+      footer={
+        <>
+          <button className={`btn ${danger ? "btn-danger" : "btn-primary"}`} disabled={busy}
+            onClick={async () => { setBusy(true); try { await onConfirm(); onClose(); } finally { setBusy(false); } }}>
+            {busy ? <Loader2 className="spin" /> : <Check />} {confirmText}
+          </button>
+          <button className="btn btn-ghost" onClick={onClose}>انصراف</button>
+        </>
+      }
+    >
+      <div style={{ fontSize: 13, lineHeight: 2 }}>{text}</div>
+    </Modal>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Basic                                                               */
+/* ------------------------------------------------------------------ */
+export function PageHead({ title, desc, actions }: { title: string; desc?: string; actions?: React.ReactNode }) {
+  return (
+    <div className="page-head">
+      <div>
+        <h1 className="title">{title}</h1>
+        {desc && <div className="desc">{desc}</div>}
+      </div>
+      {actions && <div className="actions">{actions}</div>}
+    </div>
+  );
+}
+
+export function Field({ label, req, hint, children, style }: {
+  label?: string; req?: boolean; hint?: string; children: React.ReactNode; style?: React.CSSProperties;
+}) {
+  return (
+    <div className="field" style={style}>
+      {label && <label>{label}{req && <span className="req">*</span>}</label>}
+      {children}
+      {hint && <div className="field-hint">{hint}</div>}
+    </div>
+  );
+}
+
+export function Money({ value, decimals = 0, className = "" }: { value: number | string; decimals?: number; className?: string }) {
+  const n = Number(String(value ?? 0).replace(/,/g, "")) || 0;
+  return <span className={`num ${className}`} dir="ltr">{n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: Math.max(decimals, 2) })}</span>;
+}
+
+export function DateText({ value, long = false, withTime = false }: { value?: string | null; long?: boolean; withTime?: boolean }) {
+  if (!value) return <span style={{ color: "var(--muted-2)" }}>—</span>;
+  const j = toJalali(value, withTime || !long);
+  return <span title={String(value)}>{j}</span>;
+}
+
+export function UserCell({ name, sub }: { name: string; sub?: string }) {
+  return (
+    <div className="cust-cell">
+      <span className="avatar-sm" style={{ background: colorFor(name || "?") }}>{initials(name)}</span>
+      <div style={{ minWidth: 0 }}>
+        <b>{name || "—"}</b>
+        {sub && <span>{sub}</span>}
+      </div>
+    </div>
+  );
+}
+
+export function Empty({ title = "موردی یافت نشد", desc, action }: { title?: string; desc?: string; action?: React.ReactNode }) {
+  return (
+    <div className="empty">
+      <Inbox />
+      <b>{title}</b>
+      {desc && <span>{desc}</span>}
+      {action && <div style={{ marginTop: 14 }}>{action}</div>}
+    </div>
+  );
+}
+
+export function Loading({ text = "در حال بارگیری…" }: { text?: string }) {
+  return (
+    <div className="empty">
+      <div className="spinner" style={{ width: 26, height: 26, marginBottom: 12 }} />
+      <b>{text}</b>
+    </div>
+  );
+}
+
+export function ErrorBox({ error, onRetry }: { error: string; onRetry?: () => void }) {
+  return (
+    <div className="notice danger" style={{ margin: 16 }}>
+      <AlertTriangle />
+      <div>
+        <b>خطا در بارگیری داده‌ها</b>
+        <div style={{ opacity: .85, marginTop: 2 }}>{error}</div>
+        {onRetry && <button className="btn btn-sm" style={{ marginTop: 8 }} onClick={onRetry}>تلاش دوباره</button>}
+      </div>
+    </div>
+  );
+}
+
+export function Pagination({ page, pages, total, onPage, label = "ردیف" }: {
+  page: number; pages: number; total: number; onPage: (p: number) => void; label?: string;
+}) {
+  const list: number[] = [];
+  const start = Math.max(1, page - 2);
+  const end = Math.min(pages, start + 4);
+  for (let i = start; i <= end; i++) list.push(i);
+  return (
+    <div className="pagination">
+      <span>{total.toLocaleString("fa-AF")} {label}</span>
+      <div className="grow" />
+      <button onClick={() => onPage(page - 1)} disabled={page <= 1}><ChevronRight size={14} /></button>
+      {list.map((p) => (
+        <button key={p} className={p === page ? "active" : ""} onClick={() => onPage(p)}>{p.toLocaleString("fa-AF")}</button>
+      ))}
+      <button onClick={() => onPage(page + 1)} disabled={page >= pages}><ChevronLeft size={14} /></button>
+    </div>
+  );
+}
+
+export function SearchInput({ value, onChange, placeholder = "جستجو…", style }: {
+  value: string; onChange: (v: string) => void; placeholder?: string; style?: React.CSSProperties;
+}) {
+  return (
+    <div className="search-field" style={style}>
+      <Search />
+      <input className="input" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+    </div>
+  );
+}
+
+export function Notice({ kind = "info", title, children }: { kind?: "info" | "warn" | "danger" | "ok"; title?: string; children: React.ReactNode }) {
+  const Icon = kind === "warn" || kind === "danger" ? AlertTriangle : kind === "ok" ? CheckCircle2 : Info;
+  return (
+    <div className={`notice ${kind}`}>
+      <Icon />
+      <div>{title && <b style={{ display: "block", marginBottom: 2 }}>{title}</b>}{children}</div>
+    </div>
+  );
+}
+
+export function Tabs({ tabs, value, onChange }: {
+  tabs: { id: string; label: string; count?: number }[]; value: string; onChange: (id: string) => void;
+}) {
+  return (
+    <div className="tabs">
+      {tabs.map((t) => (
+        <button key={t.id} className={t.id === value ? "active" : ""} onClick={() => onChange(t.id)}>
+          {t.label}{t.count != null && <span style={{ marginRight: 5, opacity: .6, fontSize: 10 }}>({t.count.toLocaleString("fa-AF")})</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Selects                                                             */
+/* ------------------------------------------------------------------ */
+export interface Option { value: string; label: string; sub?: string }
+
+export function CurrencySelect({ value, onChange, currencies, includeAll, placeholder = "انتخاب ارز" }: {
+  value: string; onChange: (v: string) => void; currencies: any[]; includeAll?: boolean; placeholder?: string;
+}) {
+  return (
+    <select className="select" value={value} onChange={(e) => onChange(e.target.value)}>
+      {!value && <option value="">{placeholder}</option>}
+      {includeAll && <option value="">همه ارزها</option>}
+      {currencies.map((c) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
+    </select>
+  );
+}
+
+export function CustomerPicker({
+  value, onChange, placeholder = "جستجوی مشتری…", customers, allowEmpty = true, autoFocus,
+}: {
+  value: string; onChange: (uid: string, customer?: any) => void; placeholder?: string;
+  customers: any[]; allowEmpty?: boolean; autoFocus?: boolean;
+}) {
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const selected = customers.find((c) => c.uid === value);
+  useEffect(() => {
+    if (selected) setQ(selected.name_full || `${selected.firstname ?? ""} ${selected.lastname ?? ""}`.trim());
+    else if (!value) setQ("");
+  }, [value, selected]);
+  const filtered = customers.filter((c) => {
+    const label = (c.name_full || `${c.firstname ?? ""} ${c.lastname ?? ""}`).toLowerCase();
+    return label.includes(q.toLowerCase()) || String(c.account ?? "").includes(q);
+  }).slice(0, 40);
+  return (
+    <div style={{ position: "relative" }}>
+      <input
+        className="input" value={q} autoFocus={autoFocus}
+        placeholder={placeholder}
+        onChange={(e) => { setQ(e.target.value); setOpen(true); if (!e.target.value && allowEmpty) onChange(""); }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 160)}
+      />
+      {open && (
+        <div style={{
+          position: "absolute", top: "calc(100% + 4px)", right: 0, left: 0, zIndex: 60,
+          background: "#fffdf8", border: "1px solid var(--line)", borderRadius: 11,
+          boxShadow: "var(--shadow-lg)", maxHeight: 240, overflow: "auto", padding: 4,
+        }}>
+          {allowEmpty && <div className="cust-cell" style={{ padding: "7px 8px", borderRadius: 8, cursor: "pointer" }} onMouseDown={() => { onChange(""); setOpen(false); }}>
+            <span className="avatar-sm" style={{ background: "var(--muted-2)" }}>—</span>
+            <b>بدون حساب / نقد</b>
+          </div>}
+          {filtered.map((c) => {
+            const name = c.name_full || `${c.firstname ?? ""} ${c.lastname ?? ""}`.trim();
+            return (
+              <div key={c.uid} className="cust-cell" style={{ padding: "7px 8px", borderRadius: 8, cursor: "pointer" }}
+                onMouseDown={() => { onChange(c.uid, c); setOpen(false); }}>
+                <span className="avatar-sm" style={{ background: colorFor(name) }}>{initials(name)}</span>
+                <div style={{ minWidth: 0 }}>
+                  <b>{name || "(بی‌نام)"}</b>
+                  <span>{c.type_label || c.type || "مشتری"} {c.account ? `· ${c.account}` : ""}</span>
+                </div>
+              </div>
+            );
+          })}
+          {!filtered.length && <div style={{ padding: 12, fontSize: 11, color: "var(--muted-2)" }}>مشتری پیدا نشد</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Brand                                                               */
+/* ------------------------------------------------------------------ */
+export function Logo({ size = 40 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect width="64" height="64" rx="15" fill="#0b1f1c" />
+      <rect x="1" y="1" width="62" height="62" rx="14" stroke="#c8a45c" strokeOpacity=".35" />
+      <path d="M17 44c0-9.5 6.7-15 15-15s15 5.5 15 15" stroke="#d6b26a" strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M22 24h20M22 17h20" stroke="#f4ead6" strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M32 44v10" stroke="#d6b26a" strokeWidth="3.4" strokeLinecap="round" />
+      <circle cx="32" cy="32" r="2.3" fill="#f4ead6" />
+    </svg>
+  );
+}

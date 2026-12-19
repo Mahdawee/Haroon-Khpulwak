@@ -1,0 +1,407 @@
+/**
+ * لایهٔ دادهٔ صرافی سلطانی
+ * ------------------------------------------------------------------
+ * • روی دسکتاپ/موبایل (Tauri): SQLite واقعی با افزونهٔ رسمی plugin-sql
+ * • روی مرورگر/وب (PWA و پیش‌نمایش): SQLite در حافظه با sql.js + ذخیره در IndexedDB
+ * • ساختار جدول‌ها عیناً همان ساختار Mastersoft (first.sql) است.
+ */
+import { TABLES, INDEXES, sqliteDdl, type TableDef } from "./schema.generated";
+
+export type Row = Record<string, any>;
+export type SqlValue = string | number | null | Uint8Array;
+
+export interface RunResult {
+  changes: number;
+  lastInsertRowid: number;
+}
+
+export interface SqlAdapter {
+  readonly kind: "tauri" | "browser";
+  all<T = Row>(sql: string, params?: SqlValue[]): Promise<T[]>;
+  run(sql: string, params?: SqlValue[]): Promise<RunResult>;
+  exec(sql: string): Promise<void>;
+  begin(): Promise<void>;
+  commit(): Promise<void>;
+  rollback(): Promise<void>;
+  persist(): Promise<void>;
+  fileBytes(): Promise<Uint8Array | null>;
+  close(): Promise<void>;
+}
+
+/* ------------------------------------------------------------------ */
+/* sql.js (browser)                                                    */
+/* ------------------------------------------------------------------ */
+
+const IDB_NAME = "sarafi-soltani";
+const IDB_STORE = "files";
+const IDB_KEY = "database.sqlite";
+
+function idbOpen(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbGet(key: string): Promise<Uint8Array | null> {
+  const db = await idbOpen();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, "readonly");
+    const req = tx.objectStore(IDB_STORE).get(key);
+    req.onsuccess = () => resolve(req.result ? new Uint8Array(req.result) : null);
+    req.onerror = () => reject(req.error);
+    tx.oncomplete = () => db.close();
+  });
+}
+
+async function idbPut(key: string, value: Uint8Array): Promise<void> {
+  const db = await idbOpen();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, "readwrite");
+    tx.objectStore(IDB_STORE).put(value, key);
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function idbClear(): Promise<void> {
+  const db = await idbOpen();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, "readwrite");
+    tx.objectStore(IDB_STORE).clear();
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+class BrowserAdapter implements SqlAdapter {
+  readonly kind = "browser" as const;
+  private db: any;
+  private saveTimer: any = null;
+  private saving: Promise<void> | null = null;
+  private dirty = false;
+
+  constructor(db: any) { this.db = db; }
+
+  static async create(): Promise<BrowserAdapter> {
+    const [{ default: initSqlJs }, wasmUrl] = await Promise.all([
+      import("sql.js/dist/sql-wasm.js"),
+      import("sql.js/dist/sql-wasm.wasm?url").then((m) => m.default),
+    ]);
+    const SQL = await initSqlJs({ locateFile: () => wasmUrl });
+    const bytes = await idbGet(IDB_KEY);
+    const db = bytes && bytes.length ? new SQL.Database(bytes) : new SQL.Database();
+    const a = new BrowserAdapter(db);
+    a.execScript("PRAGMA journal_mode=MEMORY; PRAGMA foreign_keys=OFF;");
+    return a;
+  }
+
+  private execScript(sql: string) {
+    this.db.run(sql);
+  }
+
+  async all<T = Row>(sql: string, params: SqlValue[] = []): Promise<T[]> {
+    const stmt = this.db.prepare(sql);
+    try {
+      if (params && params.length) stmt.bind(params as any[]);
+      const out: T[] = [];
+      while (stmt.step()) out.push(stmt.getAsObject() as T);
+      return out;
+    } finally {
+      stmt.free();
+    }
+  }
+
+  async run(sql: string, params: SqlValue[] = []): Promise<RunResult> {
+    if (params && params.length) {
+      const stmt = this.db.prepare(sql);
+      try { stmt.bind(params as any[]); stmt.step(); } finally { stmt.free(); }
+    } else {
+      this.db.run(sql);
+    }
+    const changes = this.db.getRowsModified();
+    const r = this.db.exec("SELECT last_insert_rowid() AS id");
+    const lastInsertRowid = r.length ? Number(r[0].values[0][0]) : 0;
+    this.schedulePersist();
+    return { changes, lastInsertRowid };
+  }
+
+  async exec(sql: string): Promise<void> { this.execScript(sql); this.schedulePersist(); }
+  async begin(): Promise<void> { this.execScript("BEGIN"); }
+  async commit(): Promise<void> { this.execScript("COMMIT"); await this.persist(); }
+  async rollback(): Promise<void> { this.execScript("ROLLBACK"); }
+
+  async persist(): Promise<void> {
+    if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; }
+    if (this.saving) await this.saving;
+    this.dirty = false;
+    const bytes = this.db.export() as Uint8Array;
+    this.saving = idbPut(IDB_KEY, bytes).finally(() => { this.saving = null; });
+    await this.saving;
+  }
+
+  private schedulePersist() {
+    this.dirty = true;
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => { this.persist().catch(console.error); }, 400);
+  }
+
+  async fileBytes(): Promise<Uint8Array | null> {
+    await this.persist();
+    return this.db.export() as Uint8Array;
+  }
+
+  async close(): Promise<void> {
+    if (this.dirty) await this.persist();
+    this.db.close();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Tauri SQLite                                                        */
+/* ------------------------------------------------------------------ */
+
+class TauriAdapter implements SqlAdapter {
+  readonly kind = "tauri" as const;
+  private db: any;
+
+  constructor(db: any) { this.db = db; }
+
+  static async create(): Promise<TauriAdapter> {
+    const { default: Database } = await import("@tauri-apps/plugin-sql");
+    const db = await Database.load("sqlite:sarafi-soltani.db");
+    try {
+      await db.execute("PRAGMA journal_mode=WAL;");
+      await db.execute("PRAGMA synchronous=NORMAL;");
+      await db.execute("PRAGMA cache_size=-200000;");
+      await db.execute("PRAGMA temp_store=MEMORY;");
+      await db.execute("PRAGMA foreign_keys=OFF;");
+      await db.execute("PRAGMA busy_timeout=10000;");
+    } catch { /* ignore pragma failures */ }
+    return new TauriAdapter(db);
+  }
+
+  async all<T = Row>(sql: string, params: SqlValue[] = []): Promise<T[]> {
+    return (await this.db.select(sql, params)) as T[];
+  }
+
+  async run(sql: string, params: SqlValue[] = []): Promise<RunResult> {
+    const res = await this.db.execute(sql, params);
+    return {
+      changes: Number(res?.rowsAffected ?? 0),
+      lastInsertRowid: Number(res?.lastInsertId ?? 0),
+    };
+  }
+
+  async exec(sql: string): Promise<void> { await this.db.execute(sql); }
+  async begin(): Promise<void> { await this.db.execute("BEGIN IMMEDIATE"); }
+  async commit(): Promise<void> { await this.db.execute("COMMIT"); }
+  async rollback(): Promise<void> { await this.db.execute("ROLLBACK"); }
+  async persist(): Promise<void> { /* SQLite خودش ذخیره می‌کند */ }
+
+  async fileBytes(): Promise<Uint8Array | null> { return null; }
+  async close(): Promise<void> { try { await this.db.close(); } catch { /* noop */ } }
+}
+
+/* ------------------------------------------------------------------ */
+/* Singleton                                                           */
+/* ------------------------------------------------------------------ */
+
+export function isTauri(): boolean {
+  return typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
+}
+
+let adapter: SqlAdapter | null = null;
+let initPromise: Promise<SqlAdapter> | null = null;
+
+export async function initDatabase(onProgress?: (msg: string) => void): Promise<SqlAdapter> {
+  if (adapter) return adapter;
+  if (initPromise) return initPromise;
+  initPromise = (async () => {
+    onProgress?.("آماده‌سازی موتور پایگاه‌داده…");
+    const a = isTauri() ? await TauriAdapter.create() : await BrowserAdapter.create();
+    adapter = a;
+    await ensureSchema(a, onProgress);
+    return a;
+  })();
+  try { return await initPromise; } catch (e) { initPromise = null; throw e; }
+}
+
+export function db(): SqlAdapter {
+  if (!adapter) throw new Error("پایگاه‌داده هنوز آماده نیست");
+  return adapter;
+}
+
+/**
+ * نصب یک آداپتور سفارشی (آزمون‌های Node یا محیط‌های میزبانی‌شده).
+ * ساختار جدول‌ها به‌صورت خودکار بررسی/ساخته می‌شود.
+ */
+export async function installAdapter(a: SqlAdapter, ensure = true): Promise<SqlAdapter> {
+  adapter = a;
+  initPromise = null;
+  if (ensure) await ensureSchema(a);
+  return a;
+}
+
+/** فقط برای آزمون: بستن و آزاد کردن آداپتور */
+export async function detachAdapter(): Promise<void> {
+  if (adapter) { try { await adapter.close(); } catch { /* noop */ } }
+  adapter = null; initPromise = null;
+}
+
+export async function all<T = Row>(sql: string, params: SqlValue[] = []): Promise<T[]> {
+  return db().all<T>(sql, params);
+}
+
+export async function first<T = Row>(sql: string, params: SqlValue[] = []): Promise<T | null> {
+  const rows = await db().all<T>(sql, params);
+  return rows.length ? rows[0] : null;
+}
+
+export async function scalar<T = any>(sql: string, params: SqlValue[] = []): Promise<T | null> {
+  const row = await first<Row>(sql, params);
+  if (!row) return null;
+  const v = Object.values(row)[0];
+  return (v ?? null) as T | null;
+}
+
+export async function run(sql: string, params: SqlValue[] = []): Promise<RunResult> {
+  return db().run(sql, params);
+}
+
+/* ------------------------------------------------------------------ */
+/* Schema                                                              */
+/* ------------------------------------------------------------------ */
+
+export const META_TABLE = "_soltani_meta";
+
+async function ensureSchema(a: SqlAdapter, onProgress?: (m: string) => void) {
+  onProgress?.("بررسی ساختار جدول‌ها…");
+  await a.exec(`CREATE TABLE IF NOT EXISTS ${META_TABLE} (k TEXT PRIMARY KEY, v TEXT)`);
+  await a.exec(`CREATE TABLE IF NOT EXISTS _soltani_audit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, user_name TEXT, module TEXT,
+    action TEXT, ref TEXT, details TEXT
+  )`);
+
+  for (const t of TABLES) {
+    await a.exec(sqliteDdl(t));
+    await reconcileColumns(a, t);
+  }
+  onProgress?.("ساخت ایندکس‌ها برای سرعت میلیونی…");
+  for (const idx of INDEXES) {
+    try { await a.exec(idx); } catch (e) { console.warn("index", idx, e); }
+  }
+  await a.exec("PRAGMA user_version=1");
+  await a.persist();
+}
+
+/** اگر بکاپ Mastersoft ستون تازه‌ای داشت، بدون از دست دادن داده اضافه می‌شود */
+async function reconcileColumns(a: SqlAdapter, t: TableDef) {
+  const info = await a.all<{ name: string }>(`PRAGMA table_info("${t.name}")`);
+  const have = new Set(info.map((c) => c.name));
+  for (const c of t.columns) {
+    if (!have.has(c.name)) {
+      await a.exec(`ALTER TABLE "${t.name}" ADD COLUMN "${c.name}" ${c.aff}`);
+    }
+  }
+}
+
+/** ستون‌های واقعی یک جدول (برای وارد کردن بکاپ با هر ترتیب/نسخه) */
+export async function tableColumns(table: string): Promise<string[]> {
+  const info = await all<{ name: string }>(`PRAGMA table_info("${table}")`);
+  return info.map((c) => c.name);
+}
+
+export async function tableExists(table: string): Promise<boolean> {
+  const n = await scalar<number>(`SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?`, [table]);
+  return Number(n) > 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Meta helpers                                                        */
+/* ------------------------------------------------------------------ */
+
+export async function getMeta(key: string): Promise<string | null> {
+  try {
+    const row = await first<{ v: string }>(`SELECT v FROM ${META_TABLE} WHERE k=?`, [key]);
+    return row?.v ?? null;
+  } catch { return null; }
+}
+
+export async function setMeta(key: string, value: string): Promise<void> {
+  await run(`INSERT INTO ${META_TABLE}(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`, [key, value]);
+}
+
+/* ------------------------------------------------------------------ */
+/* Transactions                                                        */
+/* ------------------------------------------------------------------ */
+
+let txChain: Promise<any> = Promise.resolve();
+
+/**
+ * تراکنش سریالی — عملیات نوشتن همزمان صف می‌شوند تا BEGIN تودرتو نشود.
+ * عملیات داخل تراکنش باید از همین توابع استفاده کند (نه از نمونهٔ جدا).
+ */
+export async function transaction<T>(fn: () => Promise<T>): Promise<T> {
+  const prev = txChain;
+  let release!: () => void;
+  txChain = new Promise<void>((r) => (release = r));
+  await prev;
+  const a = db();
+  try {
+    await a.begin();
+    const result = await fn();
+    await a.commit();
+    return result;
+  } catch (e) {
+    try { await a.rollback(); } catch { /* noop */ }
+    throw e;
+  } finally {
+    release();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Reset / full database import                                        */
+/* ------------------------------------------------------------------ */
+
+export const APP_TABLES = ["_soltani_audit"];
+
+export async function resetDatabase(): Promise<void> {
+  const a = db();
+  await a.exec("PRAGMA foreign_keys=OFF");
+  for (const t of [...TABLES].reverse()) {
+    await a.exec(`DROP TABLE IF EXISTS "${t.name}"`);
+  }
+  await a.exec(`DROP TABLE IF EXISTS _soltani_audit`);
+  await a.exec(`DROP TABLE IF EXISTS ${META_TABLE}`);
+  if (a.kind === "browser") await idbClear();
+  await a.persist();
+  await ensureSchema(a);
+}
+
+/** جایگزینی کامل فایل SQLite (فقط در مرورگر) */
+export async function replaceWithSqliteFile(bytes: Uint8Array): Promise<void> {
+  if (isTauri()) throw new Error("در نسخهٔ نصبی، بکاپ .sql یا .db را از بخش تنظیمات بازیابی کنید");
+  await idbPut(IDB_KEY, bytes);
+  if (adapter) { try { await adapter.close(); } catch { /* noop */ } }
+  adapter = null;
+  initPromise = null;
+  await initDatabase();
+}
+
+export async function databaseSize(): Promise<number> {
+  const a = db();
+  const bytes = await a.fileBytes();
+  if (bytes) return bytes.byteLength;
+  try {
+    const pages = await scalar<number>("PRAGMA page_count");
+    const size = await scalar<number>("PRAGMA page_size");
+    return Number(pages) * Number(size);
+  } catch { return 0; }
+}

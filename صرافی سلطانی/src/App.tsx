@@ -1,0 +1,134 @@
+import { useEffect, useState } from "react";
+import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { AlertTriangle, RotateCw } from "lucide-react";
+import { initDatabase } from "./db/database";
+import { ensureSeed } from "./db/seed";
+import { ensureDefaultAdmin } from "./db/auth";
+import { AppProvider, useApp } from "./state/app";
+import { ToastProvider, Logo } from "./components/ui";
+import { Layout } from "./components/Layout";
+import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
+import Journal from "./pages/Journal";
+import SentHawala from "./pages/SentHawala";
+import ReceivedHawala from "./pages/ReceivedHawala";
+import Exchange from "./pages/Exchange";
+import Transactions from "./pages/Transactions";
+import Customers from "./pages/Customers";
+import CustomerProfile from "./pages/CustomerProfile";
+import Cheques from "./pages/Cheques";
+import Expenses from "./pages/Expenses";
+import Accounts from "./pages/Accounts";
+import Currencies from "./pages/Currencies";
+import Reports from "./pages/Reports";
+import Roznamcha from "./pages/Roznamcha";
+import Users from "./pages/Users";
+import Settings from "./pages/Settings";
+import Activity from "./pages/Activity";
+import Branches from "./pages/Branches";
+
+function Boot({ progress, error, onRetry }: { progress: string; error?: string | null; onRetry?: () => void }) {
+  const p = Math.min(100, Math.max(4, Number(progress.match(/(\d+)/)?.[1] ?? 12)));
+  return (
+    <div className="boot">
+      <div className="boot-card">
+        <div className="boot-logo"><Logo size={86} /></div>
+        <h1>صرافی سلطانی</h1>
+        <p>سیستم جامع مدیریت صرافی · آفلاین و آنلاین</p>
+        {!error ? (
+          <>
+            <div className="boot-bar"><i style={{ width: `${p}%` }} /></div>
+            <div className="boot-msg">{progress}</div>
+          </>
+        ) : (
+          <>
+            <div className="boot-error">
+              <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6, fontWeight: 700 }}>
+                <AlertTriangle size={16} /> راه‌اندازی ناموفق بود
+              </div>
+              {error}
+              <button className="btn btn-gold" style={{ marginTop: 12 }} onClick={onRetry}>
+                <RotateCw size={15} /> تلاش دوباره
+              </button>
+            </div>
+            <div className="boot-msg">اگر مشکل ادامه یافت، حافظهٔ مرورگر را پاک نکنید؛ از بکاپ خود استفاده کنید.</div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Protected({ children }: { children: React.ReactNode }) {
+  const { user } = useApp();
+  const location = useLocation();
+  if (!user) return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  return <Layout>{children}</Layout>;
+}
+
+function Shell() {
+  const { user } = useApp();
+  return (
+    <Routes>
+      <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
+      <Route path="/" element={<Protected><Dashboard /></Protected>} />
+      <Route path="/roznamcha" element={<Protected><Roznamcha /></Protected>} />
+      <Route path="/journal" element={<Protected><Journal /></Protected>} />
+      <Route path="/sent" element={<Protected><SentHawala /></Protected>} />
+      <Route path="/received" element={<Protected><ReceivedHawala /></Protected>} />
+      <Route path="/exchange" element={<Protected><Exchange /></Protected>} />
+      <Route path="/transactions" element={<Protected><Transactions /></Protected>} />
+      <Route path="/customers" element={<Protected><Customers /></Protected>} />
+      <Route path="/customers/:id" element={<Protected><CustomerProfile /></Protected>} />
+      <Route path="/cheques" element={<Protected><Cheques /></Protected>} />
+      <Route path="/expenses" element={<Protected><Expenses /></Protected>} />
+      <Route path="/accounts" element={<Protected><Accounts /></Protected>} />
+      <Route path="/currencies" element={<Protected><Currencies /></Protected>} />
+      <Route path="/reports" element={<Protected><Reports /></Protected>} />
+      <Route path="/branches" element={<Protected><Branches /></Protected>} />
+      <Route path="/users" element={<Protected><Users /></Protected>} />
+      <Route path="/settings" element={<Protected><Settings /></Protected>} />
+      <Route path="/activity" element={<Protected><Activity /></Protected>} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
+export default function App() {
+  const [ready, setReady] = useState(false);
+  const [progress, setProgress] = useState("شروع راه‌اندازی…");
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setError(null);
+    (async () => {
+      try {
+        await initDatabase((m) => !cancelled && setProgress(m));
+        if (cancelled) return;
+        setProgress("۲۵ — آماده‌سازی داده‌های اولیه…");
+        await ensureSeed();
+        await ensureDefaultAdmin();
+        setProgress("۱۰۰ — آماده است");
+        if (!cancelled) setReady(true);
+      } catch (e: any) {
+        console.error(e);
+        if (!cancelled) setError(String(e?.message || e));
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [attempt]);
+
+  if (!ready) return <Boot progress={progress} error={error} onRetry={() => setAttempt((a) => a + 1)} />;
+
+  return (
+    <ToastProvider>
+      <AppProvider>
+        <HashRouter>
+          <Shell />
+        </HashRouter>
+      </AppProvider>
+    </ToastProvider>
+  );
+}

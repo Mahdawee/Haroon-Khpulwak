@@ -1,0 +1,136 @@
+import { useEffect, useState } from "react";
+import { Check, CreditCard, Plus, Trash2, X } from "lucide-react";
+import { useApp, loadCustomersForPicker } from "../state/app";
+import { useAsync, useDebounced } from "../lib/hooks";
+import { all, scalar } from "../db/database";
+import { createCheque, deleteByUid, setChequeStatus } from "../db/accounting";
+import {
+  Confirm, CustomerPicker, DateText, Empty, ErrorBox, Field, Loading, Modal, PageHead,
+  Pagination, SearchInput, useToast,
+} from "../components/ui";
+import { fmt, num } from "../lib/format";
+import { todaySql } from "../db/util";
+
+export default function Cheques() {
+  const { currencies, revision, refresh } = useApp();
+  const toast = useToast();
+  const [q, setQ] = useState("");
+  const dq = useDebounced(q);
+  const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
+  const [open, setOpen] = useState(false);
+  const [deleting, setDeleting] = useState<any>(null);
+  const [customers, setCustomers] = useState<any[]>([]);
+
+  useEffect(() => { loadCustomersForPicker().then(setCustomers); }, [revision]);
+  const { data, loading, error, reload } = useAsync(async () => {
+    const where = ["1=1"];
+    const p: any[] = [];
+    if (dq) { where.push("(ch.cheque_num LIKE ? OR ch.account_name LIKE ? OR ch.description LIKE ?)"); const l = `%${dq}%`; p.push(l, l, l); }
+    if (status) { where.push("ch.status=?"); p.push(status); }
+    const w = where.join(" AND ");
+    const n = Number(await scalar<number>(`SELECT COUNT(*) FROM cheques ch WHERE ${w}`, p) ?? 0);
+    const rows = await all<any>(`SELECT ch.*, c.name AS ccy FROM cheques ch LEFT JOIN currencies c ON c.uid=ch.cheque_currency WHERE ${w} ORDER BY ch.cheque_date DESC, ch.id DESC LIMIT 25 OFFSET ?`, [...p, (page - 1) * 25]);
+    return { rows, total: n, pages: Math.max(1, Math.ceil(n / 25)) };
+  }, [dq, status, page, revision]);
+
+  async function remove() {
+    if (!deleting) return;
+    try { await deleteByUid("Cheque", deleting.uid); toast.push("چک حذف شد"); setDeleting(null); reload(); refresh(); }
+    catch (e: any) { toast.push(String(e?.message || e), "error"); }
+  }
+  async function change(row: any, st: any) {
+    try { await setChequeStatus(row.uid, st); toast.push("وضعیت چک به‌روز شد"); reload(); refresh(); }
+    catch (e: any) { toast.push(String(e?.message || e), "error"); }
+  }
+
+  return (
+    <>
+      <PageHead title="چک‌ها" desc="ثبت و پیگیری چک‌های دریافتنی و پرداختنی"
+        actions={<button className="btn btn-primary" onClick={() => setOpen(true)}><Plus size={16} /> چک جدید</button>} />
+      <div className="card">
+        <div className="toolbar">
+          <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="نمبر چک، حساب یا شرح…" style={{ flex: 1, minWidth: 200 }} />
+          <select className="select" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} style={{ width: 130 }}>
+            <option value="">همه وضعیت‌ها</option><option value="pending">در جریان</option><option value="passed">پاس‌شده</option><option value="cancelled">برگشتی</option>
+          </select>
+        </div>
+        {error && <ErrorBox error={error} onRetry={reload} />}
+        {loading && !data ? <Loading /> : data ? (
+          <>
+            <div className="table-wrap">
+              {data.rows.length ? (
+                <table className="tbl">
+                  <thead><tr><th>تاریخ</th><th>نمبر چک</th><th>حساب</th><th className="ltr">مبلغ</th><th>ارز</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+                  <tbody>
+                    {data.rows.map((ch) => (
+                      <tr key={ch.uid}>
+                        <td><DateText value={ch.cheque_date} /></td>
+                        <td><span className="chip gray" dir="ltr">{ch.cheque_num}</span></td>
+                        <td style={{ fontSize: 11.5 }}>{ch.account_name}</td>
+                        <td className="ltr money">{fmt(ch.cheque_amount)}</td>
+                        <td style={{ fontSize: 11 }}>{ch.ccy || ch.currency_name}</td>
+                        <td>{ch.status === "passed" ? <span className="chip green">پاس‌شده</span> : ch.status === "cancelled" ? <span className="chip red">برگشتی</span> : <span className="chip amber">در جریان</span>}</td>
+                        <td>
+                          <div style={{ display: "flex", gap: 3 }}>
+                            {ch.status !== "passed" && <button className="icon-x" title="پاس شد" onClick={() => change(ch, "passed")}><Check size={14} /></button>}
+                            {ch.status === "pending" && <button className="icon-x" title="برگشت" onClick={() => change(ch, "cancelled")}><X size={14} /></button>}
+                            <button className="icon-x" title="حذف" onClick={() => setDeleting(ch)}><Trash2 size={14} /></button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : <Empty title="چکی ثبت نشده" />}
+            </div>
+            <Pagination page={page} pages={data.pages} total={data.total} onPage={setPage} label="چک" />
+          </>
+        ) : null}
+      </div>
+
+      <ChequeModal open={open} onClose={() => setOpen(false)} currencies={currencies} customers={customers}
+        onSaved={() => { reload(); refresh(); }} />
+      <Confirm open={!!deleting} onClose={() => setDeleting(null)} onConfirm={remove}
+        text={<>چک <b>{deleting?.cheque_num}</b> حذف شود؟</>} />
+    </>
+  );
+}
+
+function ChequeModal({ open, onClose, currencies, customers, onSaved }: any) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [f, setF] = useState<any>({ date: todaySql(), num: "", account: "", currency: currencies[0]?.uid || "", amount: "", description: "", status: "pending" });
+  const set = (k: string, v: any) => setF((x: any) => ({ ...x, [k]: v }));
+  useEffect(() => { if (open) setF((x: any) => ({ ...x, date: todaySql(), num: "", account: "", amount: "", description: "" })); }, [open]);
+
+  async function submit() {
+    if (!f.account || !f.amount) { toast.push("حساب و مبلغ ضروری است", "error"); return; }
+    setBusy(true);
+    try {
+      await createCheque({ date: f.date, num: f.num, account: f.account, currency: f.currency, amount: num(f.amount), description: f.description, status: f.status });
+      toast.push("چک ثبت شد"); onSaved(); onClose();
+    } catch (e: any) { toast.push(String(e?.message || e), "error"); } finally { setBusy(false); }
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} title="ثبت چک" sub="چک دریافتنی/پرداختنی"
+      footer={<><button className="btn btn-primary" disabled={busy} onClick={submit}>{busy ? <span className="spinner light" /> : <CreditCard size={15} />} ثبت چک</button><button className="btn" onClick={onClose}>انصراف</button></>}>
+      <div className="grid grid-3" style={{ marginBottom: 12 }}>
+        <Field label="تاریخ"><input className="input" type="date" value={f.date} onChange={(e) => set("date", e.target.value)} /></Field>
+        <Field label="نمبر چک"><input className="input ltr" value={f.num} onChange={(e) => set("num", e.target.value)} /></Field>
+        <Field label="وضعیت"><select className="select" value={f.status} onChange={(e) => set("status", e.target.value)}>
+          <option value="pending">در جریان</option><option value="passed">پاس‌شده</option>
+        </select></Field>
+      </div>
+      <Field label="حساب" req style={{ marginBottom: 12 }}><CustomerPicker customers={customers} value={f.account} onChange={(v) => set("account", v)} allowEmpty={false} /></Field>
+      <div className="grid grid-2" style={{ marginBottom: 12 }}>
+        <Field label="ارز"><select className="select" value={f.currency} onChange={(e) => set("currency", e.target.value)}>
+          {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
+        </select></Field>
+        <Field label="مبلغ" req><input className="input ltr" value={f.amount} onChange={(e) => set("amount", e.target.value)} /></Field>
+      </div>
+      <Field label="شرح"><textarea className="input" value={f.description} onChange={(e) => set("description", e.target.value)} /></Field>
+    </Modal>
+  );
+}

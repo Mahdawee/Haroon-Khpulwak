@@ -1,0 +1,401 @@
+/**
+ * وارد‌کنندهٔ بکاپ MySQL / Mastersoft (.sql)
+ * ------------------------------------------------------------------
+ * • CREATE TABLE را می‌خواند و جدول SQLite را با همان نام و همان ستون‌ها می‌سازد.
+ * • INSERT های چندردیفی، رشته‌های escape شده، اعداد، NULL و داده‌های HEX را می‌فهمد.
+ * • ستون‌های تازهٔ بکاپ به جدول موجود اضافه می‌شوند (بدون از دست رفتن داده).
+ * • همهٔ ردیف‌ها با پارامتر امن و در تراکنش ذخیره می‌شوند.
+ */
+import { db, run, tableColumns, type SqlValue } from "./database";
+import { TABLES } from "./schema.generated";
+
+export interface ImportProgress {
+  phase: "parse" | "schema" | "data" | "finalize";
+  percent: number;
+  table?: string;
+  rows: number;
+  totalRows: number;
+  message: string;
+}
+
+export interface ImportResult {
+  tables: number;
+  rows: number;
+  skipped: number;
+  errors: string[];
+  unknownTables: string[];
+  durationMs: number;
+}
+
+type ColumnDef = { name: string; aff: "TEXT" | "INTEGER" | "REAL" };
+
+const knownTables = new Map(TABLES.map((t) => [t.name, t]));
+
+/* ------------------------------------------------------------------ */
+/* اسکنر دستورها                                                       */
+/* ------------------------------------------------------------------ */
+
+function* statements(text: string): Generator<{ sql: string; start: number; end: number }> {
+  let start = 0;
+  let i = 0;
+  const n = text.length;
+  let quote: string | null = null;
+  while (i < n) {
+    const c = text[i];
+    if (quote) {
+      if (c === "\\" && quote !== "`") { i += 2; continue; }
+      if (c === quote) {
+        if (text[i + 1] === quote) { i += 2; continue; }
+        quote = null;
+      }
+      i++;
+      continue;
+    }
+    if (c === "'" || c === '"' || c === "`") { quote = c; i++; continue; }
+    if (c === "-" && text[i + 1] === "-") {
+      const j = text.indexOf("\n", i);
+      const next = j < 0 ? n : j + 1;
+      if (!text.slice(start, i).trim()) start = next;
+      i = next; continue;
+    }
+    if (c === "#") {
+      const j = text.indexOf("\n", i);
+      const next = j < 0 ? n : j + 1;
+      if (!text.slice(start, i).trim()) start = next;
+      i = next; continue;
+    }
+    if (c === "/" && text[i + 1] === "*") {
+      const j = text.indexOf("*/", i + 2);
+      const next = j < 0 ? n : j + 2;
+      if (!text.slice(start, i).trim()) start = next;
+      i = next; continue;
+    }
+    if (c === ";") {
+      const sql = text.slice(start, i).trim();
+      if (sql) yield { sql, start, end: i };
+      i++;
+      start = i;
+      continue;
+    }
+    i++;
+  }
+  const tail = text.slice(start).trim();
+  if (tail) yield { sql: tail, start, end: n };
+}
+
+function mysqlAffinity(type: string): "TEXT" | "INTEGER" | "REAL" {
+  const base = (type.toLowerCase().match(/^[a-z]+/) || ["text"])[0];
+  if (["int", "tinyint", "smallint", "mediumint", "bigint", "bit", "bool", "boolean"].includes(base)) return "INTEGER";
+  if (["float", "double", "decimal", "numeric", "real"].includes(base)) return "REAL";
+  return "TEXT";
+}
+
+function parseCreate(sql: string): { name: string; columns: ColumnDef[] } | null {
+  const m = sql.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?([A-Za-z0-9_$]+)`?\s*\(([\s\S]*)\)\s*(?:ENGINE|$)/i);
+  if (!m) return null;
+  const name = m[1];
+  const body = m[2];
+  const cols: ColumnDef[] = [];
+  // خط‌های ستون‌ها با بک‌تیک شروع می‌شوند؛ کلیدها و CONSTRAINT ها نادیده گرفته می‌شوند
+  const re = /`([^`]+)`\s+([A-Za-z]+(?:\([^)]*\))?)[^\n,]*/g;
+  let cm: RegExpExecArray | null;
+  while ((cm = re.exec(body))) {
+    const cname = cm[1];
+    if (/^(PRIMARY|KEY|UNIQUE|INDEX|CONSTRAINT|FULLTEXT|FOREIGN)$/i.test(cname)) continue;
+    if (cols.some((c) => c.name === cname)) continue;
+    cols.push({ name: cname, aff: mysqlAffinity(cm[2]) });
+  }
+  return cols.length ? { name, columns: cols } : null;
+}
+
+/* ------------------------------------------------------------------ */
+/* پارس VALUES                                                         */
+/* ------------------------------------------------------------------ */
+
+function unescapeMysql(s: string): string {
+  return s.replace(/\\(.)/g, (_m, ch: string) => {
+    switch (ch) {
+      case "n": return "\n";
+      case "r": return "\r";
+      case "t": return "\t";
+      case "0": return "\0";
+      case "b": return "\b";
+      case "Z": return "\x1a";
+      case "\\": return "\\";
+      case "'": return "'";
+      case '"': return '"';
+      default: return ch;
+    }
+  });
+}
+
+function parseValues(text: string, pos: number): { rows: SqlValue[][]; end: number } {
+  const rows: SqlValue[][] = [];
+  const n = text.length;
+  let i = pos;
+  while (i < n) {
+    while (i < n && /[\s,]/.test(text[i])) i++;
+    if (i >= n || text[i] !== "(") break;
+    i++;
+    const row: SqlValue[] = [];
+    while (i < n) {
+      while (i < n && /\s/.test(text[i])) i++;
+      const c = text[i];
+      if (c === "'" || c === '"') {
+        const q = c;
+        i++;
+        let s = "";
+        while (i < n) {
+          const ch = text[i];
+          if (ch === "\\") {
+            s += "\\" + (text[i + 1] ?? "");
+            i += 2;
+            continue;
+          }
+          if (ch === q) {
+            if (text[i + 1] === q) { s += q; i += 2; continue; }
+            i++;
+            break;
+          }
+          s += ch;
+          i++;
+        }
+        row.push(unescapeMysql(s));
+      } else if (text.startsWith("0x", i) || text.startsWith("0X", i)) {
+        let j = i + 2;
+        while (j < n && /[0-9a-fA-F]/.test(text[j])) j++;
+        const hex = text.slice(i + 2, j);
+        try {
+          const arr = new Uint8Array(hex.length / 2);
+          for (let k = 0; k < arr.length; k++) arr[k] = parseInt(hex.substr(k * 2, 2), 16);
+          row.push(arr);
+        } catch { row.push(null); }
+        i = j;
+      } else {
+        let j = i;
+        while (j < n && text[j] !== "," && text[j] !== ")") j++;
+        let tok = text.slice(i, j).trim();
+        if (/^_binary$/i.test(tok)) {
+          // _binary '...' یا _binary 0x...
+          i = j;
+          while (i < n && /\s/.test(text[i])) i++;
+          continue;
+        }
+        if (tok === "" || /^NULL$/i.test(tok)) row.push(null);
+        else if (/^TRUE$/i.test(tok)) row.push(1);
+        else if (/^FALSE$/i.test(tok)) row.push(0);
+        else if (/^[-+]?\d+$/.test(tok)) row.push(Number(tok));
+        else if (/^[-+]?(\d+\.\d*|\.\d+|\d+)(e[-+]?\d+)?$/i.test(tok)) row.push(Number(tok));
+        else row.push(tok);
+        i = j;
+      }
+      while (i < n && /\s/.test(text[i])) i++;
+      if (i < n && text[i] === ",") { i++; continue; }
+      if (i < n && text[i] === ")") { i++; break; }
+      // داده‌ای نامعتبر — از این ردیف عبور کن
+      while (i < n && text[i] !== ")" && text[i] !== ")") i++;
+      if (i < n) i++;
+      break;
+    }
+    rows.push(row);
+  }
+  return { rows, end: i };
+}
+
+/* ------------------------------------------------------------------ */
+/* اجرای وارد‌سازی                                                     */
+/* ------------------------------------------------------------------ */
+
+async function ensureImportedTable(name: string, columns: ColumnDef[]) {
+  const exists = await db().all<{ name: string }>(
+    `SELECT name FROM sqlite_master WHERE type='table' AND name=?`, [name]
+  );
+  if (!exists.length) {
+    const defs = columns.map((c) =>
+      c.name === "id" ? `"id" INTEGER PRIMARY KEY AUTOINCREMENT` : `"${c.name}" ${c.aff}`
+    );
+    await db().exec(`CREATE TABLE IF NOT EXISTS "${name}" (\n  ${defs.join(",\n  ")}\n)`);
+  } else {
+    const have = new Set(await tableColumns(name));
+    for (const c of columns) {
+      if (!have.has(c.name)) {
+        await db().exec(`ALTER TABLE "${name}" ADD COLUMN "${c.name}" ${c.aff}`);
+      }
+    }
+  }
+}
+
+async function insertBatch(table: string, columns: string[], rows: SqlValue[][]) {
+  if (!rows.length) return;
+  const maxParams = 900;
+  const per = Math.max(1, Math.floor(maxParams / columns.length));
+  const quotedCols = columns.map((c) => `"${c}"`).join(",");
+  for (let i = 0; i < rows.length; i += per) {
+    const chunk = rows.slice(i, i + per);
+    const tuples: string[] = [];
+    const params: SqlValue[] = [];
+    for (const r of chunk) {
+      tuples.push(`(${columns.map(() => "?").join(",")})`);
+      for (let k = 0; k < columns.length; k++) params.push(r[k] ?? null);
+    }
+    await run(`INSERT OR REPLACE INTO "${table}" (${quotedCols}) VALUES ${tuples.join(",")}`, params);
+  }
+}
+
+export async function importSqlDump(
+  text: string,
+  options: { replace?: boolean; onProgress?: (p: ImportProgress) => void } = {}
+): Promise<ImportResult> {
+  if (!text || text.length < 10) throw new Error("فایل بکاپ خالی یا ناخوانا است");
+  if (!/CREATE\s+TABLE|INSERT\s+INTO/i.test(text.slice(0, 5000)) && !/INSERT\s+INTO/i.test(text.slice(0, 500000))) {
+    throw new Error("این فایل یک دامپ SQL معتبر به نظر نمی‌رسد");
+  }
+  const started = Date.now();
+  const onProgress = options.onProgress;
+  const errors: string[] = [];
+  const unknownTables = new Set<string>();
+  let importedRows = 0;
+  let skipped = 0;
+  let tableCount = 0;
+
+  // تخمین تعداد ردیف برای نمایش درصد
+  const totalRows = (text.match(/\),\(/g)?.length ?? 0) + (text.match(/\bVALUES\b/gi)?.length ?? 0);
+
+  // نقشهٔ ستون‌ها از CREATE TABLE های خود دامپ (ترتیب صحیح حتی در نسخه‌های قدیمی)
+  const dumpColumns = new Map<string, string[]>();
+  const dumpDefs = new Map<string, ColumnDef[]>();
+  for (const st of statements(text)) {
+    if (/^\s*CREATE\s+TABLE/i.test(st.sql)) {
+      const parsed = parseCreate(st.sql);
+      if (parsed) {
+        dumpColumns.set(parsed.name, parsed.columns.map((c) => c.name));
+        dumpDefs.set(parsed.name, parsed.columns);
+        if (!knownTables.has(parsed.name)) unknownTables.add(parsed.name);
+      }
+    }
+  }
+
+  if (options.replace) {
+    // پاک‌سازی کامل همهٔ جدول‌های سیستمی تا داده‌های نمونه با بکاپ قاطی نشوند
+    for (const t of TABLES) {
+      try { await run(`DELETE FROM "${t.name}"`); } catch { /* table maybe missing */ }
+    }
+    try { await run(`DELETE FROM sqlite_sequence`); } catch { /* optional */ }
+  }
+
+  onProgress?.({ phase: "schema", percent: 3, rows: 0, totalRows, message: "ساخت ساختار جدول‌ها…" });
+  for (const [name, defs] of dumpDefs) {
+    await ensureImportedTable(name, defs);
+    tableCount++;
+  }
+
+  let currentTable = "";
+  let pendingTable = "";
+  let pendingCols: string[] = [];
+  let pendingRows: SqlValue[][] = [];
+  let schemaTimer = 0;
+
+  const flush = async () => {
+    if (!pendingTable || !pendingRows.length) return;
+    try {
+      await insertBatch(pendingTable, pendingCols, pendingRows);
+      importedRows += pendingRows.length;
+    } catch (e: any) {
+      errors.push(`${pendingTable}: ${String(e?.message || e).slice(0, 180)}`);
+    }
+    pendingRows = [];
+  };
+
+  for (const st of statements(text)) {
+    const sql = st.sql;
+    const head = sql.slice(0, 80).toUpperCase();
+    if (head.startsWith("INSERT") || head.startsWith("REPLACE")) {
+      const m = sql.match(/^(?:INSERT|REPLACE)(?:\s+(?:OR\s+\w+))?(?:\s+IGNORE)?\s+INTO\s+`?([A-Za-z0-9_$]+)`?\s*(?:\(([^)]*)\))?\s*VALUES\s*/i);
+      if (!m) { skipped++; continue; }
+      const table = m[1];
+      currentTable = table;
+      let cols: string[];
+      if (m[2]) cols = m[2].split(",").map((c) => c.trim().replace(/`/g, ""));
+      else cols = dumpColumns.get(table) ?? (await tableColumns(table));
+      if (!cols.length) { skipped++; continue; }
+      const vpos = (m.index ?? 0) + m[0].length;
+      const parsed = parseValues(sql, vpos);
+      if (!parsed.rows.length) { skipped++; continue; }
+      const defs = dumpDefs.get(table);
+      if (defs) await ensureImportedTable(table, defs);
+
+      // ردیف‌های ناقص/بلند را نرمال کن
+      const normalized = parsed.rows.map((r) => {
+        if (r.length === cols.length) return r;
+        if (r.length < cols.length) return [...r, ...Array(cols.length - r.length).fill(null)];
+        return r.slice(0, cols.length);
+      });
+
+      if (pendingTable && pendingTable !== table) await flush();
+      pendingTable = table;
+      pendingCols = cols;
+      pendingRows.push(...normalized);
+
+      if (pendingRows.length >= 300) {
+        await flush();
+        onProgress?.({
+          phase: "data",
+          percent: Math.min(95, 5 + (totalRows ? (importedRows / totalRows) * 90 : 40)),
+          table: currentTable,
+          rows: importedRows,
+          totalRows,
+          message: `وارد کردن ${table} — ${importedRows.toLocaleString("fa-AF")} ردیف`,
+        });
+      }
+      if (Date.now() - schemaTimer > 120) {
+        schemaTimer = Date.now();
+        onProgress?.({
+          phase: "data",
+          percent: Math.min(95, 5 + (totalRows ? (importedRows / totalRows) * 90 : 40)),
+          table: currentTable,
+          rows: importedRows,
+          totalRows,
+          message: `خواندن ${table}…`,
+        });
+      }
+    } else if (/^CREATE\s+TABLE/i.test(sql)) {
+      const parsed = parseCreate(sql);
+      if (parsed) await ensureImportedTable(parsed.name, parsed.columns);
+    } else if (/^(DROP|SET|LOCK|UNLOCK|ALTER|START|COMMIT|BEGIN|USE|CREATE\s+(DATABASE|INDEX)|DELIMITER)/i.test(sql)) {
+      // مدیریت خودمان انجام می‌شود
+      continue;
+    } else if (/^\s*$/.test(sql)) {
+      continue;
+    }
+  }
+  await flush();
+
+  onProgress?.({ phase: "finalize", percent: 96, rows: importedRows, totalRows, message: "نهایی‌سازی و بازسازی ایندکس‌ها…" });
+  try {
+    await run("PRAGMA optimize");
+  } catch { /* optional */ }
+  await db().persist();
+  onProgress?.({ phase: "finalize", percent: 100, rows: importedRows, totalRows, message: "وارد‌سازی کامل شد" });
+
+  return {
+    tables: tableCount,
+    rows: importedRows,
+    skipped,
+    errors: errors.slice(0, 40),
+    unknownTables: [...unknownTables],
+    durationMs: Date.now() - started,
+  };
+}
+
+/** خواندن فایل به‌صورت متن با تشخیص UTF-8/UTF-16 */
+export async function readSqlFile(file: File): Promise<string> {
+  const buf = await file.arrayBuffer();
+  const head = new Uint8Array(buf.slice(0, 4));
+  if (head[0] === 0xff && head[1] === 0xfe) return new TextDecoder("utf-16le").decode(buf);
+  if (head[0] === 0xfe && head[1] === 0xff) {
+    const swapped = new Uint8Array(buf);
+    for (let i = 0; i + 1 < swapped.length; i += 2) { const t = swapped[i]; swapped[i] = swapped[i + 1]; swapped[i + 1] = t; }
+    return new TextDecoder("utf-16le").decode(swapped);
+  }
+  return new TextDecoder("utf-8").decode(buf);
+}

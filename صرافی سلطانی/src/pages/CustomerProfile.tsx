@@ -1,0 +1,379 @@
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import {
+  ArrowRight, CalendarDays, ChevronLeft, FileText, Landmark, MapPin, Pencil, Phone,
+  Plus, Printer, ReceiptText, ShieldAlert, Wallet,
+} from "lucide-react";
+import { useApp } from "../state/app";
+import { useAsync } from "../lib/hooks";
+import { all, first } from "../db/database";
+import { customerBalances } from "../db/queries";
+import { currencies, setOpeningBalance, toUsd } from "../db/accounting";
+import { updateRow, toNum } from "../db/util";
+import {
+  DateText, Empty, ErrorBox, Field, Loading, Modal, Money, Tabs, useToast, UserCell,
+} from "../components/ui";
+import { fmt, num, initials, colorFor } from "../lib/format";
+import { toJalali } from "../lib/jalali";
+import { todaySql } from "../db/util";
+
+const TYPE_LABEL: Record<string, string> = {
+  general: "مشتری عادی", bank: "بانک", sarafi: "صرافی", rep: "نمایندگی حواله‌جات",
+  employee: "کارمند", expense: "حساب مصرف",
+};
+
+export default function CustomerProfile() {
+  const { id = "" } = useParams();
+  const navigate = useNavigate();
+  const { revision, refresh, currencies: ccys } = useApp();
+  const toast = useToast();
+  const [tab, setTab] = useState("statement");
+  const [currency, setCurrency] = useState("");
+  const [module, setModule] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [openOB, setOpenOB] = useState(false);
+  const [openEdit, setOpenEdit] = useState(false);
+
+  const { data: customer, loading, error, reload } = useAsync(async () => {
+    const c = await first<any>(`SELECT * FROM customers WHERE uid=?`, [id]);
+    return c;
+  }, [id, revision]);
+
+  const { data: balances } = useAsync(() => customerBalances(id), [id, revision]);
+  const { data: rows, loading: loadingRows, reload: reloadRows } = useAsync(async () => {
+    const where = ["customer=?", "COALESCE(hide,'no')<>'yes'"];
+    const p: any[] = [id];
+    if (currency) { where.push("currency=?"); p.push(currency); }
+    if (module) { where.push("module_name=?"); p.push(module); }
+    if (from) { where.push("statement_date >= ?"); p.push(from); }
+    if (to) { where.push("statement_date <= ?"); p.push(to); }
+    const list = await all<any>(`SELECT * FROM statement WHERE ${where.join(" AND ")} ORDER BY statement_date ASC, sorting_date_time ASC, id ASC`, p);
+    const cmap = await currencies();
+    return list.map((r) => ({ ...r, ccy: cmap.find((c) => c.uid === r.currency) }));
+  }, [id, currency, module, from, to, revision]);
+
+  const defaultCurrency = useMemo(() => {
+    const b = (balances || []).find((x) => Math.abs(x.net) > 0);
+    return b?.uid || ccys.find((c) => c.is_high)?.uid || ccys[0]?.uid || "";
+  }, [balances, ccys]);
+
+  useEffect(() => { if (!currency && defaultCurrency) setCurrency(defaultCurrency); }, [defaultCurrency, currency]);
+
+  const displayRows = useMemo(() => {
+    let bal = 0;
+    return (rows || []).map((r) => {
+      bal += toNum(r.debit) - toNum(r.credit);
+      return { ...r, running: bal };
+    });
+  }, [rows]);
+
+  const totals = useMemo(() => {
+    return displayRows.reduce((s, r) => ({ d: s.d + toNum(r.debit), c: s.c + toNum(r.credit) }), { d: 0, c: 0 });
+  }, [displayRows]);
+
+  const netUSD = useMemo(() => {
+    return (balances || []).reduce((s, b) => s + b.usd, 0);
+  }, [balances]);
+
+  const primary = (balances || []).find((b) => b.uid === currency);
+
+  if (error) return <><ErrorBox error={error} onRetry={reload} /></>;
+  if (loading || !customer) return <Loading text="بارگیری پروفایل مشتری…" />;
+
+  const name = `${customer.firstname || ""} ${customer.lastname || ""}`.trim() || "(بی‌نام)";
+  const type = customer.built_in === "yes" ? "حساب سیستمی" : TYPE_LABEL[customer.type] || "مشتری";
+
+  return (
+    <>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+        <button className="btn btn-sm" onClick={() => navigate("/customers")}><ArrowRight size={14} /> مشتریان</button>
+        <span style={{ color: "var(--muted-2)", fontSize: 11 }}>پروفایل و استیتمنت</span>
+      </div>
+
+      <div className="customer-hero" style={{ marginBottom: 16 }}>
+        <div className="top">
+          <div className="avatar">{initials(name)}</div>
+          <div style={{ minWidth: 0 }}>
+            <h2>{name}</h2>
+            <div className="meta">
+              {type} · حساب #{customer.account ?? "—"} · {customer.phone || "بدون تلیفون"}
+            </div>
+            <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
+              {customer.type_h_k === "k" && <span className="chip gold">حقوقی</span>}
+              {customer.is_temporary === "yes" && <span className="chip amber">موقت</span>}
+              {customer.danger_grade && customer.danger_grade !== "low" && <span className="chip red"><ShieldAlert size={11} /> خطر {customer.danger_grade}</span>}
+              <span className="chip green">فعال</span>
+            </div>
+          </div>
+          <div className="close" style={{ marginRight: "auto", display: "flex", gap: 6 }}>
+            <button className="btn btn-sm" style={{ background: "rgba(255,255,255,.08)", color: "#f4eddd", borderColor: "rgba(255,255,255,.14)" }} onClick={() => setOpenEdit(true)}><Pencil size={14} /> ویرایش</button>
+            <button className="btn btn-sm" style={{ background: "rgba(255,255,255,.08)", color: "#f4eddd", borderColor: "rgba(255,255,255,.14)" }} onClick={() => window.print()}><Printer size={14} /> چاپ</button>
+            <button className="btn btn-sm btn-gold" onClick={() => navigate(`/journal?new=1&account=${customer.uid}`)}><Plus size={14} /> ژورنال</button>
+          </div>
+        </div>
+        <div className="balances">
+          <div><span>مانده خالص (معادل دالر)</span><b className={netUSD >= 0 ? "pos" : "neg"} dir="ltr">{netUSD >= 0 ? "+" : "−"}${fmt(Math.abs(netUSD))}</b></div>
+          {(balances || []).filter((b) => Math.abs(b.net) > 0).slice(0, 4).map((b) => (
+            <div key={b.uid}>
+              <span>{b.name} — {b.net >= 0 ? "بنام" : "جمع"}</span>
+              <b className={b.net >= 0 ? "pos" : "neg"} dir="ltr">{fmt(Math.abs(b.net))}</b>
+            </div>
+          ))}
+          {!balances?.length && <div><span>مانده</span><b>۰</b></div>}
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-head" style={{ paddingBottom: 0, borderBottom: 0 }}>
+          <Tabs value={tab} onChange={setTab} tabs={[
+            { id: "statement", label: "استیتمنت حساب" },
+            { id: "info", label: "معلومات مشتری" },
+            { id: "balances", label: "ماندهٔ همهٔ ارزها" },
+          ]} />
+        </div>
+
+        {tab === "statement" && (
+          <>
+            <div className="toolbar" style={{ borderRadius: 0 }}>
+              <select className="select" value={currency} onChange={(e) => setCurrency(e.target.value)} style={{ width: 130 }}>
+                <option value="">همه ارزها</option>
+                {ccys.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
+              </select>
+              <select className="select" value={module} onChange={(e) => setModule(e.target.value)} style={{ width: 150 }}>
+                <option value="">همه ماژول‌ها</option>
+                {["Journal", "Sent Hawala", "Rec Hawala", "Exchange", "Transaction", "Cheque", "Opening Balance", "Expense"].map((m) => (
+                  <option key={m} value={m}>{m === "Journal" ? "ژورنال" : m === "Sent Hawala" ? "ارسالی" : m === "Rec Hawala" ? "دریافتی" : m === "Exchange" ? "تبادله" : m === "Transaction" ? "انتقالات" : m === "Cheque" ? "چک" : m === "Opening Balance" ? "افتتاحیه" : "مصارف"}</option>
+                ))}
+              </select>
+              <input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} style={{ width: 135 }} />
+              <input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} style={{ width: 135 }} />
+              <button className="btn btn-sm" onClick={() => setOpenOB(true)}><Wallet size={14} /> ماندهٔ افتتاحیه</button>
+              <div style={{ marginRight: "auto", fontSize: 10.5, color: "var(--muted-2)" }}>
+                {primary ? `مانده فعلی ${primary.name}: ${fmt(primary.net)} (${primary.net >= 0 ? "بنام" : "جمع"})` : "ارز را انتخاب کنید"}
+              </div>
+            </div>
+
+            {loadingRows ? <Loading /> : (
+              <div className="table-wrap">
+                {displayRows.length ? (
+                  <table className="tbl">
+                    <thead>
+                      <tr><th>تاریخ</th><th>ماژول</th><th>شرح</th><th className="ltr">بنام (debit)</th><th className="ltr">جمع (credit)</th><th className="ltr">مانده</th><th>ثبت‌کننده</th></tr>
+                    </thead>
+                    <tbody>
+                      {displayRows.map((r) => {
+                        const isCredit = toNum(r.credit) > 0;
+                        return (
+                          <tr key={r.uid + r.id}>
+                            <td><DateText value={r.statement_date} /></td>
+                            <td>
+                              <span className={`chip ${r.module_name === "Journal" ? "blue" : r.module_name === "Sent Hawala" ? "violet" : r.module_name === "Rec Hawala" ? "green" : r.module_name === "Opening Balance" ? "gold" : "gray"}`}>
+                                {r.module_name === "Journal" ? "ژورنال" : r.module_name === "Sent Hawala" ? "ارسالی" : r.module_name === "Rec Hawala" ? "دریافتی" : r.module_name === "Exchange" ? "تبادله" : r.module_name === "Transaction" ? "انتقال" : r.module_name === "Cheque" ? "چک" : r.module_name === "Opening Balance" ? "افتتاحیه" : r.module_name}
+                              </span>
+                            </td>
+                            <td style={{ fontSize: 11, color: "var(--muted)", maxWidth: 340 }}>{r.description || "—"}</td>
+                            <td className="ltr money" style={{ color: "#a4401f" }}>{toNum(r.debit) ? fmt(r.debit) : "—"}</td>
+                            <td className="ltr money" style={{ color: "var(--green)" }}>{toNum(r.credit) ? fmt(r.credit) : "—"}</td>
+                            <td className="ltr" style={{ fontWeight: 900, color: r.running > 0 ? "#a4401f" : r.running < 0 ? "var(--green)" : "var(--muted)" }}>
+                              {fmt(Math.abs(r.running))} <span style={{ fontSize: 9, color: "var(--muted-2)" }}>{r.running >= 0 ? "بنام" : "جمع"}</span>
+                            </td>
+                            <td style={{ fontSize: 10, color: "var(--muted-2)" }}>{r.user_name || "—"}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <td colSpan={3}>جمع کل ({displayRows.length.toLocaleString("fa-AF")} قید)</td>
+                        <td className="ltr">{fmt(totals.d)}</td>
+                        <td className="ltr">{fmt(totals.c)}</td>
+                        <td className="ltr">{fmt(totals.d - totals.c)}</td>
+                        <td />
+                      </tr>
+                    </tfoot>
+                  </table>
+                ) : <Empty title="گردش حسابی وجود ندارد" desc="برای این فلتر قیدی پیدا نشد" />}
+              </div>
+            )}
+          </>
+        )}
+
+        {tab === "info" && (
+          <div className="card-body">
+            <div className="grid grid-2">
+              <div>
+                <div className="section-title">معلومات تماس</div>
+                <div className="kv">
+                  <dt>نام</dt><dd>{name}</dd>
+                  <dt>شماره حساب</dt><dd dir="ltr">{customer.account ?? "—"}</dd>
+                  <dt>تلیفون</dt><dd dir="ltr">{customer.phone || "—"}</dd>
+                  <dt>واتس‌اپ</dt><dd dir="ltr">{customer.whatsapp || "—"}</dd>
+                  <dt>ایمیل</dt><dd dir="ltr">{customer.email || "—"}</dd>
+                  <dt>آدرس</dt><dd>{customer.address || "—"}</dd>
+                  <dt>تاریخ ثبت</dt><dd><DateText value={customer.created_at} long /></dd>
+                </div>
+              </div>
+              <div>
+                <div className="section-title">اطلاعات هویتی / KYC</div>
+                <div className="kv">
+                  <dt>نوعیت</dt><dd>{type}</dd>
+                  <dt>حقیقی/حقوقی</dt><dd>{customer.type_h_k === "k" ? "حقوقی" : "حقیقی"}</dd>
+                  <dt>نمبر تذکره</dt><dd dir="ltr">{customer.tazkira || "—"}</dd>
+                  <dt>نام پدر</dt><dd>{customer.father_name || "—"}</dd>
+                  <dt>وظیفه</dt><dd>{customer.job || "—"}</dd>
+                  <dt>منبع عاید</dt><dd>{customer.source_of_income || "—"}</dd>
+                  <dt>عاید ماهانه</dt><dd dir="ltr">{customer.monthly_income || "—"}</dd>
+                  <dt>درجهٔ خطر</dt><dd>{customer.danger_grade || "—"}</dd>
+                  <dt>هدف حساب</dt><dd>{customer.goal_of_account || "—"}</dd>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === "balances" && (
+          <div className="table-wrap">
+            <table className="tbl">
+              <thead><tr><th>ارز</th><th className="ltr">بنام (debit)</th><th className="ltr">جمع (credit)</th><th className="ltr">مانده</th><th>وضعیت</th><th className="ltr">معادل دالر</th></tr></thead>
+              <tbody>
+                {(balances || []).map((b) => (
+                  <tr key={b.uid}>
+                    <td><b>{b.name}</b> <span style={{ color: "var(--muted-2)", fontSize: 10 }}>{b.symbol}</span></td>
+                    <td className="ltr">{fmt(b.debit)}</td>
+                    <td className="ltr">{fmt(b.credit)}</td>
+                    <td className="ltr money" style={{ color: b.net > 0 ? "#a4401f" : b.net < 0 ? "var(--green)" : "var(--muted)" }}>{fmt(Math.abs(b.net))}</td>
+                    <td>{b.net > 0 ? <span className="chip amber">بنام</span> : b.net < 0 ? <span className="chip green">جمع</span> : <span className="chip gray">صفر</span>}</td>
+                    <td className="ltr">${fmt(Math.abs(b.usd))}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot><tr><td colSpan={5}>جمع خالص (معادل دالر)</td><td className="ltr" style={{ color: netUSD >= 0 ? "#a4401f" : "var(--green)" }}>{netUSD >= 0 ? "+" : "−"}${fmt(Math.abs(netUSD))}</td></tr></tfoot>
+            </table>
+            {!balances?.length && <Empty title="مانده‌ای وجود ندارد" />}
+          </div>
+        )}
+      </div>
+
+      <OpeningModal open={openOB} onClose={() => setOpenOB(false)} customerUid={customer.uid}
+        onSaved={() => { reloadRows(); refresh(); }} />
+      <EditCustomerModal open={openEdit} onClose={() => setOpenEdit(false)} customer={customer}
+        onSaved={() => { reload(); refresh(); }} />
+    </>
+  );
+}
+
+function OpeningModal({ open, onClose, customerUid, onSaved }: {
+  open: boolean; onClose: () => void; customerUid: string; onSaved: () => void;
+}) {
+  const toast = useToast();
+  const [ccys, setCcys] = useState<any[]>([]);
+  const [vals, setVals] = useState<Record<string, { d: string; c: string }>>({});
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    (async () => {
+      const cs = await currencies();
+      setCcys(cs);
+      const existing = await all<any>(`SELECT * FROM customer_opening_balance WHERE customer_id=?`, [customerUid]);
+      const v: Record<string, { d: string; c: string }> = {};
+      for (const c of cs) {
+        const e = existing.find((x) => x.currency === c.uid);
+        v[c.uid] = { d: e?.debit && e.debit !== "0" ? String(e.debit) : "", c: e?.credit && e.credit !== "0" ? String(e.credit) : "" };
+      }
+      setVals(v);
+    })();
+  }, [open, customerUid]);
+
+  async function save() {
+    setBusy(true);
+    try {
+      for (const c of ccys) {
+        const v = vals[c.uid];
+        if (!v) continue;
+        const d = num(v.d), cr = num(v.c);
+        if (d || cr) await setOpeningBalance(customerUid, c.uid, d, cr);
+      }
+      toast.push("ماندهٔ افتتاحیه ذخیره شد");
+      onSaved(); onClose();
+    } catch (e: any) { toast.push(String(e?.message || e), "error"); } finally { setBusy(false); }
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} title="ماندهٔ افتتاحیه مشتری" size="lg"
+      sub="بنام = مشتری مقروض / جمع = صرافی مقروض"
+      footer={<><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? <span className="spinner light" /> : <Wallet size={15} />} ذخیره</button><button className="btn" onClick={onClose}>انصراف</button></>}>
+      <div className="grid grid-2" style={{ gap: 10 }}>
+        {ccys.map((c) => (
+          <div key={c.uid} style={{ border: "1px solid var(--line)", borderRadius: 11, padding: 10, background: "#fffdf8" }}>
+            <div style={{ fontWeight: 700, fontSize: 11.5, marginBottom: 6 }}>{c.name} <span style={{ color: "var(--muted-2)", fontSize: 9.5 }}>{c.symbol}</span></div>
+            <div className="field-row">
+              <Field label="بنام (debit)"><input className="input ltr" value={vals[c.uid]?.d || ""} onChange={(e) => setVals((v) => ({ ...v, [c.uid]: { ...v[c.uid], d: e.target.value } }))} placeholder="0" /></Field>
+              <Field label="جمع (credit)"><input className="input ltr" value={vals[c.uid]?.c || ""} onChange={(e) => setVals((v) => ({ ...v, [c.uid]: { ...v[c.uid], c: e.target.value } }))} placeholder="0" /></Field>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="notice warn" style={{ marginTop: 12 }}><div>ماندهٔ افتتاحیهٔ قبلی این مشتری جایگزین می‌شود و قید قبلی آن در استیتمنت حذف می‌گردد.</div></div>
+    </Modal>
+  );
+}
+
+function EditCustomerModal({ open, onClose, customer, onSaved }: {
+  open: boolean; onClose: () => void; customer: any; onSaved: () => void;
+}) {
+  const toast = useToast();
+  const [f, setF] = useState<any>(customer || {});
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (open) setF({ ...customer }); }, [open, customer]);
+  const set = (k: string, v: any) => setF((x: any) => ({ ...x, [k]: v }));
+
+  async function save() {
+    setBusy(true);
+    try {
+      await updateRow("customers", customer.id, {
+        firstname: f.firstname, lastname: f.lastname, phone: f.phone, whatsapp: f.whatsapp,
+        email: f.email, address: f.address, account: num(f.account) || null,
+        type: f.type, type_h_k: f.type_h_k, tazkira: f.tazkira, father_name: f.father_name,
+        job: f.job, source_of_income: f.source_of_income, monthly_income: f.monthly_income,
+        goal_of_account: f.goal_of_account, danger_grade: f.danger_grade,
+        is_temporary: f.is_temporary, statement_access: f.statement_access,
+      });
+      toast.push("معلومات مشتری به‌روز شد");
+      onSaved(); onClose();
+    } catch (e: any) { toast.push(String(e?.message || e), "error"); } finally { setBusy(false); }
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} title="ویرایش معلومات مشتری" size="lg"
+      footer={<><button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? <span className="spinner light" /> : <Pencil size={14} />} ذخیره</button><button className="btn" onClick={onClose}>انصراف</button></>}>
+      <div className="grid grid-2" style={{ marginBottom: 12 }}>
+        <Field label="نام"><input className="input" value={f.firstname || ""} onChange={(e) => set("firstname", e.target.value)} /></Field>
+        <Field label="تخلص / شرکت"><input className="input" value={f.lastname || ""} onChange={(e) => set("lastname", e.target.value)} /></Field>
+      </div>
+      <div className="grid grid-3" style={{ marginBottom: 12 }}>
+        <Field label="شماره حساب"><input className="input ltr" value={f.account || ""} onChange={(e) => set("account", e.target.value)} /></Field>
+        <Field label="تلیفون"><input className="input ltr" value={f.phone || ""} onChange={(e) => set("phone", e.target.value)} /></Field>
+        <Field label="واتس‌اپ"><input className="input ltr" value={f.whatsapp || ""} onChange={(e) => set("whatsapp", e.target.value)} /></Field>
+      </div>
+      <Field label="آدرس" style={{ marginBottom: 12 }}><input className="input" value={f.address || ""} onChange={(e) => set("address", e.target.value)} /></Field>
+      <div className="grid grid-3" style={{ marginBottom: 12 }}>
+        <Field label="نوعیت"><select className="select" value={f.type || "general"} onChange={(e) => set("type", e.target.value)}>
+          {Object.entries(TYPE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select></Field>
+        <Field label="تذکره"><input className="input ltr" value={f.tazkira || ""} onChange={(e) => set("tazkira", e.target.value)} /></Field>
+        <Field label="نام پدر"><input className="input" value={f.father_name || ""} onChange={(e) => set("father_name", e.target.value)} /></Field>
+      </div>
+      <div className="grid grid-3">
+        <Field label="منبع عاید"><input className="input" value={f.source_of_income || ""} onChange={(e) => set("source_of_income", e.target.value)} /></Field>
+        <Field label="درجهٔ خطر"><select className="select" value={f.danger_grade || "low"} onChange={(e) => set("danger_grade", e.target.value)}>
+          <option value="low">کم</option><option value="medium">متوسط</option><option value="high">بلند</option>
+        </select></Field>
+        <Field label="دسترسی استیتمنت"><select className="select" value={f.statement_access || "no"} onChange={(e) => set("statement_access", e.target.value)}>
+          <option value="no">بدون دسترسی</option><option value="yes">فعال</option>
+        </select></Field>
+      </div>
+    </Modal>
+  );
+}

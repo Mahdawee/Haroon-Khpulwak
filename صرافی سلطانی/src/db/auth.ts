@@ -1,0 +1,104 @@
+import bcrypt from "bcryptjs";
+import { first, run } from "./database";
+import { getSession, setSession, clearSession, type SessionUser } from "../state/session";
+import { insertRow, nowSql, uid } from "./util";
+
+export function hashPassword(pw: string): string {
+  return bcrypt.hashSync(pw, 10);
+}
+
+export function verifyPassword(pw: string, hash: string): boolean {
+  if (!hash) return false;
+  try {
+    let h = hash;
+    if (h.startsWith("$2y$")) h = "$2b$" + h.slice(4);
+    if (h.startsWith("$2a$")) h = "$2b$" + h.slice(4);
+    if (h.startsWith("$2b$")) return bcrypt.compareSync(pw, h);
+    if (h.startsWith("$2")) return bcrypt.compareSync(pw, h);
+  } catch { /* fallback */ }
+  return pw === hash;
+}
+
+export interface LoginResult {
+  ok: boolean;
+  user?: SessionUser;
+  error?: string;
+}
+
+export async function login(username: string, password: string): Promise<LoginResult> {
+  const usernameTrimmed = username.trim();
+  if (!usernameTrimmed || !password) return { ok: false, error: "نام کاربری و رمز عبور را وارد کنید" };
+  const row = await first<any>(
+    `SELECT * FROM users WHERE LOWER(username)=LOWER(?) OR LOWER(name)=LOWER(?) LIMIT 1`,
+    [usernameTrimmed, usernameTrimmed]
+  );
+  if (!row) return { ok: false, error: "کاربر پیدا نشد" };
+  if (row.status && !["active", "فعال", "1"].includes(String(row.status).toLowerCase())) {
+    return { ok: false, error: "این حساب غیرفعال است" };
+  }
+  if (!verifyPassword(password, String(row.password || ""))) return { ok: false, error: "رمز عبور نادرست است" };
+  const user: SessionUser = {
+    id: Number(row.id),
+    uid: String(row.uid || ""),
+    name: String(row.name || row.username || ""),
+    username: String(row.username || row.name || ""),
+    role: String(row.role || "manager"),
+    branch_id: String(row.branch_id || ""),
+    permissions: String(row.user_access || ""),
+  };
+  setSession(user);
+  await run(`UPDATE users SET last_login_at=? WHERE id=?`, [nowSql(), row.id]).catch(() => {});
+  return { ok: true, user };
+}
+
+export function logout(): void {
+  clearSession();
+}
+
+export async function currentUser(): Promise<SessionUser | null> {
+  return getSession();
+}
+
+export async function ensureDefaultAdmin(): Promise<void> {
+  const n = Number((await first<any>(`SELECT COUNT(*) AS n FROM users`))?.n ?? 0);
+  if (n > 0) return;
+  await insertRow("users", {
+    uid: uid("USR"),
+    name: "مدیر سیستم",
+    username: "admin",
+    password: hashPassword("admin123"),
+    status: "active",
+    role: "admin",
+    list_type: "white_list",
+    is_customer: "no",
+    is_channel: "no",
+    channel_account: "no",
+    language: "fa",
+    created_at: nowSql(),
+    import_query: "no",
+  });
+}
+
+export async function createUser(input: {
+  name: string; username: string; password: string; role: string; branchId?: string;
+}): Promise<void> {
+  if (!input.username.trim()) throw new Error("نام کاربری ضروری است");
+  if (input.password.length < 6) throw new Error("رمز عبور باید حداقل ۶ حرف باشد");
+  const dup = await first(`SELECT id FROM users WHERE LOWER(username)=LOWER(?)`, [input.username.trim()]);
+  if (dup) throw new Error("این نام کاربری قبلاً وجود دارد");
+  await insertRow("users", {
+    uid: uid("USR"),
+    name: input.name,
+    username: input.username.trim(),
+    password: hashPassword(input.password),
+    branch_id: input.branchId || getSession()?.branch_id || null,
+    status: "active",
+    role: input.role,
+    is_customer: "no",
+    is_channel: "no",
+    channel_account: "no",
+    language: "fa",
+    created_at: nowSql(),
+    import_query: "no",
+  });
+}

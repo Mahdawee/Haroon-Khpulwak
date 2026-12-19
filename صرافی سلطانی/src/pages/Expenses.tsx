@@ -1,0 +1,160 @@
+import { useEffect, useState } from "react";
+import { Plus, Trash2, Wallet } from "lucide-react";
+import { useApp } from "../state/app";
+import { useAsync, useDebounced } from "../lib/hooks";
+import { all, scalar } from "../db/database";
+import { createExpense } from "../db/accounting";
+import { run } from "../db/database";
+import { insertRow, nowSql, uid, num } from "../db/util";
+import {
+  Confirm, DateText, Empty, ErrorBox, Field, Loading, Modal, PageHead, Pagination,
+  SearchInput, useToast,
+} from "../components/ui";
+import { fmt } from "../lib/format";
+import { todaySql } from "../db/util";
+import { getSession } from "../state/session";
+
+export default function Expenses() {
+  const { currencies, revision, refresh, company } = useApp();
+  const toast = useToast();
+  const [q, setQ] = useState("");
+  const dq = useDebounced(q);
+  const [page, setPage] = useState(1);
+  const [open, setOpen] = useState(false);
+  const [catOpen, setCatOpen] = useState(false);
+  const [deleting, setDeleting] = useState<any>(null);
+
+  const { data, loading, error, reload } = useAsync(async () => {
+    const where = ["1=1"]; const p: any[] = [];
+    if (dq) { where.push("(e.expense_title LIKE ? OR e.expense_category_name LIKE ? OR e.description LIKE ?)"); const l = `%${dq}%`; p.push(l, l, l); }
+    const w = where.join(" AND ");
+    const n = Number(await scalar<number>(`SELECT COUNT(*) FROM expenses e WHERE ${w}`, p) ?? 0);
+    const rows = await all<any>(
+      `SELECT e.*, c.name AS ccy, c.symbol AS sym FROM expenses e LEFT JOIN currencies c ON c.uid=e.expense_currency_1
+       WHERE ${w} ORDER BY e.expense_date DESC, e.id DESC LIMIT 25 OFFSET ?`, [...p, (page - 1) * 25]);
+    return { rows, total: n, pages: Math.max(1, Math.ceil(n / 25)) };
+  }, [dq, page, revision]);
+
+  async function remove() {
+    if (!deleting) return;
+    try { await run(`DELETE FROM statement WHERE module_uid=?`, [deleting.uid]); await run(`DELETE FROM expenses WHERE uid=?`, [deleting.uid]); toast.push("مصرف حذف شد"); setDeleting(null); reload(); refresh(); }
+    catch (e: any) { toast.push(String(e?.message || e), "error"); }
+  }
+
+  return (
+    <>
+      <PageHead title="مصارف" desc="هزینه‌های عملیاتی صرافی"
+        actions={<><button className="btn" onClick={() => setCatOpen(true)}>شاخه‌های مصارف</button><button className="btn btn-primary" onClick={() => setOpen(true)}><Plus size={16} /> مصرف جدید</button></>} />
+      <div className="card">
+        <div className="toolbar">
+          <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="عنوان، شاخه یا شرح…" style={{ flex: 1, minWidth: 200 }} />
+        </div>
+        {error && <ErrorBox error={error} onRetry={reload} />}
+        {loading && !data ? <Loading /> : data ? (
+          <>
+            <div className="table-wrap">
+              {data.rows.length ? (
+                <table className="tbl">
+                  <thead><tr><th>تاریخ</th><th>عنوان</th><th>شاخه</th><th className="ltr">مبلغ</th><th>ارز</th><th>شرح</th><th>عملیات</th></tr></thead>
+                  <tbody>
+                    {data.rows.map((e) => (
+                      <tr key={e.uid}>
+                        <td><DateText value={e.expense_date} /></td>
+                        <td style={{ fontWeight: 700, fontSize: 11.5 }}>{e.expense_title || "—"}</td>
+                        <td><span className="chip amber">{e.expense_category_name || e.expense_category || "—"}</span></td>
+                        <td className="ltr money">{fmt(e.expense_amount_1)}</td>
+                        <td style={{ fontSize: 11 }}>{e.ccy}</td>
+                        <td style={{ fontSize: 11, color: "var(--muted)", maxWidth: 260 }}>{e.description || "—"}</td>
+                        <td><button className="icon-x" onClick={() => setDeleting(e)}><Trash2 size={14} /></button></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : <Empty title="مصرفی ثبت نشده" />}
+            </div>
+            <Pagination page={page} pages={data.pages} total={data.total} onPage={setPage} label="مصرف" />
+          </>
+        ) : null}
+      </div>
+
+      <ExpenseModal open={open} onClose={() => setOpen(false)} currencies={currencies}
+        onSaved={() => { reload(); refresh(); }} />
+      <CategoriesModal open={catOpen} onClose={() => setCatOpen(false)} />
+      <Confirm open={!!deleting} onClose={() => setDeleting(null)} onConfirm={remove}
+        text={<>مصرف «{deleting?.expense_title}» و قید استیتمنت آن حذف شود؟</>} />
+    </>
+  );
+}
+
+function ExpenseModal({ open, onClose, currencies, onSaved }: any) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [cats, setCats] = useState<string[]>([]);
+  const [f, setF] = useState<any>({ date: todaySql(), category: "", currency: currencies[0]?.uid || "", amount: "", description: "", recipient: "" });
+  const set = (k: string, v: any) => setF((x: any) => ({ ...x, [k]: v }));
+
+  useEffect(() => {
+    if (!open) return;
+    setF((x: any) => ({ ...x, date: todaySql(), amount: "", description: "", recipient: "" }));
+    all<any>(`SELECT name FROM expense_categories ORDER BY id`).then((rs) => {
+      const names = rs.map((r) => String(r.name)).filter(Boolean);
+      setCats(names);
+      setF((x: any) => ({ ...x, category: x.category || names[0] || "متفرقه" }));
+    });
+  }, [open]);
+
+  async function submit() {
+    setBusy(true);
+    try {
+      await createExpense({ date: f.date, category: f.category, currency: f.currency, amount: num(f.amount), description: f.description, recipient: f.recipient });
+      toast.push("مصرف ثبت شد"); onSaved(); onClose();
+    } catch (e: any) { toast.push(String(e?.message || e), "error"); } finally { setBusy(false); }
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} title="ثبت مصرف" sub="هزینه از صندوق شرکت"
+      footer={<><button className="btn btn-primary" disabled={busy} onClick={submit}>{busy ? <span className="spinner light" /> : <Wallet size={15} />} ثبت مصرف</button><button className="btn" onClick={onClose}>انصراف</button></>}>
+      <div className="grid grid-3" style={{ marginBottom: 12 }}>
+        <Field label="تاریخ"><input className="input" type="date" value={f.date} onChange={(e) => set("date", e.target.value)} /></Field>
+        <Field label="شاخه"><select className="select" value={f.category} onChange={(e) => set("category", e.target.value)}>
+          {cats.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select></Field>
+        <Field label="عنوان مصرف"><input className="input" value={f.recipient} onChange={(e) => set("recipient", e.target.value)} placeholder="مثلاً کرایهٔ ماه" /></Field>
+      </div>
+      <div className="grid grid-2" style={{ marginBottom: 12 }}>
+        <Field label="ارز"><select className="select" value={f.currency} onChange={(e) => set("currency", e.target.value)}>
+          {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
+        </select></Field>
+        <Field label="مبلغ" req><input className="input ltr" value={f.amount} onChange={(e) => set("amount", e.target.value)} /></Field>
+      </div>
+      <Field label="شرح"><textarea className="input" value={f.description} onChange={(e) => set("description", e.target.value)} /></Field>
+    </Modal>
+  );
+}
+
+function CategoriesModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const toast = useToast();
+  const [list, setList] = useState<any[]>([]);
+  const [name, setName] = useState("");
+  const load = () => all<any>(`SELECT * FROM expense_categories ORDER BY id`).then(setList);
+  useEffect(() => { if (open) load(); }, [open]);
+  async function add() {
+    if (!name.trim()) return;
+    await insertRow("expense_categories", { uid: uid("EXPCAT"), name: name.trim(), created_at: nowSql(), import_query: "no" });
+    setName(""); load(); toast.push("شاخه اضافه شد");
+  }
+  return (
+    <Modal open={open} onClose={onClose} title="شاخه‌های مصارف">
+      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+        <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="نام شاخهٔ جدید" />
+        <button className="btn btn-primary" onClick={add}><Plus size={15} /> افزودن</button>
+      </div>
+      <div className="table-wrap" style={{ border: "1px solid var(--line)", borderRadius: 10 }}>
+        <table className="tbl">
+          <thead><tr><th>#</th><th>نام شاخه</th></tr></thead>
+          <tbody>{list.map((c) => <tr key={c.id}><td>{c.id}</td><td>{c.name}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </Modal>
+  );
+}

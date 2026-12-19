@@ -1,0 +1,286 @@
+import { all, first, scalar } from "./database";
+import { currencies, getCompany, toUsd, type Currency } from "./accounting";
+import { toNum } from "./util";
+import { addDays, monthRange } from "../lib/jalali";
+import { todaySql } from "./util";
+
+export interface CurrencyBalance {
+  uid: string;
+  name: string;
+  symbol: string;
+  is_high: boolean;
+  rate: number;
+  debit: number;
+  credit: number;
+  net: number;
+  usd: number;
+  recv: number;
+  pay: number;
+}
+
+export async function balancesByCurrency(opts: { customer?: string; onlyCustomers?: boolean } = {}): Promise<CurrencyBalance[]> {
+  const cs = await currencies();
+  const cmap = new Map(cs.map((c) => [c.uid, c]));
+  let sql = `SELECT currency, SUM(CAST(debit AS REAL)) AS d, SUM(CAST(credit AS REAL)) AS c,
+                    SUM(CASE WHEN CAST(debit AS REAL) > CAST(credit AS REAL) THEN CAST(debit AS REAL)-CAST(credit AS REAL) ELSE 0 END) AS recv,
+                    SUM(CASE WHEN CAST(credit AS REAL) > CAST(debit AS REAL) THEN CAST(credit AS REAL)-CAST(debit AS REAL) ELSE 0 END) AS pay
+             FROM statement WHERE 1=1`;
+  const params: any[] = [];
+  if (opts.customer) { sql += ` AND customer=?`; params.push(opts.customer); }
+  sql += ` GROUP BY currency`;
+  const rows = await all<any>(sql, params);
+  const map = new Map(rows.map((r) => [String(r.currency), r]));
+  return cs.map((c) => {
+    const r = map.get(c.uid);
+    const debit = toNum(r?.d), credit = toNum(r?.c);
+    const net = debit - credit;
+    return {
+      uid: c.uid, name: c.name, symbol: c.symbol, is_high: c.is_high, rate: c.usd_rate,
+      debit, credit, net, usd: toUsd(net, c),
+      recv: toNum(r?.recv), pay: toNum(r?.pay),
+    };
+  }).filter((r) => r.debit || r.credit || !cs.find((c) => c.uid === r.uid)?.is_hide);
+}
+
+export async function customerBalances(customerUid: string): Promise<CurrencyBalance[]> {
+  const rows = await balancesByCurrency({ customer: customerUid });
+  return rows.filter((r) => r.debit || r.credit);
+}
+
+export async function totalReceivablesPayables(): Promise<{ recv: number; pay: number; net: number }> {
+  const cs = await currencies();
+  const cmap = new Map(cs.map((c) => [c.uid, c]));
+  const rows = await all<any>(
+    `SELECT currency,
+       SUM(CASE WHEN net > 0 THEN net ELSE 0 END) AS recv,
+       SUM(CASE WHEN net < 0 THEN -net ELSE 0 END) AS pay
+     FROM (
+       SELECT customer, currency, SUM(CAST(debit AS REAL)) - SUM(CAST(credit AS REAL)) AS net
+       FROM statement GROUP BY customer, currency
+     ) GROUP BY currency`
+  );
+  let recv = 0, pay = 0;
+  for (const r of rows) {
+    const c = cmap.get(String(r.currency));
+    recv += toUsd(toNum(r.recv), c);
+    pay += toUsd(toNum(r.pay), c);
+  }
+  return { recv, pay, net: recv - pay };
+}
+
+export async function dashboardData() {
+  const today = todaySql();
+  const [mStart] = monthRange();
+  const company = await getCompany();
+  const cs = await currencies();
+  const cmap = new Map(cs.map((c) => [c.uid, c]));
+
+  const [
+    customerCount, journalCount, sentCount, recCount, exchangeCount,
+    pendingRec, pendingTx, pendingCheque,
+    recentJournal, activity, monthCounts, rates,
+  ] = await Promise.all([
+    scalar<number>(`SELECT COUNT(*) FROM customers WHERE COALESCE(is_customer,'yes')<>'no'`).then((v) => Number(v ?? 0)),
+    scalar<number>(`SELECT COUNT(*) FROM journal`).then((v) => Number(v ?? 0)),
+    scalar<number>(`SELECT COUNT(*) FROM sent_hawala`).then((v) => Number(v ?? 0)),
+    scalar<number>(`SELECT COUNT(*) FROM recieved_hawala`).then((v) => Number(v ?? 0)),
+    scalar<number>(`SELECT COUNT(*) FROM exchange`).then((v) => Number(v ?? 0)),
+    scalar<number>(`SELECT COUNT(*) FROM recieved_hawala WHERE status='pending' AND COALESCE(cancelled,'no')<>'yes'`).then((v) => Number(v ?? 0)),
+    scalar<number>(`SELECT COUNT(*) FROM transactions WHERE COALESCE(status,'pending')='pending'`).then((v) => Number(v ?? 0)),
+    scalar<number>(`SELECT COUNT(*) FROM cheques WHERE COALESCE(status,'pending')='pending'`).then((v) => Number(v ?? 0)),
+    all<any>(`SELECT uid, journal_date, transaction_type, account, account_name, description, paid_currency, paid_amount, recieved_currency, recieved_amount, created_at FROM journal ORDER BY journal_date DESC, id DESC LIMIT 7`),
+    all<any>(`SELECT * FROM activity_alerts ORDER BY id DESC LIMIT 8`),
+    all<any>(`SELECT substr(journal_date,1,7) AS m, COUNT(*) AS n FROM journal WHERE journal_date >= ? GROUP BY m ORDER BY m`, [addDays(today, -220)]),
+    all<any>(`SELECT uid, name, symbol, usd_rate, is_high, db_rate FROM currencies ORDER BY is_high DESC, id`),
+  ]);
+
+  const byCur = await balancesByCurrency();
+  const { recv, pay, net } = await totalReceivablesPayables();
+  const volume = byCur.reduce((s, r) => s + Math.abs(r.usd), 0);
+
+  // فعالیت ماهانه (ژورنال + حواله + تبادله + انتقال)
+  const months: { key: string; label: string; count: number; amount: number }[] = [];
+  const now = new Date();
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const j = monthCounts.find((x) => x.m === key)?.n ?? 0;
+    months.push({ key, label: new Intl.DateTimeFormat("fa-AF", { month: "short" }).format(d), count: Number(j), amount: 0 });
+  }
+
+  const topRows = await all<any>(
+    `SELECT s.customer, TRIM(COALESCE(c.firstname,'')||' '||COALESCE(c.lastname,'')) AS name, c.type,
+            SUM(ABS(CAST(s.debit AS REAL)) + ABS(CAST(s.credit AS REAL))) AS vol, COUNT(*) AS n
+     FROM statement s LEFT JOIN customers c ON c.uid = s.customer
+     WHERE s.entry_type='customer'
+     GROUP BY s.customer ORDER BY vol DESC LIMIT 6`
+  );
+  const top = [];
+  for (const r of topRows) {
+    const balances = await all<any>(
+      `SELECT currency, SUM(CAST(debit AS REAL)) - SUM(CAST(credit AS REAL)) AS net
+       FROM statement WHERE customer=? GROUP BY currency`, [r.customer]
+    );
+    const usd = balances.reduce((s, b) => s + toUsd(toNum(b.net), cmap.get(String(b.currency))), 0);
+    top.push({ uid: r.customer, name: r.name || "—", type: r.type, vol: toNum(r.vol), n: Number(r.n), usd });
+  }
+
+  const todayJournal = await all<any>(
+    `SELECT uid, journal_date, transaction_type, account_name, description, paid_currency, paid_amount, recieved_currency, recieved_amount
+     FROM journal WHERE journal_date=? ORDER BY id DESC LIMIT 6`, [today]
+  );
+
+  return {
+    company, customerCount, journalCount, sentCount, recCount, exchangeCount,
+    pendingRec, pendingTx, pendingCheque,
+    recentJournal, todayJournal, activity, months, rates, byCur,
+    recv, pay, net, volume,
+    top, cmap,
+    monthJournals: Number(await scalar<number>(`SELECT COUNT(*) FROM journal WHERE journal_date >= ?`, [mStart]) ?? 0),
+  };
+}
+
+export async function journalList(opts: {
+  q?: string; type?: string; from?: string; to?: string; currency?: string;
+  page?: number; pageSize?: number;
+}) {
+  const page = opts.page ?? 1;
+  const pageSize = opts.pageSize ?? 25;
+  const where: string[] = ["1=1"];
+  const params: any[] = [];
+  if (opts.q) {
+    where.push(`(j.account_name LIKE ? OR j.description LIKE ? OR j.uid LIKE ? OR j.voucher_id LIKE ?)`);
+    const like = `%${opts.q}%`;
+    params.push(like, like, like, like);
+  }
+  if (opts.type === "debit" || opts.type === "credit") { where.push(`j.transaction_type=?`); params.push(opts.type); }
+  if (opts.currency) { where.push(`(j.paid_currency=? OR j.recieved_currency=?)`); params.push(opts.currency, opts.currency); }
+  if (opts.from) { where.push(`j.journal_date >= ?`); params.push(opts.from); }
+  if (opts.to) { where.push(`j.journal_date <= ?`); params.push(opts.to); }
+  const w = where.join(" AND ");
+  const total = Number(await scalar<number>(`SELECT COUNT(*) FROM journal j WHERE ${w}`, params) ?? 0);
+  const rows = await all<any>(
+    `SELECT j.*, c.firstname, c.lastname, cu.name AS ccy_name, cu.symbol AS ccy_symbol
+     FROM journal j
+     LEFT JOIN customers c ON c.uid = j.account
+     LEFT JOIN currencies cu ON cu.uid = COALESCE(j.paid_currency, j.recieved_currency)
+     WHERE ${w} ORDER BY j.journal_date DESC, j.id DESC LIMIT ? OFFSET ?`,
+    [...params, pageSize, (page - 1) * pageSize]
+  );
+  return { rows, total, pages: Math.max(1, Math.ceil(total / pageSize)) };
+}
+
+export async function hawalaList(kind: "sent" | "rec", opts: {
+  q?: string; status?: string; from?: string; to?: string; page?: number; pageSize?: number;
+}) {
+  const table = kind === "sent" ? "sent_hawala" : "recieved_hawala";
+  const dateCol = kind === "sent" ? "hawala_date" : "rec_hawala_date";
+  const numCol = kind === "sent" ? "hawala_num" : "rec_hawala_num";
+  const page = opts.page ?? 1;
+  const pageSize = opts.pageSize ?? 25;
+  const where: string[] = ["COALESCE(h.cancelled,'no') <> 'yes'"];
+  const params: any[] = [];
+  if (opts.q) {
+    where.push(`(h.sender_name LIKE ? OR h.reciever_name LIKE ? OR CAST(h.${numCol} AS TEXT) LIKE ? OR h.uid LIKE ?)`);
+    const l = `%${opts.q}%`; params.push(l, l, l, l);
+  }
+  if (opts.status) { where.push(`h.status=?`); params.push(opts.status); }
+  if (opts.from) { where.push(`h.${dateCol} >= ?`); params.push(opts.from); }
+  if (opts.to) { where.push(`h.${dateCol} <= ?`); params.push(opts.to); }
+  const w = where.join(" AND ");
+  const total = Number(await scalar<number>(`SELECT COUNT(*) FROM ${table} h WHERE ${w}`, params) ?? 0);
+  const rows = await all<any>(
+    `SELECT h.*, sc.name AS send_ccy, rc.name AS rec_ccy
+     FROM ${table} h
+     LEFT JOIN currencies sc ON sc.uid = h.send_currency
+     LEFT JOIN currencies rc ON rc.uid = h.rec_currency
+     WHERE ${w} ORDER BY h.${dateCol} DESC, h.id DESC LIMIT ? OFFSET ?`,
+    [...params, pageSize, (page - 1) * pageSize]
+  );
+  return { rows, total, pages: Math.max(1, Math.ceil(total / pageSize)) };
+}
+
+export async function customerList(opts: { q?: string; type?: string; page?: number; pageSize?: number }) {
+  const page = opts.page ?? 1;
+  const pageSize = opts.pageSize ?? 25;
+  const where: string[] = ["COALESCE(c.is_customer,'yes') <> 'no'"];
+  const params: any[] = [];
+  if (opts.q) {
+    const like = `%${opts.q}%`;
+    where.push(`(c.firstname LIKE ? OR c.lastname LIKE ? OR c.phone LIKE ? OR CAST(c.account AS TEXT) LIKE ? OR c.uid LIKE ? OR c.business_name LIKE ?)`);
+    params.push(like, like, like, like, like, like);
+  }
+  if (opts.type) { where.push(`c.type=?`); params.push(opts.type); }
+  const w = where.join(" AND ");
+  const total = Number(await scalar<number>(`SELECT COUNT(*) FROM customers c WHERE ${w}`, params) ?? 0);
+  const rows = await all<any>(
+    `SELECT c.*, TRIM(COALESCE(c.firstname,'')||' '||COALESCE(c.lastname,'')) AS name_full
+     FROM customers c WHERE ${w} ORDER BY c.id DESC LIMIT ? OFFSET ?`,
+    [...params, pageSize, (page - 1) * pageSize]
+  );
+  const cs = await currencies();
+  const cmap = new Map(cs.map((c) => [c.uid, c]));
+  const withBalances = [];
+  for (const r of rows) {
+    const balances = await all<any>(
+      `SELECT currency, SUM(CAST(debit AS REAL))-SUM(CAST(credit AS REAL)) AS net
+       FROM statement WHERE customer=? GROUP BY currency`, [r.uid]
+    );
+    let usd = 0;
+    for (const b of balances) usd += toUsd(toNum(b.net), cmap.get(String(b.currency)));
+    withBalances.push({ ...r, balance_usd: usd });
+  }
+  return { rows: withBalances, total, pages: Math.max(1, Math.ceil(total / pageSize)) };
+}
+
+export async function statementRows(customerUid: string, opts: { from?: string; to?: string; currency?: string; module?: string }) {
+  const where = ["customer=?"];
+  const params: any[] = [customerUid];
+  if (opts.from) { where.push("statement_date >= ?"); params.push(opts.from); }
+  if (opts.to) { where.push("statement_date <= ?"); params.push(opts.to); }
+  if (opts.currency) { where.push("currency=?"); params.push(opts.currency); }
+  if (opts.module) { where.push("module_name=?"); params.push(opts.module); }
+  return all<any>(
+    `SELECT * FROM statement WHERE ${where.join(" AND ")} ORDER BY statement_date ASC, sorting_date_time ASC, id ASC`,
+    params
+  );
+}
+
+export async function accountSummaryByModule(customerUid: string) {
+  return all<any>(
+    `SELECT module_name, COUNT(*) AS n, SUM(CAST(debit AS REAL)) AS d, SUM(CAST(credit AS REAL)) AS c
+     FROM statement WHERE customer=? GROUP BY module_name ORDER BY n DESC`, [customerUid]
+  );
+}
+
+export async function trialBalance(opts: { from?: string; to?: string } = {}) {
+  const where = ["1=1"];
+  const params: any[] = [];
+  if (opts.from) { where.push("statement_date >= ?"); params.push(opts.from); }
+  if (opts.to) { where.push("statement_date <= ?"); params.push(opts.to); }
+  const rows = await all<any>(
+    `SELECT currency, currency_name, currency_symbol, SUM(CAST(debit AS REAL)) AS d, SUM(CAST(credit AS REAL)) AS c, COUNT(*) AS n
+     FROM statement WHERE ${where.join(" AND ")} GROUP BY currency`, params
+  );
+  const cs = await currencies();
+  const cmap = new Map(cs.map((c) => [c.uid, c]));
+  return rows.map((r) => {
+    const c = cmap.get(String(r.currency));
+    return { ...r, d: toNum(r.d), c: toNum(r.c), usd_d: toUsd(toNum(r.d), c), usd_c: toUsd(toNum(r.c), c), cur: c };
+  });
+}
+
+export async function moduleTotals(from?: string, to?: string) {
+  const p = (col: string, tbl: string) => {
+    const where: string[] = [];
+    const params: any[] = [];
+    if (from) { where.push(`${col} >= ?`); params.push(from); }
+    if (to) { where.push(`${col} <= ?`); params.push(to); }
+    return scalar<number>(`SELECT COUNT(*) FROM ${tbl} ${where.length ? "WHERE " + where.join(" AND ") : ""}`, params);
+  };
+  const [j, s, r, e, t, c, x] = await Promise.all([
+    p("journal_date", "journal"), p("hawala_date", "sent_hawala"), p("rec_hawala_date", "recieved_hawala"),
+    p("exchange_date", "exchange"), p("transaction_date", "transactions"), p("cheque_date", "cheques"), p("event_date", "expenses"),
+  ]);
+  return { journal: Number(j ?? 0), sent: Number(s ?? 0), rec: Number(r ?? 0), exchange: Number(e ?? 0), tx: Number(t ?? 0), cheques: Number(c ?? 0), expenses: Number(x ?? 0) };
+}
