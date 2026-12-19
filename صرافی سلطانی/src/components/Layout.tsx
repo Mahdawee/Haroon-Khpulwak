@@ -41,7 +41,7 @@ const NAV: any[] = [
     label: "مدیریت مشتریان",
     icon: Users,
     items: [
-      { to: "/customers?new=1", label: "ثبت مشتری جدید", icon: Users },
+      { to: "/customers/new", label: "ثبت مشتری جدید", icon: Users },
       { to: "/customers", label: "لیست مشتریان", icon: Users },
       { to: "/customers?temp=1", label: "لیست مشتریان موقت", icon: Users },
       { to: "/customers?type=bank", label: "لیست حساب های بانکی", icon: Landmark },
@@ -101,7 +101,7 @@ const NAV: any[] = [
       { to: "/settings?tab=languages", label: "زبان", icon: Settings },
       { to: "/settings?tab=font", label: "تنظیم سایز فونت و رنگ", icon: Settings },
       { to: "/channels", label: "چینل های حوالجات", icon: Settings },
-      { to: "/expenses?tab=accounts", label: "حساب خرج", icon: Wallet },
+      { to: "/settings?tab=expense-account", label: "حساب خرج", icon: Wallet },
       { to: "/branches", label: "مدیریت شعبات", icon: Building2 },
       { to: "/settings?tab=sync", label: "معلومات سینک کردن", icon: Settings },
       { to: "/currencies", label: "اسعار", icon: CircleDollarSign },
@@ -281,7 +281,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <h1>خوش آمدید {user?.name || "کاربر"} به {branchName || "صرافی سلطانی"}</h1>
         </div>
         <div className="ms-shortcuts" title="ثبت معاملات">
-          <button type="button" className="ms-shortcut pulse-warning" title="مشتری جدید" onClick={() => navigate("/customers?new=1")}><UserPlus /></button>
+          <button type="button" className="ms-shortcut pulse-warning" title="مشتری جدید" onClick={() => navigate("/customers/new")}><UserPlus /></button>
           <button type="button" className="ms-shortcut pulse-info" title="رسید/برد" onClick={() => navigate("/journal?new=1")}><ReceiptText /></button>
           <button type="button" className="ms-shortcut pulse-danger" title="ثبت تبادله" onClick={() => navigate("/exchange?new=1")}><Scale /></button>
           <button type="button" className="ms-shortcut pulse-success" title="ثبت انتقالات حساب ها" onClick={() => navigate("/transactions?new=1")}><Grid3X3 /></button>

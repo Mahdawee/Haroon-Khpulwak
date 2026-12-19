@@ -371,6 +371,9 @@ export interface SentHawalaInput {
   description?: string;
   province?: string;
   status?: string;
+  nic?: string;
+  senderInfo?: { name?: string; fatherName?: string; mobile?: string; address?: string; tazkira?: string };
+  recieverInfo?: { name?: string; fatherName?: string; mobile?: string; address?: string; tazkira?: string };
 }
 
 export async function createSentHawala(rows: SentHawalaInput[]): Promise<number> {
@@ -428,6 +431,17 @@ export async function createSentHawala(rows: SentHawalaInput[]): Promise<number>
         com_account: company.uid,
         is_channel: "no",
         province: r.province || null,
+        nic: r.nic || null,
+        sender_info_name: r.senderInfo?.name || null,
+        sender_info_father_name: r.senderInfo?.fatherName || null,
+        sender_info_mobile: r.senderInfo?.mobile || null,
+        sender_info_address: r.senderInfo?.address || null,
+        sender_info_tazkira: r.senderInfo?.tazkira || null,
+        reciever_info_name: r.recieverInfo?.name || null,
+        reciever_info_father_name: r.recieverInfo?.fatherName || null,
+        reciever_info_mobile: r.recieverInfo?.mobile || null,
+        reciever_info_address: r.recieverInfo?.address || null,
+        reciever_info_tazkira: r.recieverInfo?.tazkira || null,
         user_id: sess?.uid || null,
         user_name: sess?.name || null,
         status: r.status || "passed",
@@ -504,6 +518,9 @@ export interface ReceivedHawalaInput {
   description?: string;
   province?: string;
   status?: "pending" | "passed" | "done";
+  nic?: string;
+  senderInfo?: { name?: string; fatherName?: string; mobile?: string; address?: string; tazkira?: string };
+  recieverInfo?: { name?: string; fatherName?: string; mobile?: string; address?: string; tazkira?: string };
 }
 
 export async function createReceivedHawala(rows: ReceivedHawalaInput[]): Promise<number> {
@@ -561,6 +578,17 @@ export async function createReceivedHawala(rows: ReceivedHawalaInput[]): Promise
         debit_commission_currency: r.debitCommissionCurrency || null,
         debit_commission: r.debitCommission ? String(r.debitCommission) : null,
         province: r.province || null,
+        nic: r.nic || null,
+        sender_info_name: r.senderInfo?.name || null,
+        sender_info_father_name: r.senderInfo?.fatherName || null,
+        sender_info_mobile: r.senderInfo?.mobile || null,
+        sender_info_address: r.senderInfo?.address || null,
+        sender_info_tazkira: r.senderInfo?.tazkira || null,
+        reciever_info_name: r.recieverInfo?.name || null,
+        reciever_info_father_name: r.recieverInfo?.fatherName || null,
+        reciever_info_mobile: r.recieverInfo?.mobile || null,
+        reciever_info_address: r.recieverInfo?.address || null,
+        reciever_info_tazkira: r.recieverInfo?.tazkira || null,
         is_channel: "no",
         cancelled: "no",
         user_id: sess?.uid || null,
@@ -606,14 +634,21 @@ export async function createReceivedHawala(rows: ReceivedHawalaInput[]): Promise
   return count;
 }
 
-export async function passReceivedHawala(hawalaUid: string, toAccount: string, date?: string): Promise<void> {
+export interface PassHawalaExtra {
+  nic?: string; mobile?: string; description?: string; province?: string;
+  rate?: number; recAmount?: number; recCurrency?: string;
+  passCommission?: number; passCommissionCurrency?: string; nicCopy?: string;
+  sender?: string; receiver?: string;
+}
+
+export async function passReceivedHawala(hawalaUid: string, toAccount: string, date?: string, extra: PassHawalaExtra = {}): Promise<void> {
   const sess = getSession();
   const company = await getCompany();
   const row = await first<any>(`SELECT * FROM recieved_hawala WHERE uid=?`, [hawalaUid]);
   if (!row) throw new Error("حواله پیدا نشد");
   if (row.cancelled === "yes") throw new Error("حواله لغو شده است");
-  const recCur = row.rec_currency || row.send_currency;
-  const recAmt = toNum(row.rec_amount) || toNum(row.send_amount);
+  const recCur = extra.recCurrency || row.rec_currency || row.send_currency;
+  const recAmt = extra.recAmount != null ? extra.recAmount : (toNum(row.rec_amount) || toNum(row.send_amount));
   await transaction(async () => {
     await run(`DELETE FROM statement WHERE module_uid=? AND (cross_check_id LIKE 'rec_hawala_to_%' OR cross_check_id LIKE 'rec_hawala_pass_%')`, [hawalaUid]);
     await updateRow("recieved_hawala", row.id, {
@@ -621,6 +656,18 @@ export async function passReceivedHawala(hawalaUid: string, toAccount: string, d
       to_account_name: await customerName(toAccount),
       status: "passed",
       status_date: date || todaySql(),
+      nic: extra.nic ?? row.nic,
+      mobile: extra.mobile ?? row.mobile,
+      description: extra.description ?? row.description,
+      province: extra.province ?? row.province,
+      rate: extra.rate != null ? String(extra.rate) : row.rate,
+      rec_amount: extra.recAmount != null ? String(extra.recAmount) : row.rec_amount,
+      rec_currency: extra.recCurrency ?? row.rec_currency,
+      pass_commission: extra.passCommission != null ? String(extra.passCommission) : row.pass_commission,
+      pass_commission_currency: extra.passCommissionCurrency ?? row.pass_commission_currency,
+      nic_copy: extra.nicCopy ?? row.nic_copy,
+      sender_name: extra.sender ?? row.sender_name,
+      reciever_name: extra.receiver ?? row.reciever_name,
     });
     await postStatements([{
       date: date || row.rec_hawala_date || todaySql(),

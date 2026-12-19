@@ -9,8 +9,8 @@ import { Confirm, CustomerPicker, Empty, Field, Loading, Modal, PageHead, useToa
 
 type Cfg = {
   table: string; title: string; addTitle: string; prefix: string;
-  columns: { key: string; label: string; type?: "customer" | "currency"; money?: boolean }[];
-  fields: { key: string; label: string; type?: "customer" | "currency"; ltr?: boolean }[];
+  columns: { key: string; label: string; type?: "customer" | "currency" | "file"; money?: boolean }[];
+  fields: { key: string; label: string; type?: "customer" | "currency" | "file"; ltr?: boolean }[];
 };
 
 const CONFIGS: Record<string, Cfg> = {
@@ -23,7 +23,8 @@ const CONFIGS: Record<string, Cfg> = {
     fields: [
       { key: "name", label: "نام" }, { key: "last_name", label: "تخلص" }, { key: "address", label: "ادرس" },
       { key: "nic", label: "تذکره" }, { key: "mobile", label: "موبایل", ltr: true }, { key: "position", label: "بست" },
-      { key: "currency", label: "کرنسی برای معاش", type: "currency" }, { key: "salary", label: "معاش", ltr: true },
+      { key: "parent", label: "نام پدر" }, { key: "currency", label: "کرنسی برای معاش", type: "currency" }, { key: "salary", label: "معاش", ltr: true },
+      { key: "image", label: "عکس", type: "file" }, { key: "document", label: "سند", type: "file" },
     ],
   },
   shareholders: {
@@ -35,6 +36,7 @@ const CONFIGS: Record<string, Cfg> = {
     fields: [
       { key: "name", label: "نام" }, { key: "last_name", label: "تخلص" }, { key: "address", label: "ادرس" },
       { key: "tazkira", label: "تذکره" }, { key: "mobile", label: "موبایل", ltr: true }, { key: "percentage", label: "سهم به فیصدی", ltr: true },
+      { key: "image", label: "عکس", type: "file" }, { key: "document", label: "سند", type: "file" },
     ],
   },
   channels: {
@@ -47,6 +49,7 @@ const CONFIGS: Record<string, Cfg> = {
       { key: "name", label: "نام" }, { key: "account", label: "مشتری", type: "customer" },
       { key: "hawala_1", label: "حواله را به مرکز ارسال کنید", ltr: true }, { key: "hawala_2", label: "ارسال حواله از مرکز", ltr: true },
       { key: "username", label: "یوزر نام", ltr: true }, { key: "password", label: "پاسورد", ltr: true },
+      { key: "contact", label: "تماس", ltr: true }, { key: "banner", label: "بنر", type: "file" },
       { key: "contact", label: "شماره تماس", ltr: true },
     ],
   },
@@ -200,6 +203,11 @@ export default function Directory() {
                     <option value="">--انتخاب--</option>
                     {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
                   </select>
+                ) : x.type === "file" ? (
+                  <label className="ms-file">
+                    <span>{f[x.key] || "No file chosen"}</span>
+                    <input type="file" onChange={(e) => set(x.key, e.target.files?.[0]?.name || "")} />
+                  </label>
                 ) : (
                   <input className={`input ${x.ltr ? "ltr" : ""}`} value={f[x.key] || ""} onChange={(e) => set(x.key, e.target.value)} />
                 )}

@@ -88,7 +88,8 @@ export default function SentHawala() {
                       <th className="ltr">کمیشن برد</th>
                       <th>تفصیل</th>
                       <th>سند</th>
-                      <th>معلومات</th>
+                      <th>اسناد</th>
+                      <th>Info</th>
                       <th>وضعیت</th>
                       <th>ثبت‌کننده</th>
                       <th style={{ width: 58 }}>عملیات</th>
@@ -112,9 +113,10 @@ export default function SentHawala() {
                         <td className="ltr" style={{ color: "var(--red)" }}>{fmt(h.debit_commission)}</td>
                         <td style={{ maxWidth: 190, fontSize: 10.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={h.description || ""}>{h.description || "—"}</td>
                         <td>{h.hawala_doc ? <span className="chip blue">دارد</span> : "—"}</td>
+                        <td>{h.hawala_doc ? "—" : <span className="chip red">ناموجود</span>}</td>
                         <td style={{ fontSize: 10 }}>{h.sender_info_mobile || h.status_details || "—"}</td>
                         <td>
-                          {h.status === "passed" ? <span className="chip green">پاس‌شده</span>
+                          {h.status === "passed" ? <span className="chip green">اجرا شده</span>
                             : h.status === "cancelled" ? <span className="chip red">لغو</span>
                               : <span className="chip amber">در انتظار</span>}
                         </td>
@@ -128,6 +130,17 @@ export default function SentHawala() {
                       </tr>
                     ))}
                   </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colSpan={8} style={{ fontWeight: 900 }}>جمله</td>
+                      <td className="ltr" style={{ fontWeight: 900 }}>{fmt(data.rows.reduce((a: number, r: any) => a + num(r.send_amount), 0))}</td>
+                      <td />
+                      <td className="ltr" style={{ fontWeight: 900 }}>{fmt(data.rows.reduce((a: number, r: any) => a + num(r.recieved_amount), 0))}</td>
+                      <td className="ltr" style={{ fontWeight: 900 }}>{fmt(data.rows.reduce((a: number, r: any) => a + num(r.credit_commission), 0))}</td>
+                      <td className="ltr" style={{ fontWeight: 900 }}>{fmt(data.rows.reduce((a: number, r: any) => a + num(r.debit_commission), 0))}</td>
+                      <td colSpan={7} />
+                    </tr>
+                  </tfoot>
                 </table>
               ) : <Empty title="حواله‌ای پیدا نشد" desc="با دکمهٔ حوالهٔ جدید شروع کنید" />}
             </div>
@@ -172,6 +185,7 @@ function SentModal({ open, onClose, currencies, customers, company, onSaved }: {
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
   const [queue, setQueue] = useState<any[]>([]);
   const defaultCcy = currencies.find((c) => c.is_high)?.uid || currencies[0]?.uid || "";
   const blank = () => ({
@@ -181,11 +195,14 @@ function SentModal({ open, onClose, currencies, customers, company, onSaved }: {
     rate: "1", formula: "multiply", commission: "", debitCommission: "",
     creditCommissionCurrency: defaultCcy, debitCommissionCurrency: defaultCcy,
     description: "", province: "",
+    senderInfoName: "", senderFather: "", senderMobile: "", senderAddress: "", senderTazkira: "",
+    recieverInfoName: "", recieverFather: "", recieverMobile: "", recieverAddress: "", recieverTazkira: "",
   });
   const [f, setF] = useState<any>(blank());
 
   useEffect(() => {
     if (!open) return;
+    setShowInfo(false);
     setQueue([]);
     nextNumber("sent_hawala", "hawala_num").then((n) => setF({ ...blank(), hawalaNum: n }));
   }, [open]);
@@ -227,6 +244,8 @@ function SentModal({ open, onClose, currencies, customers, company, onSaved }: {
         creditCommissionCurrency: r.creditCommissionCurrency || r.sendCurrency, creditCommission: num(r.commission),
         debitCommissionCurrency: r.debitCommissionCurrency || r.sendCurrency, debitCommission: num(r.debitCommission),
         description: r.description, province: r.province,
+        senderInfo: { name: r.senderInfoName, fatherName: r.senderFather, mobile: r.senderMobile, address: r.senderAddress, tazkira: r.senderTazkira },
+        recieverInfo: { name: r.recieverInfoName, fatherName: r.recieverFather, mobile: r.recieverMobile, address: r.recieverAddress, tazkira: r.recieverTazkira },
       })));
       toast.push(`${n} حوالهٔ ارسالی ثبت شد`);
       setQueue([]);
@@ -256,8 +275,8 @@ function SentModal({ open, onClose, currencies, customers, company, onSaved }: {
         <div className="entry-grid" style={{ marginTop: 10 }}>
           <Field label="تاریخ"><input className="input ltr" type="date" value={f.date} onChange={(e) => set("date", e.target.value)} /></Field>
           <Field label="نمبرحواله"><input className="input ltr" inputMode="numeric" value={f.hawalaNum} onChange={(e) => set("hawalaNum", e.target.value)} /></Field>
-          <Field label="نام فرستنده"><input className="input" value={f.sender} onChange={(e) => set("sender", e.target.value)} /></Field>
-          <Field label="نام گیرنده"><input className="input" value={f.receiver} onChange={(e) => set("receiver", e.target.value)} /></Field>
+          <Field label={<>نام فرستنده <button type="button" className="ms-info-plus" title="Add More information!" onClick={() => setShowInfo((v) => !v)}>+</button></>}><input className="input" value={f.sender} onChange={(e) => set("sender", e.target.value)} /></Field>
+          <Field label={<>نام گیرنده <button type="button" className="ms-info-plus" title="Add More information!" onClick={() => setShowInfo((v) => !v)}>+</button></>}><input className="input" value={f.receiver} onChange={(e) => set("receiver", e.target.value)} /></Field>
         </div>
 
         <div className="entry-grid entry-grid-2" style={{ marginTop: 14 }}>
@@ -325,6 +344,29 @@ function SentModal({ open, onClose, currencies, customers, company, onSaved }: {
           </Field>
           <Field label="مبلغ کمیشن برد"><input className="input ltr" inputMode="decimal" placeholder="0" value={f.debitCommission} onChange={(e) => set("debitCommission", e.target.value)} /></Field>
         </div>
+
+        {showInfo && <div className="entry-grid entry-grid-2" style={{ marginTop: 12 }}>
+          <div className="group-box">
+            <div className="group-box-head">معلومات فرستنده</div>
+            <div className="entry-grid entry-grid-2">
+              <Field label="تخلص"><input className="input" value={f.senderInfoName} onChange={(e) => set("senderInfoName", e.target.value)} /></Field>
+              <Field label="نام پدر"><input className="input" value={f.senderFather} onChange={(e) => set("senderFather", e.target.value)} /></Field>
+              <Field label="موبایل"><input className="input ltr" value={f.senderMobile} onChange={(e) => set("senderMobile", e.target.value)} /></Field>
+              <Field label="ادرس"><input className="input" value={f.senderAddress} onChange={(e) => set("senderAddress", e.target.value)} /></Field>
+              <Field label="تذکره"><input className="input ltr" value={f.senderTazkira} onChange={(e) => set("senderTazkira", e.target.value)} /></Field>
+            </div>
+          </div>
+          <div className="group-box">
+            <div className="group-box-head">معلومات گیرنده</div>
+            <div className="entry-grid entry-grid-2">
+              <Field label="تخلص"><input className="input" value={f.recieverInfoName} onChange={(e) => set("recieverInfoName", e.target.value)} /></Field>
+              <Field label="نام پدر"><input className="input" value={f.recieverFather} onChange={(e) => set("recieverFather", e.target.value)} /></Field>
+              <Field label="موبایل"><input className="input ltr" value={f.recieverMobile} onChange={(e) => set("recieverMobile", e.target.value)} /></Field>
+              <Field label="ادرس"><input className="input" value={f.recieverAddress} onChange={(e) => set("recieverAddress", e.target.value)} /></Field>
+              <Field label="تذکره"><input className="input ltr" value={f.recieverTazkira} onChange={(e) => set("recieverTazkira", e.target.value)} /></Field>
+            </div>
+          </div>
+        </div>}
 
         <div style={{ marginTop: 12 }}>
           <button type="button" className="btn btn-primary" onClick={addRow}>Add</button>

@@ -192,9 +192,19 @@ export default function Reports() {
     } catch (e: any) { toast.push(String(e?.message || e), "error"); }
   }
 
+  const head = ({
+    balance: ["ترازنامه عمومی", "ترازنامه، صورت حساب و کمیشن‌ها"],
+    currency: ["ترازنامه اسعار", "بیلانس هر واحد پول"],
+    grand: ["گرند بیلانس", "بیلانس کل و معادل دالری"],
+    customers: ["بیلانس دالری", "موجودی مشتریان بر اساس دالر"],
+    trial: ["تراز آزمایشی", "جمع بنام و جمع اقلام"],
+    profit: ["صورت حساب سود و زیان", "عواید، مصارف و مفاد"],
+    commission: ["گزارش کمیشن ها", "کمیشن حواله و تبادله"],
+  } as Record<string, [string, string]>)[tab] || ["ترازنامه عمومی", "ترازنامه، صورت حساب و کمیشن‌ها"];
+
   return (
     <>
-      <PageHead title="ترازنامه عمومی" desc="ترازنامه، صورت حساب و کمیشن‌ها"
+      <PageHead title={head[0]} desc={head[1]}
         actions={<><button className="btn" onClick={() => window.print()}><Printer size={15} /> چاپ</button><button className="btn" onClick={doExport} disabled={!data}><Download size={15} /> خروجی</button></>} />
 
       <div className="card" style={{ marginBottom: 16 }}>

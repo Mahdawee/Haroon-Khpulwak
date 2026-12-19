@@ -15,6 +15,7 @@ import ReceivedHawala from "./pages/ReceivedHawala";
 import Exchange from "./pages/Exchange";
 import Transactions from "./pages/Transactions";
 import Customers from "./pages/Customers";
+import CustomerNew from "./pages/CustomerNew";
 import CustomerProfile from "./pages/CustomerProfile";
 import Cheques from "./pages/Cheques";
 import Expenses from "./pages/Expenses";
@@ -80,6 +81,7 @@ function Shell() {
       <Route path="/exchange" element={<Protected><Exchange /></Protected>} />
       <Route path="/transactions" element={<Protected><Transactions /></Protected>} />
       <Route path="/customers" element={<Protected><Customers /></Protected>} />
+      <Route path="/customers/new" element={<Protected><CustomerNew /></Protected>} />
       <Route path="/customers/:id" element={<Protected><CustomerProfile /></Protected>} />
       <Route path="/cheques" element={<Protected><Cheques /></Protected>} />
       <Route path="/expenses" element={<Protected><Expenses /></Protected>} />

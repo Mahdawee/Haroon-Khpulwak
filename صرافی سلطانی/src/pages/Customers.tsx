@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Eye, Fingerprint, Pencil, Plus, UserPlus, X } from "lucide-react";
+import { Eye, Pencil, Plus, UserPlus, X } from "lucide-react";
 import { useApp } from "../state/app";
 import { useAsync, useDebounced } from "../lib/hooks";
 import { customerList } from "../db/queries";
@@ -43,7 +43,7 @@ export default function Customers() {
   return (
     <>
       <PageHead title="فهرست مشتریان" desc="مدیریت حساب‌ها، اطلاعات هویتی و مانده‌ها"
-        actions={<button className="btn btn-primary" onClick={() => setOpen(true)}><UserPlus size={16} /> مشتری جدید</button>} />
+        actions={<button className="btn ms-teal-btn" onClick={() => setOpen(true)}><UserPlus size={16} /> ثبت مشتری جدید</button>} />
       <div className="card">
         <div className="toolbar">
           <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="نام، شماره حساب، تلیفون یا کد مشتری…" style={{ flex: 1, minWidth: 220 }} />
@@ -59,19 +59,19 @@ export default function Customers() {
           <>
             <div className="table-wrap">
               {data.rows.length ? (
-                <table className="tbl">
+                <table className="tbl ms-teal-table">
                   <thead>
                     <tr>
-                      <th style={{ width: 45 }}>شماره</th>
+                      <th style={{ width: 45 }}>#</th>
                       <th>نام</th>
-                      <th>تخلص</th>
-                      <th>تلیفون</th>
-                      <th>شماره حساب</th>
-                      <th>آدرس</th>
-                      <th style={{ width: 80 }}>استیتمنت</th>
-                      <th style={{ width: 80 }}>اثر انگشت</th>
-                      <th>ثبت‌کننده</th>
-                      <th style={{ width: 105 }}>عملیات</th>
+                      <th>نام خانوادگی</th>
+                      <th>موبایل</th>
+                      <th>حساب</th>
+                      <th>ادرس ۱</th>
+                      <th style={{ width: 80 }}>استتمنت</th>
+                      <th style={{ width: 100 }}>اسکان شعبت</th>
+                      <th>By</th>
+                      <th style={{ width: 105 }}>عمل</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -86,7 +86,7 @@ export default function Customers() {
                         <td>
                           <button className="act" title="استیتمنت" onClick={() => navigate(`/customers/${c.uid}`)}><Eye /></button>
                         </td>
-                        <td><span className="chip gray"><Fingerprint size={11} /> —</span></td>
+                        <td style={{ fontSize: 10.5 }}>{c.branch_address || "—"}</td>
                         <td style={{ fontSize: 10.5, color: "var(--muted)" }}>{c.user_name || "—"}</td>
                         <td>
                           <div className="tbl-act">

@@ -70,7 +70,7 @@ it("صفحهٔ اصلی و داشبورد رندر می‌شود", async () => {
 });
 
 it("همهٔ صفحات بدون خطا باز می‌شوند", async () => {
-  const routes = ["#/journal", "#/sent", "#/received", "#/exchange", "#/transactions", "#/customers",
+  const routes = ["#/journal", "#/sent", "#/received", "#/exchange", "#/transactions", "#/customers", "#/customers/new",
     "#/cheques", "#/expenses", "#/accounts", "#/currencies", "#/branches", "#/users", "#/activity",
     "#/roznamcha", "#/reports", "#/settings"];
   for (const r of routes) {
@@ -104,3 +104,13 @@ it("پاپ‌آپ‌های پنج بخش ورودی بدون خطا باز می�
     expect(txt, `${route} NaN`).not.toMatch(/NaN|Infinity/);
   }
 }, 60000);
+
+it("فرم ثبت مشتری جدید فیلدهای صفحهٔ مرجع را دارد", async () => {
+  await go("#/customers/new");
+  const txt = document.body.textContent || "";
+  for (const label of ["نام خانوادگی", "نمبر وتساپ", "نوعیت کارت هویت", "شماره کارت هویت",
+    "تاریخ بعدی KYC", "کتگوری خطر", "عکس مشتری", "کپی تذکره", "کپی امضا",
+    "موجودی قبلی برای انتقال حساب ها از کتاب به کامپیوتر", "ادرس نمایندگی"]) {
+    expect(txt, label).toContain(label);
+  }
+}, 40000);

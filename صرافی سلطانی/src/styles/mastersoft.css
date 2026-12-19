@@ -1535,3 +1535,19 @@ table.tbl .act-view { background: #fff4de !important; color: #ffa800 !important;
 .radio { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; cursor: pointer; }
 .radio input[type="radio"] { width: 18px; height: 18px; accent-color: #1bc5bd; }
 .radio + .radio input[type="radio"] { accent-color: #f64e60; }
+.entry-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 12px; }
+.ms-hr { border: 0; border-top: 1px solid #d7e4ee; margin: 14px 0; }
+.ms-section-title { font-size: 15px; font-weight: 900; color: #0f172a; margin: 18px 0 8px; }
+.ms-file { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 10px; border: 1px dashed #b9cfdf; border-radius: 6px; background: #f4f9fc; font-size: 10px; color: #7e8299; cursor: pointer; overflow: hidden; }
+.ms-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-file input { display: none; }
+.ms-open-table { max-height: 360px; overflow: auto; border: 1px solid #e4e9f2; border-radius: 6px; }
+.ms-open-table .table th { background: #d8f3fe !important; color: #0f172a; font-size: 11px; }
+.ms-open-table .table td { padding: 3px 6px; }
+.ms-open-table .input { height: 30px; background: #d8f3fe; border: 0; }
+.ms-form-actions { display: flex; justify-content: flex-start; gap: 8px; margin-top: 16px; }
+@media (max-width: 1100px) { .entry-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ms-teal-btn { background: linear-gradient(180deg,#43d6cf,#1bc5bd); color:#fff; font-weight:800; border:0; box-shadow:0 6px 14px #1bc5bd45; }
+.tbl.ms-teal-table thead th { background: linear-gradient(180deg,#26cfc8,#12bfb7) !important; color:#fff !important; font-weight:800; border-color:#0fada6 !important; }
+.tbl.ms-teal-table tbody tr:nth-child(odd) { background:#f7fdfd; }
+.ms-info-plus { width: 16px; height: 16px; line-height: 14px; border: 0; border-radius: 3px; background: #ffb822; color: #fff; font-weight: 900; padding: 0; margin-inline-start: 3px; cursor: pointer; }

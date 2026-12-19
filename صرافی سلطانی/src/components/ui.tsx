@@ -114,7 +114,7 @@ export function PageHead({ title, desc, actions }: { title: string; desc?: strin
 }
 
 export function Field({ label, req, hint, children, style }: {
-  label?: string; req?: boolean; hint?: string; children: React.ReactNode; style?: React.CSSProperties;
+  label?: React.ReactNode; req?: boolean; hint?: string; children: React.ReactNode; style?: React.CSSProperties;
 }) {
   return (
     <div className="field" style={style}>

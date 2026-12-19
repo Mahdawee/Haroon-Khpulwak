@@ -178,7 +178,7 @@ export default function Dashboard() {
                 <button className="btn" onClick={() => navigate("/transactions?new=1")}>انتقالات</button>
                 <button className="btn" onClick={() => navigate("/sent?new=1")}>ارسال حواله</button>
                 <button className="btn" onClick={() => navigate("/received?new=1")}>دریافت حواله</button>
-                <button className="btn" onClick={() => navigate("/customers?new=1")}>مشتری جدید</button>
+                <button className="btn" onClick={() => navigate("/customers/new")}>مشتری جدید</button>
               </div>
               <div className="ms-dash-branch">{branchName} · {user?.name}</div>
             </div>

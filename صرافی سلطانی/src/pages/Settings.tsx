@@ -181,6 +181,7 @@ export default function Settings() {
   if (tab === "font") return <FontSettings />;
   if (tab === "calendar") return <CalendarSettings />;
   if (tab === "languages") return <LanguagesSettings />;
+  if (tab === "expense-account") return <ExpenseAccountSettings />;
 
   return (
     <>
@@ -511,6 +512,50 @@ function LanguagesSettings() {
               {!data?.length && <tr><td colSpan={5} style={{ textAlign: "center", color: "var(--muted-2)" }}>موردی یافت نشد</td></tr>}
             </tbody>
           </table>
+        </div>
+      </div>
+    </>
+  );
+}
+
+
+/* ------------------------------------------------------------------ */
+/* حساب هزینه — مطابق settings/expense_account.php                     */
+/* ------------------------------------------------------------------ */
+function ExpenseAccountSettings() {
+  const toast = useToast();
+  const [account, setAccount] = useState("");
+  const [saving, setSaving] = useState(false);
+  const { data } = useAsync(async () => {
+    const [rows, saved] = await Promise.all([
+      all<any>(`SELECT uid, TRIM(COALESCE(firstname,'')||' '||COALESCE(lastname,'')) AS name_full, account FROM customers ORDER BY firstname`),
+      getMeta("expense_account"),
+    ]);
+    if (saved) setAccount(saved);
+    return rows;
+  }, []);
+  async function save() {
+    setSaving(true);
+    try { await setMeta("expense_account", account); toast.push("حساب با موفقیت انتخاب شد!"); }
+    catch (e: any) { toast.push(String(e?.message || e), "error"); }
+    finally { setSaving(false); }
+  }
+  return (
+    <>
+      <PageHead title="حساب هزینه" desc="تنظیمات › حساب هزینه" />
+      <div className="card">
+        <div className="card-body">
+          <h3 className="ms-section-title">انتخاب حساب هزینه</h3>
+          <div className="field" style={{ maxWidth: 420 }}>
+            <label>حساب</label>
+            <select className="select" value={account} onChange={(e) => setAccount(e.target.value)}>
+              <option value="">--انتخاب--</option>
+              {(data || []).map((c: any) => <option key={c.uid} value={c.uid}>{c.name_full} {c.account ? `(${c.account})` : ""}</option>)}
+            </select>
+          </div>
+          <div className="ms-form-actions">
+            <button className="btn btn-success" disabled={saving} onClick={save}>{saving ? "..." : "انتخاب"}</button>
+          </div>
         </div>
       </div>
     </>
