@@ -169,8 +169,17 @@ class BrowserAdapter implements SqlAdapter {
 class TauriAdapter implements SqlAdapter {
   readonly kind = "tauri" as const;
   private db: any;
+  /** همهٔ عملیات روی یک زنجیره اجرا می‌شوند تا دو کوئری هم‌زمان از pool
+   *  دو connection نگیرند و فایل SQLite قفل نشود. */
+  private opChain: Promise<any> = Promise.resolve();
 
   constructor(db: any) { this.db = db; }
+
+  private enqueue<T>(fn: () => Promise<T>): Promise<T> {
+    const next = this.opChain.then(fn, fn);
+    this.opChain = next.then(() => undefined, () => undefined);
+    return next;
+  }
 
   static async create(): Promise<TauriAdapter> {
     const { default: Database } = await import("@tauri-apps/plugin-sql");
@@ -186,22 +195,49 @@ class TauriAdapter implements SqlAdapter {
     return new TauriAdapter(db);
   }
 
+  /**
+   * اگر نمونهٔ دیگری از برنامه لحظه‌ای فایل SQLite را قفل کرده باشد،
+   * عملیات را با تأخیر کوتاه دوباره تلاش می‌کنیم تا خطای «database is locked»
+   * به کاربر نشان داده نشود. قفل‌های طولانی هم با busy_timeout مدیریت می‌شوند.
+   */
+  private async withRetry<T>(fn: () => Promise<T>): Promise<T> {
+    let last: any;
+    for (let i = 0; i < 12; i++) {
+      try { return await fn(); }
+      catch (e: any) {
+        last = e;
+        const msg = String(e?.message || e).toLowerCase();
+        if (!msg.includes("locked") && !msg.includes("busy")) throw e;
+        await new Promise((r) => setTimeout(r, 250 + i * 250));
+      }
+    }
+    throw last;
+  }
+
   async all<T = Row>(sql: string, params: SqlValue[] = []): Promise<T[]> {
-    return (await this.db.select(sql, params)) as T[];
+    return await this.enqueue(() => this.withRetry<any>(() => this.db.select(sql, params))) as T[];
   }
 
   async run(sql: string, params: SqlValue[] = []): Promise<RunResult> {
-    const res = await this.db.execute(sql, params);
+    const res = await this.enqueue(() => this.withRetry<any>(() => this.db.execute(sql, params)));
     return {
       changes: Number(res?.rowsAffected ?? 0),
       lastInsertRowid: Number(res?.lastInsertId ?? 0),
     };
   }
 
-  async exec(sql: string): Promise<void> { await this.db.execute(sql); }
-  async begin(): Promise<void> { await this.db.execute("BEGIN IMMEDIATE"); }
-  async commit(): Promise<void> { await this.db.execute("COMMIT"); }
-  async rollback(): Promise<void> { await this.db.execute("ROLLBACK"); }
+  async exec(sql: string): Promise<void> {
+    await this.enqueue(() => this.withRetry(() => this.db.execute(sql)));
+  }
+  async begin(): Promise<void> {
+    await this.enqueue(() => this.withRetry(() => this.db.execute("BEGIN IMMEDIATE")));
+  }
+  async commit(): Promise<void> {
+    await this.enqueue(() => this.withRetry(() => this.db.execute("COMMIT")));
+  }
+  async rollback(): Promise<void> {
+    await this.enqueue(() => this.withRetry(() => this.db.execute("ROLLBACK")));
+  }
   async persist(): Promise<void> { /* SQLite خودش ذخیره می‌کند */ }
 
   async fileBytes(): Promise<Uint8Array | null> { return null; }
@@ -343,6 +379,14 @@ let txChain: Promise<any> = Promise.resolve();
  * تراکنش سریالی — عملیات نوشتن همزمان صف می‌شوند تا BEGIN تودرتو نشود.
  * عملیات داخل تراکنش باید از همین توابع استفاده کند (نه از نمونهٔ جدا).
  */
+export async function acquireTxLock(): Promise<() => void> {
+  const prev = txChain;
+  let release!: () => void;
+  txChain = new Promise<void>((r) => (release = r));
+  await prev;
+  return release;
+}
+
 export async function transaction<T>(fn: () => Promise<T>): Promise<T> {
   const prev = txChain;
   let release!: () => void;

@@ -15,10 +15,13 @@ export default function Reports() {
   const { revision, company } = useApp();
   const toast = useToast();
   const [params] = useSearchParams();
-  const [tab, setTab] = useState(() => {
-    const q = params.get("tab");
-    return q === "dollar" ? "customers" : q === "pnl" ? "profit" : q === "balance" || q === "trial" ? q : "balance";
-  });
+  const normTab = (q: string | null) => {
+    if (q === "dollar") return "customers";
+    if (q === "pnl" || q === "income" || q === "daily-capital") return "profit";
+    if (q === "customers" || q === "commission" || q === "trial") return q;
+    return "balance";
+  };
+  const [tab, setTab] = useState(() => normTab(params.get("tab")));
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [ccy, setCcy] = useState("");
@@ -26,7 +29,7 @@ export default function Reports() {
   useEffect(() => {
     const q = params.get("tab");
     if (!q) return;
-    setTab(q === "dollar" ? "customers" : q === "pnl" ? "profit" : q === "trial" ? "trial" : "balance");
+    setTab(normTab(q));
   }, [params]);
 
   const { data, loading } = useAsync(async () => {

@@ -1522,3 +1522,16 @@ table.tbl .act-view { background: #fff4de !important; color: #ffa800 !important;
 .page-head .desc { display: none !important; }
 .page-head .actions { gap: 5px !important; }
 .page-head .actions .btn { height: 26px !important; font-size: 10.5px !important; padding: 0 8px !important; }
+
+/* صفحات سادهٔ ماژول‌های مدیریتی */
+.ms-simple-card { margin: 0 20px; border-radius: 0; background: #fff; }
+.ms-simple-card .toolbar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #ebedf3; }
+.ms-simple-card .tbl th { background: #ffa80063 !important; color: #000 !important; }
+.ms-simple-card .tbl td { font-size: 12px; }
+.nav-item.nav-top { font-size: 19px !important; min-height: 42px; padding: 8px 22px; }
+.nav-item.nav-top svg { width: 15px; height: 15px; }
+.nav-group-head .chev { display: none !important; }
+.nav-group-items .nav-item { padding: 7px 22px !important; font-size: 17px !important; }
+.radio { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.radio input[type="radio"] { width: 18px; height: 18px; accent-color: #1bc5bd; }
+.radio + .radio input[type="radio"] { accent-color: #f64e60; }

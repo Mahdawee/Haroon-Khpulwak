@@ -18,7 +18,7 @@ export default function SentHawala() {
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState("");
   const dq = useDebounced(q);
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState(params.get("status") || "");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [page, setPage] = useState(1);
@@ -36,6 +36,10 @@ export default function SentHawala() {
   useEffect(() => {
     if (params.get("new") === "1") { setOpen(true); params.delete("new"); setParams(params, { replace: true }); }
   }, []);
+  useEffect(() => {
+    setStatus(params.get("status") || "");
+    setPage(1);
+  }, [params]);
 
   async function remove() {
     if (!deleting) return;

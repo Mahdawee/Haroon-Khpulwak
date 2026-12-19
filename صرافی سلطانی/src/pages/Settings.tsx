@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Database, Download, FileJson, HardDriveDownload, Info, Loader2, RefreshCw,
   ShieldAlert, Sparkles, Upload, CheckCircle2, AlertTriangle, Trash2,
@@ -17,9 +18,12 @@ import { Notice, PageHead, useToast } from "../components/ui";
 import { fmt } from "../lib/format";
 import { clearSession, isAdmin } from "../state/session";
 import { TABLES } from "../db/schema.generated";
+import { updateRow } from "../db/util";
 
 export default function Settings() {
   const { revision, refresh, setUser } = useApp();
+  const [params] = useSearchParams();
+  const tab = params.get("tab") || "";
   const toast = useToast();
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
@@ -173,6 +177,10 @@ export default function Settings() {
     } catch (e: any) { toast.push(String(e?.message || e), "error"); }
     finally { setBusy(false); setResetConfirm(false); }
   }
+
+  if (tab === "font") return <FontSettings />;
+  if (tab === "calendar") return <CalendarSettings />;
+  if (tab === "languages") return <LanguagesSettings />;
 
   return (
     <>
@@ -363,6 +371,146 @@ export default function Settings() {
               <div>نکته: داده‌های شما فقط روی همین دستگاه ذخیره می‌شود؛ برای انتقال به دستگاه دیگر از بکاپ استفاده کنید.</div>
             </div>
           </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+
+/* ------------------------------------------------------------------ */
+/* تنظیم فونت — مطابق font_styling/view.php                            */
+/* ------------------------------------------------------------------ */
+const FONT_FIELDS: Array<[string, string, string]> = [
+  ["sidebar_font_size", "اندازه فونت مینو", "10 - 50"],
+  ["sidebar_font_weight", "زخامت فونت مینو", "100 - 900"],
+  ["table_head_font_size", "انداز فونت تیبل ها", "10 - 50"],
+  ["table_head_font_weight", "زخامت فونت تیبل ها", "100 - 900"],
+  ["table_body_font_size", "انداز محتوا تیبل ها", "10 - 50"],
+  ["table_body_font_weight", "زخامت فونت تیبل ها", "100 - 900"],
+  ["debit_text_color", "رنگ مبلغ قرض/بنام", ""],
+  ["credit_text_color", "رنگ مبلغ طلب/جمع", ""],
+  ["balance_color", "رنگ مبلغ بلانس", ""],
+  ["negative_balance_color", "رنگ مبلغ بلانس منفی", ""],
+  ["positive_balance_color", "رنگ مبلغ بلانس مثبت", ""],
+];
+
+function FontSettings() {
+  const toast = useToast();
+  const [row, setRow] = useState<any>({});
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    first<any>(`SELECT * FROM font_styling ORDER BY id LIMIT 1`).then((r) => setRow(r || {}));
+  }, []);
+  async function save() {
+    setSaving(true);
+    try {
+      if (row?.id) await updateRow("font_styling", row.id, row);
+      else {
+        const cols = ["sidebar_font_size", "sidebar_font_weight", "table_head_font_size", "table_head_font_weight",
+          "table_body_font_size", "table_body_font_weight", "debit_text_color", "credit_text_color",
+          "balance_color", "negative_balance_color", "positive_balance_color"];
+        await run(`INSERT INTO font_styling (${cols.map((c) => `"${c}"`).join(",")}) VALUES (${cols.map(() => "?").join(",")})`,
+          cols.map((c) => row[c] ?? ""));
+      }
+      toast.push("ثبت شد");
+    } catch (e: any) { toast.push(String(e?.message || e), "error"); }
+    finally { setSaving(false); }
+  }
+  return (
+    <>
+      <PageHead title="تنظیم فونت" desc="تنظیم فونت سیستم" />
+      <div className="card">
+        <div className="card-body">
+          <div className="entry-grid-3">
+            {FONT_FIELDS.map(([key, label, hint]) => (
+              <div className="field" key={key}>
+                <label>{label} {hint && <span style={{ color: "var(--red)" }}>( {hint} )</span>}</label>
+                <input className="input" type={key.includes("color") ? "color" : "text"}
+                  value={row[key] ?? ""} onChange={(e) => setRow({ ...row, [key]: e.target.value })} />
+              </div>
+            ))}
+          </div>
+          <div style={{ marginTop: 14, textAlign: "left" }}>
+            <button className="btn btn-success" disabled={saving} onClick={save}>{saving ? "..." : "ثبت کنین"}</button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* تقویم — مطابق settings/view.php                                     */
+/* ------------------------------------------------------------------ */
+function CalendarSettings() {
+  const toast = useToast();
+  const [name, setName] = useState("persian");
+  const [id, setId] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    first<any>(`SELECT * FROM calendar_type ORDER BY id LIMIT 1`).then((r) => {
+      if (r) { setName(String(r.name || "persian")); setId(Number(r.id)); }
+    });
+  }, []);
+  async function save() {
+    setSaving(true);
+    try {
+      if (id) await updateRow("calendar_type", id, { name });
+      else await run(`INSERT INTO calendar_type (name) VALUES (?)`, [name]);
+      toast.push("تقویم با موفقیت به روز شد");
+    } catch (e: any) { toast.push(String(e?.message || e), "error"); }
+    finally { setSaving(false); }
+  }
+  return (
+    <>
+      <PageHead title="تقویم" desc="تنظیمات تقویم سیستم" />
+      <div className="card">
+        <div className="card-body">
+          <h3 style={{ marginBottom: 10 }}><strong>تایپ کنید</strong></h3>
+          <hr style={{ marginBottom: 14 }} />
+          <label className="radio" style={{ marginLeft: 24 }}>
+            <input type="radio" name="calendar" checked={name === "english"} onChange={() => setName("english")} />
+            <span /> انگلیسی
+          </label>
+          <label className="radio">
+            <input type="radio" name="calendar" checked={name === "persian"} onChange={() => setName("persian")} />
+            <span /> هجری شمسی
+          </label>
+          <hr style={{ margin: "16px 0" }} />
+          <button className="btn btn-success" disabled={saving} onClick={save}>{saving ? "..." : "ثبت"}</button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* زبان ها — مطابق languages/view.php                                  */
+/* ------------------------------------------------------------------ */
+function LanguagesSettings() {
+  const { data } = useAsync(() => all<any>(`SELECT * FROM languages ORDER BY id`), []);
+  return (
+    <>
+      <PageHead title="زبان" desc="در زیر لیست زبان ها آمده است" />
+      <div className="card">
+        <div className="card-head"><h3>زبان ها</h3></div>
+        <div className="card-body" style={{ padding: 0 }}>
+          <table className="table">
+            <thead><tr><th style={{ width: 50 }}>#</th><th>نام</th><th>سمت</th><th>توسط</th><th style={{ width: 90 }}>عمل</th></tr></thead>
+            <tbody>
+              {(data || []).map((l: any, i: number) => (
+                <tr key={l.uid || l.id}>
+                  <td>{i + 1}</td>
+                  <td style={{ fontWeight: 700 }}>{l.name}</td>
+                  <td>{l.direction === "rtl" ? "راست" : "چپ"}</td>
+                  <td>{l.user_name || "—"}</td>
+                  <td><span className="chip gray">{l.direction}</span></td>
+                </tr>
+              ))}
+              {!data?.length && <tr><td colSpan={5} style={{ textAlign: "center", color: "var(--muted-2)" }}>موردی یافت نشد</td></tr>}
+            </tbody>
+          </table>
         </div>
       </div>
     </>

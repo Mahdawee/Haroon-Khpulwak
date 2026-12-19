@@ -6,7 +6,7 @@
  * • ستون‌های تازهٔ بکاپ به جدول موجود اضافه می‌شوند (بدون از دست رفتن داده).
  * • همهٔ ردیف‌ها با پارامتر امن و در تراکنش ذخیره می‌شوند.
  */
-import { db, run, tableColumns, type SqlValue } from "./database";
+import { acquireTxLock, db, run, tableColumns, type SqlValue } from "./database";
 import { TABLES } from "./schema.generated";
 
 export interface ImportProgress {
@@ -339,6 +339,7 @@ export async function importSqlDump(
 
   // کل بازیابی اتمیک است: اگر وسط کار خطای غیرمنتظره رخ دهد،
   // داده‌های قبلی دست‌نخورده می‌مانند و «نیمه‌وارد‌شده» نمی‌شوند.
+  const releaseTx = await acquireTxLock();
   await db().begin();
   if (options.replace) {
     // پاک‌سازی کامل همهٔ جدول‌های سیستمی تا داده‌های نمونه با بکاپ قاطی نشوند
@@ -458,9 +459,11 @@ export async function importSqlDump(
     throw new Error(`بازیابی ناقص بود و هیچ تغییری ذخیره نشد: ${errors[0]}`);
   }
   await db().commit();
+  releaseTx();
   } catch (e) {
     try { await db().rollback(); } catch { /* noop */ }
     try { await db().persist(); } catch { /* noop */ }
+    releaseTx();
     throw e;
   }
 

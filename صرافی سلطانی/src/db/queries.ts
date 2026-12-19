@@ -176,9 +176,13 @@ export async function hawalaList(kind: "sent" | "rec", opts: {
   const table = kind === "sent" ? "sent_hawala" : "recieved_hawala";
   const dateCol = kind === "sent" ? "hawala_date" : "rec_hawala_date";
   const numCol = kind === "sent" ? "hawala_num" : "rec_hawala_num";
+  const recCcyCol = kind === "sent" ? "recieved_currency" : "rec_currency";
   const page = opts.page ?? 1;
   const pageSize = opts.pageSize ?? 25;
-  const where: string[] = ["COALESCE(h.cancelled,'no') <> 'yes'"];
+  // sent_hawala در دامپ MasterSoft ستون cancelled ندارد؛ لغو در ستون status است.
+  const where: string[] = kind === "rec"
+    ? ["COALESCE(h.cancelled,'no') <> 'yes'"]
+    : ["COALESCE(h.status,'') <> 'cancelled'"];
   const params: any[] = [];
   if (opts.q) {
     where.push(`(h.sender_name LIKE ? OR h.reciever_name LIKE ? OR CAST(h.${numCol} AS TEXT) LIKE ? OR h.uid LIKE ?)`);
@@ -193,7 +197,7 @@ export async function hawalaList(kind: "sent" | "rec", opts: {
     `SELECT h.*, sc.name AS send_ccy, rc.name AS rec_ccy
      FROM ${table} h
      LEFT JOIN currencies sc ON sc.uid = h.send_currency
-     LEFT JOIN currencies rc ON rc.uid = h.rec_currency
+     LEFT JOIN currencies rc ON rc.uid = h.${recCcyCol}
      WHERE ${w} ORDER BY h.${dateCol} DESC, h.id DESC LIMIT ? OFFSET ?`,
     [...params, pageSize, (page - 1) * pageSize]
   );

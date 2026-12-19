@@ -14,78 +14,106 @@ import { fmt, initials } from "../lib/format";
 import { todayJalali } from "../lib/jalali";
 
 const NAV: any[] = [
+  { to: "/", label: "مدیریت", icon: LayoutDashboard, end: true },
+  { to: "/journal", label: "جمع/بنام", icon: ReceiptText },
   {
-    label: "مدیریت",
+    label: "روزنامچه",
+    icon: BookOpen,
     items: [
-      { to: "/", label: "داشبورد", icon: LayoutDashboard, end: true },
-      { to: "/journal", label: "جمع / بنام", icon: ReceiptText },
-      { to: "/roznamcha", label: "روزنامه", icon: BookOpen },
+      { to: "/roznamcha?view=all", label: "روز نامچه 1", icon: BookOpen },
+      { to: "/roznamcha?view=single", label: "روزنامچه 2", icon: BookOpen },
+      { to: "/roznamcha?view=daily", label: "روزنامچه 3", icon: BookOpen },
     ],
   },
   {
     label: "مدیریت حواله",
+    icon: ArrowLeftRight,
     items: [
       { to: "/sent", label: "حواله های ارسالی", icon: ArrowLeftRight },
       { to: "/received", label: "حواله های دریافتی", icon: BadgeDollarSign },
-      { to: "/sent?status=cancelled", label: "حواله های لغو شده", icon: X },
-      { to: "/received", label: "استتمنت حواله ها", icon: FileSpreadsheet },
-      { to: "/exchange", label: "تبادله اسعار", icon: ArrowDownUp },
+      { to: "/received?status=cancelled", label: "حواله های لغوه شده", icon: X },
+      { to: "/reports?tab=hawala-statement", label: "استیتمنت حواله ها", icon: FileSpreadsheet },
+      { to: "/received?channel=1", label: "فکس", icon: FileSpreadsheet },
     ],
   },
+  { to: "/exchange", label: "تبادله اسعار", icon: ArrowDownUp },
   {
     label: "مدیریت مشتریان",
+    icon: Users,
     items: [
-      { to: "/customers?new=1", label: "لیست مشتری جدید", icon: Users },
+      { to: "/customers?new=1", label: "ثبت مشتری جدید", icon: Users },
       { to: "/customers", label: "لیست مشتریان", icon: Users },
       { to: "/customers?temp=1", label: "لیست مشتریان موقت", icon: Users },
       { to: "/customers?type=bank", label: "لیست حساب های بانکی", icon: Landmark },
       { to: "/customers?type=sarafy", label: "لیست حساب های صرافی", icon: CircleDollarSign },
-      { to: "/cheques", label: "چک ها", icon: CreditCard },
-      { to: "/transactions", label: "انتقالات", icon: ArrowLeftRight },
-      { to: "/branches", label: "تشکیلات اداری", icon: Building2 },
+    ],
+  },
+  { to: "/cheques", label: "چک ها", icon: CreditCard },
+  { to: "/transactions", label: "لیست انتقالات", icon: ArrowLeftRight },
+  {
+    label: "تشکیلات اداری",
+    icon: Building2,
+    items: [
+      { to: "/employees", label: "ثبت و لیست کارمند ها", icon: Users },
+      { to: "/shareholders", label: "ثبت و لیست سهم داران", icon: Users },
     ],
   },
   {
-    label: "ترازنامه",
+    label: "تراز نامه",
+    icon: BarChart3,
     items: [
-      { to: "/reports", label: "ترازنامه عمومی", icon: BarChart3 },
+      { to: "/reports?tab=general", label: "ترازنامه عمومی", icon: BarChart3 },
       { to: "/reports?tab=dollar", label: "موجودی بر اساس دالر", icon: BarChart3 },
       { to: "/reports?tab=balance", label: "ترازنامه جمع/بنام", icon: BarChart3 },
       { to: "/reports?tab=branches", label: "ترازنامه نمایندگی ها", icon: Building2 },
-      { to: "/reports?tab=pnl", label: "صورت حساب سود و زیان", icon: FileSpreadsheet },
+      { to: "/reports?tab=pnl", label: "صورتحساب سود و زیان", icon: FileSpreadsheet },
       { to: "/reports?tab=trial", label: "ترازنامه خورد", icon: FileSpreadsheet },
-      { to: "/activity", label: "گزارشات", icon: Clock3 },
+    ],
+  },
+  {
+    label: "گزارشات",
+    icon: FileSpreadsheet,
+    items: [
+      { to: "/reports?tab=customers", label: "گزارش مشتریان", icon: Users },
+      { to: "/reports?tab=commission", label: "گزارش کمیشن ها", icon: FileSpreadsheet },
+      { to: "/activity", label: "گزارش  EDIT و DELET معلومات", icon: Clock3 },
+      { to: "/reports?tab=mashkok", label: "گزارش معاملات مشکوک", icon: FileSpreadsheet },
+      { to: "/reports?tab=balance", label: "استیت منت جمع/بنام", icon: BarChart3 },
+      { to: "/reports?tab=commission", label: "استیتت مینت کمیشن", icon: FileSpreadsheet },
+      { to: "/reports?tab=daily-capital", label: "گزارش سرمایه به اساس روز نرخ", icon: BarChart3 },
+      { to: "/reports?tab=income", label: "گزارش  مفاد و ضرر ( انکم استیتمنت)", icon: FileSpreadsheet },
     ],
   },
   {
     label: "مصارف",
+    icon: Wallet,
     items: [
       { to: "/expenses", label: "مصارف", icon: Wallet },
-      { to: "/expenses?tab=categories", label: "شاخه های مصرف", icon: Wallet },
+      { to: "/expenses?tab=categories", label: "شاخه های مصارف", icon: Wallet },
     ],
   },
   {
     label: "تنظیمات سیستم",
+    icon: Settings,
     items: [
-      { to: "/settings", label: "انتقالات دیتا حواله ها", icon: Settings },
-      { to: "/settings", label: "ایمپورت / ایکسپورت بیکپ", icon: Settings },
-      { to: "/settings", label: "زبان", icon: Settings },
-      { to: "/settings", label: "تنظیم سایز فونت و رنگ", icon: Settings },
-      { to: "/sent", label: "چینل های حوالجات", icon: Settings },
-      { to: "/expenses", label: "حساب خرج", icon: Wallet },
+      { to: "/settings?tab=data", label: "انتقالات دیتا حواله ها", icon: Settings },
+      { to: "/settings?tab=backup", label: "ایمپورت/ایکسپورت بیکپ", icon: Settings },
+      { to: "/settings?tab=languages", label: "زبان", icon: Settings },
+      { to: "/settings?tab=font", label: "تنظیم سایز فونت و رنگ", icon: Settings },
+      { to: "/channels", label: "چینل های حوالجات", icon: Settings },
+      { to: "/expenses?tab=accounts", label: "حساب خرج", icon: Wallet },
       { to: "/branches", label: "مدیریت شعبات", icon: Building2 },
-      { to: "/settings", label: "معلومات سینک کردن", icon: Settings },
+      { to: "/settings?tab=sync", label: "معلومات سینک کردن", icon: Settings },
       { to: "/currencies", label: "اسعار", icon: CircleDollarSign },
-      { to: "/currencies", label: "تعیین نرخ گل صبح", icon: CalendarDays },
-      { to: "/users", label: "یوزرها", icon: UserCog, admin: true },
-      { to: "/settings", label: "تقویم", icon: CalendarDays },
-      { to: "/accounts", label: "شرکا", icon: Users },
-      { to: "/branches", label: "نماینده گان", icon: Building2 },
-      { to: "/settings", label: "پشتیبان / Backup", icon: Settings },
+      { to: "/currencies?tab=rates", label: "تعین نرخ گل صبح", icon: CalendarDays },
+      { to: "/users", label: "یوزرها", icon: UserCog },
+      { to: "/settings?tab=calendar", label: "تقویم", icon: CalendarDays },
+      { to: "/partners", label: "شرکا", icon: Users },
+      { to: "/agents", label: "نماینده گان", icon: Building2 },
+      { to: "/settings?tab=backup", label: "پشتیبان/Backup", icon: Settings },
     ],
   },
 ];
-
 const TITLES: Record<string, { title: string; crumb: string }> = {
   "/": { title: "داشبورد", crumb: "نمای کلی صرافی" },
   "/roznamcha": { title: "روزنامچه", crumb: "دفتر روزانه معاملات" },
@@ -104,6 +132,11 @@ const TITLES: Record<string, { title: string; crumb: string }> = {
   "/branches": { title: "شعبات", crumb: "مدیریت شعبات" },
   "/users": { title: "کاربران", crumb: "دسترسی‌ها" },
   "/settings": { title: "تنظیمات و بکاپ", crumb: "پایگاه‌داده و سیستم" },
+  "/employees": { title: "کارمندان", crumb: "تشکیلات اداری" },
+  "/shareholders": { title: "سهم داران", crumb: "تشکیلات اداری" },
+  "/channels": { title: "چینل های حوالجات", crumb: "تنظیمات سیستم" },
+  "/partners": { title: "شرکا", crumb: "تنظیمات سیستم" },
+  "/agents": { title: "نماینده گان", crumb: "تنظیمات سیستم" },
 };
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -118,21 +151,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [quickOpen, setQuickOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
     try {
-      const raw = localStorage.getItem("soltani.nav.collapsed");
+      const raw = localStorage.getItem("soltani.nav.collapsed.v2");
       if (raw) return JSON.parse(raw);
     } catch { /* ignore */ }
-    return { "مدیریت": false, "مدیریت حواله": true, "مدیریت مشتریان": true, "ترازنامه": true, "مصارف": true, "تنظیمات سیستم": true };
+    return { "روزنامچه": true, "مدیریت حواله": true, "مدیریت مشتریان": true, "تشکیلات اداری": true, "تراز نامه": true, "گزارشات": true, "مصارف": true, "تنظیمات سیستم": true };
   });
   const toggleGroup = (label: string) => setCollapsed((c) => {
     const next = { ...c, [label]: !c[label] };
-    try { localStorage.setItem("soltani.nav.collapsed", JSON.stringify(next)); } catch { /* ignore */ }
+    try { localStorage.setItem("soltani.nav.collapsed.v2", JSON.stringify(next)); } catch { /* ignore */ }
     return next;
   });
 
   useEffect(() => { setOpen(false); setQuickOpen(false); }, [location.pathname]);
 
   useEffect(() => {
-    const group = NAV.find((g) => g.items.some((it: any) => String(it.to).split("?")[0] === location.pathname));
+    const group = NAV.find((g) => g.items?.some((it: any) => String(it.to).split("?")[0] === location.pathname));
     if (group && collapsed[group.label]) {
       setCollapsed((c) => ({ ...c, [group.label]: false }));
     }
@@ -171,6 +204,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const balanceTotal = -(balanceRows || []).reduce((s, r) => s + r.usd, 0);
   const money2 = (n: number) => `${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${n < 0 ? "-" : ""}`;
 
+  const matches = (to: string) => {
+    const [path, qs] = String(to).split("?");
+    if (location.pathname !== path) return false;
+    if (!qs) return true;
+    const cur = new URLSearchParams(location.search);
+    for (const [k, v] of new URLSearchParams(qs).entries()) if (cur.get(k) !== v) return false;
+    return true;
+  };
+
   return (
     <div className="app">
       <aside className={`sidebar ${open ? "open" : ""}`}>
@@ -184,47 +226,34 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{branchName}</span>
         </div>
         <nav className="sidebar-nav">
-          {NAV.map((group) => {
-            const items = group.items.filter((i: any) => !i.admin || user?.role === "admin");
-            const groupActive = items.some((it: any) => {
-              const [path, qs] = String(it.to).split("?");
-              if (location.pathname !== path) return false;
-              if (!qs) return true;
-              const cur = new URLSearchParams(location.search);
-              for (const [k, v] of new URLSearchParams(qs).entries()) if (cur.get(k) !== v) return false;
-              return true;
-            });
-            const isClosed = !!collapsed[group.label];
+          {NAV.map((entry) => {
+            if (!entry.items) {
+              return (
+                <NavLink key={entry.label} to={entry.to} end={entry.end}
+                  className={({ isActive }) => `nav-item nav-top ${isActive ? "active" : ""}`}>
+                  <entry.icon />
+                  {entry.label}
+                </NavLink>
+              );
+            }
+            const items = entry.items.filter((i: any) => !i.admin || user?.role === "admin");
+            const groupActive = items.some((it: any) => matches(it.to));
+            const isClosed = !!collapsed[entry.label];
             return (
-              <div className="nav-group" key={group.label}>
+              <div className="nav-group" key={entry.label}>
                 <button type="button" className={`nav-group-head ${isClosed ? "closed" : ""} ${groupActive ? "group-active" : ""}`}
-                  onClick={() => toggleGroup(group.label)} aria-expanded={!isClosed}>
-                  <span>{group.label}</span>
-                  <ChevronDown size={12} className="chev" />
+                  onClick={() => toggleGroup(entry.label)} aria-expanded={!isClosed}>
+                  <span>{entry.label}</span>
                 </button>
                 {!isClosed && (
                   <div className="nav-group-items">
-                    {items.map((item: any, idx: number) => {
-                      const [path, qs] = String(item.to).split("?");
-                      const cur = new URLSearchParams(location.search);
-                      const want = new URLSearchParams(qs || "");
-                      let active = location.pathname === path;
-                      if (active && qs) {
-                        for (const [k, v] of want.entries()) if (cur.get(k) !== v) active = false;
-                      } else if (active && !qs && (path === "/customers" || path === "/reports")) {
-                        active = !["new", "temp", "type", "tab"].some((k) => cur.has(k));
-                      } else if (active && item.label === "حواله های ارسالی") {
-                        active = !cur.has("status");
-                      }
-                      return (
-                        <NavLink key={item.to + idx} to={item.to} end={item.end}
-                          onClick={() => setOpen(false)}
-                          className={`nav-item ${active ? "active" : ""}`}>
-                          <item.icon />
-                          {item.label}
-                        </NavLink>
-                      );
-                    })}
+                    {items.map((item: any, idx: number) => (
+                      <NavLink key={item.to + idx} to={item.to}
+                        onClick={() => setOpen(false)}
+                        className={`nav-item ${matches(item.to) ? "active" : ""}`}>
+                        {item.label}
+                      </NavLink>
+                    ))}
                   </div>
                 )}
               </div>

@@ -7,7 +7,7 @@ import {
 } from "../src/db/database";
 import { importSqlDump } from "../src/db/sql-import";
 import { buildSqlDump } from "../src/db/export";
-import { customerList, trialBalance, journalList, dashboardData } from "../src/db/queries";
+import { customerList, trialBalance, journalList, dashboardData, hawalaList } from "../src/db/queries";
 import { createExpense, createCheque, createJournal, setOpeningBalance, getCompany, currencies } from "../src/db/accounting";
 import { ensureDefaultAdmin, login } from "../src/db/auth";
 import { ensureSeed } from "../src/db/seed";
@@ -114,6 +114,14 @@ describe("صرافی سلطانی — لایهٔ داده", () => {
     expect(res.tables).toBe(55);
     expect(Number(await scalar(`SELECT COUNT(*) FROM statement`))).toBe(before);
     expect(Number(await scalar(`SELECT COUNT(*) FROM customers`))).toBe(449);
+  });
+
+  it("لیست حوالهٔ ارسالی به ستون cancelled ناموجود وابسته نیست", async () => {
+    const sent = await hawalaList("sent", { page: 1, pageSize: 5 });
+    expect(Array.isArray(sent.rows)).toBe(true);
+    expect(sent.pages).toBeGreaterThanOrEqual(1);
+    const rec = await hawalaList("rec", { page: 1, pageSize: 5 });
+    expect(Array.isArray(rec.rows)).toBe(true);
   });
 
   it("داده‌های نمونه فقط برای دیتابیس خالی ساخته می‌شوند", async () => {

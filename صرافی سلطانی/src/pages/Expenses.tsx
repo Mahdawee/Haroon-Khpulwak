@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Plus, Trash2, Wallet } from "lucide-react";
 import { useApp } from "../state/app";
 import { useAsync, useDebounced } from "../lib/hooks";
@@ -23,6 +24,10 @@ export default function Expenses() {
   const [open, setOpen] = useState(false);
   const [catOpen, setCatOpen] = useState(false);
   const [deleting, setDeleting] = useState<any>(null);
+  const [params] = useSearchParams();
+  useEffect(() => {
+    if (params.get("tab") === "categories" || params.get("tab") === "accounts") setCatOpen(true);
+  }, [params]);
 
   const { data, loading, error, reload } = useAsync(async () => {
     const where = ["1=1"]; const p: any[] = [];

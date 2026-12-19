@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { BookOpen, CalendarDays, Printer, X } from "lucide-react";
 import { useApp } from "../state/app";
 import { useAsync } from "../lib/hooks";
@@ -21,6 +21,9 @@ export default function Roznamcha() {
   const navigate = useNavigate();
   const [date, setDate] = useState(todaySql());
   const [q, setQ] = useState("");
+  const [params] = useSearchParams();
+  const view = params.get("view") || "all";
+  const [onlyCcy, setOnlyCcy] = useState("");
 
   const cmap = useMemo(() => new Map(currencies.map((c: any) => [c.uid, c])), [currencies]);
   const cname = (u: string) => cmap.get(u)?.name || "";
@@ -123,6 +126,7 @@ export default function Roznamcha() {
   }, [date, revision, currencies.length]);
 
   const filtered = (data?.entries || []).filter((e) => {
+    if (view === "single" && onlyCcy && e.debitCcy !== onlyCcy && e.creditCcy !== onlyCcy) return false;
     if (!q) return true;
     const s = `${e.description} ${e.debitAccount} ${e.creditAccount} ${e.module}`.toLowerCase();
     return s.includes(q.toLowerCase());
@@ -130,7 +134,8 @@ export default function Roznamcha() {
 
   return (
     <>
-      <PageHead title="روزنامچه" desc={`دفتر روزانه — ${toJalaliLong(date)}`}
+      <PageHead title={view === "single" ? "روزنامچه ۲ — یک ارز" : view === "daily" ? "روزنامچه ۳ — معاملات روزانه" : "روزنامچه"}
+        desc={`دفتر روزانه — ${toJalaliLong(date)}`}
         actions={<><button className="btn" onClick={() => window.print()}><Printer size={15} /> چاپ</button><button className="btn btn-primary" onClick={() => navigate("/journal?new=1")}><BookOpen size={15} /> ثبت سند</button></>} />
 
       <div className="card" style={{ marginBottom: 16 }}>
@@ -138,6 +143,12 @@ export default function Roznamcha() {
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <CalendarDays size={16} style={{ color: "var(--muted-2)" }} />
             <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ width: 160 }} />
+            {view === "single" && (
+              <select className="select" value={onlyCcy} onChange={(e) => setOnlyCcy(e.target.value)} style={{ width: 150 }}>
+                <option value="">همه ارزها</option>
+                {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
+              </select>
+            )}
             <span style={{ fontSize: 10.5, color: "var(--muted-2)" }}>{toJalaliLong(date)}</span>
           </div>
           <button className="btn btn-sm" onClick={() => setDate(todaySql())}>امروز</button>
