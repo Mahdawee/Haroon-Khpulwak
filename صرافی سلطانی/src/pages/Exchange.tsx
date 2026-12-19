@@ -65,7 +65,7 @@ export default function Exchange() {
 
   return (
     <>
-      <PageHead title="تبادله" desc="خرید و فروش اسعار — نقدی، از حساب یا مشتری به مشتری"
+      <PageHead title="تبادله اسعار" desc="خرید و فروش اسعار — نقدی، از حساب یا مشتری به مشتری"
         actions={<button className="btn btn-primary" onClick={() => setOpen(true)}><Plus size={16} /> تبادلهٔ جدید</button>} />
       <div className="card">
         <div className="toolbar">

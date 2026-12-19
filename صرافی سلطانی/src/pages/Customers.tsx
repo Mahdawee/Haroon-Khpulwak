@@ -42,7 +42,7 @@ export default function Customers() {
 
   return (
     <>
-      <PageHead title="مشتریان" desc="مدیریت حساب‌ها، اطلاعات هویتی و مانده‌ها"
+      <PageHead title="فهرست مشتریان" desc="مدیریت حساب‌ها، اطلاعات هویتی و مانده‌ها"
         actions={<button className="btn btn-primary" onClick={() => setOpen(true)}><UserPlus size={16} /> مشتری جدید</button>} />
       <div className="card">
         <div className="toolbar">

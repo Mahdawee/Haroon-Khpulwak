@@ -54,7 +54,7 @@ export default function Transactions() {
 
   return (
     <>
-      <PageHead title="انتقالات" desc="انتقال وجه بین حساب‌ها با ثبت کمیشن"
+      <PageHead title="لیست انتقالات" desc="انتقال وجه بین حساب‌ها با ثبت کمیشن"
         actions={<button className="btn btn-primary" onClick={() => setOpen(true)}><Plus size={16} /> انتقال جدید</button>} />
       <div className="card">
         <div className="toolbar">

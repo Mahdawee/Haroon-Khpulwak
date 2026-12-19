@@ -114,8 +114,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [balanceFor, setBalanceFor] = useState<any | null>(null);
   const [balanceRows, setBalanceRows] = useState<CurrencyBalance[] | null>(null);
   const [balanceLoading, setBalanceLoading] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
 
-  useEffect(() => { setOpen(false); }, [location.pathname]);
+  useEffect(() => { setOpen(false); setQuickOpen(false); }, [location.pathname]);
 
   useEffect(() => {
     let alive = true;
@@ -145,7 +146,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     return TITLES[location.pathname] || { title: "صرافی سلطانی", crumb: "" };
   }, [location.pathname]);
 
-  const balanceTotal = (balanceRows || []).reduce((s, r) => s + r.usd, 0);
+  const balanceTotal = -(balanceRows || []).reduce((s, r) => s + r.usd, 0);
   const money2 = (n: number) => `${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${n < 0 ? "-" : ""}`;
 
   return (
@@ -227,7 +228,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <button className="icon-btn" title="روزنامچه" onClick={() => navigate("/roznamcha")}><CalendarDays /></button>
           <button className="icon-btn" title="اعلان‌ها" onClick={() => navigate("/activity")}><Bell /><span className="ping" /></button>
           <button className="icon-btn" title="گزارش‌ها" onClick={() => navigate("/reports")}><Download /></button>
-          <button className="icon-btn" title="ترازنامه" onClick={() => navigate("/reports")}><Grid3X3 /></button>
+          <button className="icon-btn" title="منوی ثبت سریع" onClick={() => setQuickOpen((v) => !v)}><Grid3X3 /></button>
           <button className="icon-btn" title="فعالیت‌ها" onClick={() => navigate("/activity")}><MessageSquare /></button>
         </div>
         <div className="topbar-title">
@@ -239,6 +240,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </button>
         <button className="icon-btn hamburger" onClick={() => setOpen(true)}><Menu /></button>
       </header>
+      {quickOpen && <div className="quick-scrim" onClick={() => setQuickOpen(false)} />}
+      {quickOpen && (
+        <div className="quick-menu" role="menu">
+          {[
+            { to: "/journal?new=1", label: "جمع و بنام" },
+            { to: "/exchange?new=1", label: "تبادله" },
+            { to: "/transactions?new=1", label: "انتقالات" },
+            { to: "/cheques", label: "چک" },
+            { to: "/expenses", label: "مصارف" },
+            { to: "/sent?new=1", label: "ارسال حواله" },
+            { to: "/received?new=1", label: "دریافت حواله" },
+          ].map((q) => (
+            <button key={q.to} className="quick-menu-item" role="menuitem"
+              onClick={() => { setQuickOpen(false); navigate(q.to); }}>{q.label}</button>
+          ))}
+        </div>
+      )}
       <div className="main">
         <main className="page">{children}</main>
       </div>
@@ -267,9 +285,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <tr key={r.uid} className="bal-popup-row" title={`استیتمنت ${r.name}`}
                     onClick={() => { setBalanceFor(null); navigate(`/customers/${balanceFor.uid}?currency=${encodeURIComponent(r.uid)}`); }}>
                     <td><span className={`ccy-chip ccy-${i % 6}`}>{r.name}</span></td>
-                    <td className={`ltr bal-num ${r.net < 0 ? "neg" : r.net === 0 ? "zero" : "pos"}`}>{money2(r.net)}</td>
+                    <td className={`ltr bal-num ${-r.net < 0 ? "neg" : -r.net === 0 ? "zero" : "pos"}`}>{money2(-r.net)}</td>
                     <td className="ltr bal-rate">{Number(r.rate || 0).toFixed(2)}</td>
-                    <td className={`ltr bal-num ${r.usd < 0 ? "neg" : r.usd === 0 ? "zero" : "pos"}`}>{money2(r.usd)}</td>
+                    <td className={`ltr bal-num ${-r.usd < 0 ? "neg" : -r.usd === 0 ? "zero" : "pos"}`}>{money2(-r.usd)}</td>
                   </tr>
                 ))}
               </tbody>

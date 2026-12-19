@@ -459,14 +459,15 @@ h1, h2, h3, h4, h5, h6, th, label, b, strong, .btn, .nav-item, .chip { font-weig
 /* ---------- چیدمان: تاپ‌بار تمام‌عرض، سایدبار زیر آن ---------- */
 .app {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 223px;
+  /* در RTL ستون اول سمت راست است: سایدبار ۲۲۳px سمت راست، محتوا چپ آن */
+  grid-template-columns: 223px minmax(0, 1fr);
   grid-template-rows: 49px minmax(0, 1fr);
   min-height: 100dvh;
   background: var(--ms-page);
 }
 .topbar { grid-column: 1 / -1; grid-row: 1; }
-.sidebar { grid-column: 2; grid-row: 2; }
-.main { grid-column: 1; grid-row: 2; }
+.sidebar { grid-column: 1; grid-row: 2; }
+.main { grid-column: 2; grid-row: 2; }
 .main { display: block; min-height: 0; }
 .page { max-width: none; margin: 0; padding: 12px 16px 36px; background: var(--ms-page); }
 
@@ -508,17 +509,15 @@ h1, h2, h3, h4, h5, h6, th, label, b, strong, .btn, .nav-item, .chip { font-weig
   width: auto; flex: none; background: #fff; border-left: 1px solid #e5e7f0;
   position: sticky; top: 49px; height: calc(100dvh - 49px); z-index: var(--z-sidebar);
 }
-.sidebar-head { padding: 9px 10px 8px; gap: 8px; border-bottom: 1px solid #f0f1f6; }
+.sidebar-head { display: none; }
+.sidebar-branch { display: none; }
 .sidebar-head img { width: 28px; height: 28px; }
 .sidebar-head b { font-size: 13px; color: var(--ms-navy); }
 .sidebar-head span { font-size: 8px; color: #a1a5b7; }
-.sidebar-branch {
-  margin: 5px 7px 0; padding: 4px 7px; border: 0; background: transparent;
-  color: #7e8299; font-size: 10px; gap: 5px;
-}
-.sidebar-branch .dot { width: 5px; height: 5px; }
+
 .sidebar-nav { padding: 0 0 10px; }
 .nav-group { margin-top: 7px; }
+.nav-group:first-child { margin-top: 0; }
 .nav-group > span {
   display: block; background: #7e8299; color: #fff; font-size: 11.5px; font-weight: 700;
   letter-spacing: 0; padding: 4px 10px; margin-bottom: 3px;
@@ -763,3 +762,17 @@ table.tbl tbody tr.row-credit td { background-color: #eaf6ff !important; }
 }
 .customer-hero .top .btn-gold { background: var(--ms-sky) !important; border-color: var(--ms-sky) !important; color: #fff !important; }
 .customer-hero .chip { display: none; }
+
+/* منوی شناور ثبت سریع — پنل سرمه‌ای با هفت دکمهٔ قرصی (popup start) */
+.quick-scrim { position: fixed; inset: 0; z-index: calc(var(--z-drop) - 1); background: transparent; }
+.quick-menu {
+  position: fixed; top: 54px; left: 10px; z-index: var(--z-drop);
+  width: 168px; padding: 9px 8px; border-radius: 10px; background: #1e1e2d;
+  box-shadow: 0 14px 38px -10px rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 5px;
+}
+.quick-menu-item {
+  border: 0; border-radius: 999px; height: 27px; padding: 0 10px;
+  background: #2b2b40; color: #e4e6ef; font-size: 11px; font-weight: 700; font-family: var(--font);
+  text-align: center; transition: .12s;
+}
+.quick-menu-item:hover { background: var(--ms-teal); color: #fff; }

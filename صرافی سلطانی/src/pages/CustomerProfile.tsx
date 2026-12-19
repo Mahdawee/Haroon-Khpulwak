@@ -65,7 +65,7 @@ export default function CustomerProfile() {
   const displayRows = useMemo(() => {
     let bal = 0;
     return (rows || []).map((r) => {
-      bal += toNum(r.debit) - toNum(r.credit);
+      bal += toNum(r.credit) - toNum(r.debit);
       return { ...r, running: bal };
     });
   }, [rows]);
@@ -79,6 +79,7 @@ export default function CustomerProfile() {
   }, [balances]);
 
   const primary = (balances || []).find((b) => b.uid === currency);
+  const balanceNow = displayRows.length ? displayRows[displayRows.length - 1].running : 0;
 
   if (error) return <><ErrorBox error={error} onRetry={reload} /></>;
   if (loading || !customer) return <Loading text="بارگیری پروفایل مشتری…" />;
@@ -183,7 +184,7 @@ export default function CustomerProfile() {
 
             <div className="stmt-summary">
               <div><span>توتل جمع</span><b>{fmt(Math.abs(totals.c))}</b></div>
-              <div><span>مانده حسابی</span><b className={(primary?.net || 0) < 0 ? "neg" : ""}>{fmt(Math.abs(primary?.net || 0))}{(primary?.net || 0) < 0 ? "-" : ""}</b></div>
+              <div><span>مانده حسابی</span><b className={balanceNow < 0 ? "neg" : ""}>{fmt(Math.abs(balanceNow))}{balanceNow < 0 ? "-" : ""}</b></div>
               <div><span>توتل بنام</span><b>{fmt(Math.abs(totals.d))}</b></div>
             </div>
 
@@ -210,7 +211,7 @@ export default function CustomerProfile() {
                             </td>
                             <td className={`ltr money ${toNum(r.credit) ? "pos" : "zero"}`}>{toNum(r.credit) ? fmt(r.credit) : "0"} <small>{r.ccy?.name || ""}</small></td>
                             <td className={`ltr money ${toNum(r.debit) ? "neg" : "zero"}`}>{toNum(r.debit) ? `${fmt(r.debit)}-` : "0"} <small>{r.ccy?.name || ""}</small></td>
-                            <td className={`ltr money ${r.running < 0 ? "neg" : r.running > 0 ? "pos" : "zero"}`}>{fmt(Math.abs(r.running))} <small>{r.ccy?.name || ""}</small></td>
+                            <td className={`ltr money ${r.running < 0 ? "neg" : r.running > 0 ? "pos" : "zero"}`}>{fmt(Math.abs(r.running))}{r.running < 0 ? "-" : ""} <small>{r.ccy?.name || ""}</small></td>
                             <td className="stmt-check"><input type="checkbox" aria-label="ملاحظه شد" /></td>
                             <td><span className="color-cell" /></td>
                             <td><button className="act danger" title="حذف" type="button"><Trash2 size={12} /></button></td>

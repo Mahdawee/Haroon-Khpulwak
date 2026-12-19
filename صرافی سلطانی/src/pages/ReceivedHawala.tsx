@@ -52,7 +52,7 @@ export default function ReceivedHawala() {
 
   return (
     <>
-      <PageHead title="حوالهٔ دریافتی" desc="حواله‌های وارده از نمایندگی‌ها و اجرای آن‌ها"
+      <PageHead title="لیست حواله های دریافتی" desc="حواله‌های وارده از نمایندگی‌ها و اجرای آن‌ها"
         actions={<button className="btn btn-primary" onClick={() => setOpen(true)}><Plus size={16} /> حوالهٔ جدید</button>} />
 
       <div className="card">

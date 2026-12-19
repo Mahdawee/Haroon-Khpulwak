@@ -45,7 +45,7 @@ export default function SentHawala() {
 
   return (
     <>
-      <PageHead title="حوالهٔ ارسالی" desc="حواله‌های صادره از صندوق یا حساب مشتریان"
+      <PageHead title="لیست حواله های ارسالی" desc="حواله‌های صادره از صندوق یا حساب مشتریان"
         actions={<button className="btn btn-primary" onClick={() => setOpen(true)}><Plus size={16} /> حوالهٔ جدید</button>} />
 
       <div className="card">

@@ -191,7 +191,7 @@ export default function Reports() {
 
   return (
     <>
-      <PageHead title="گزارش‌های مالی" desc="ترازنامه، صورت حساب و کمیشن‌ها"
+      <PageHead title="ترازنامه عمومی" desc="ترازنامه، صورت حساب و کمیشن‌ها"
         actions={<><button className="btn" onClick={() => window.print()}><Printer size={15} /> چاپ</button><button className="btn" onClick={doExport} disabled={!data}><Download size={15} /> خروجی</button></>} />
 
       <div className="card" style={{ marginBottom: 16 }}>
