@@ -197,7 +197,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             const isClosed = !!collapsed[group.label];
             return (
               <div className="nav-group" key={group.label}>
-                <button type="button" className={`nav-group-head ${isClosed ? "closed" : ""}`}
+                <button type="button" className={`nav-group-head ${isClosed ? "closed" : ""} ${groupActive ? "group-active" : ""}`}
                   onClick={() => toggleGroup(group.label)} aria-expanded={!isClosed}>
                   <span>{group.label}</span>
                   <ChevronDown size={12} className="chev" />

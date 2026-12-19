@@ -99,7 +99,7 @@ export default function Exchange() {
                       <th className="ltr">سود / نقص</th>
                       <th>سند</th>
                       <th>تفصیل</th>
-                      <th>ثبت‌کننده</th>
+                      <th>به ذریعه</th>
                       <th style={{ width: 58 }}>عملیات</th>
                     </tr>
                   </thead>

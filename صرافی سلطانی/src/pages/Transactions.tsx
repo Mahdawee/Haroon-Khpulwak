@@ -76,14 +76,14 @@ export default function Transactions() {
                     <tr>
                       <th style={{ width: 44 }}>شماره</th>
                       <th>تاریخ</th>
-                      <th>نمبر انتقال</th>
+                      <th>معامله #</th>
                       <th>حساب بنام</th>
                       <th>حساب جمع</th>
                       <th className="ltr">مبلغ بنام</th>
                       <th className="ltr">مبلغ جمع</th>
                       <th>تفصیل</th>
                       <th>وضعیت</th>
-                      <th>ثبت‌کننده</th>
+                      <th>به ذریعه</th>
                       <th style={{ width: 58 }}>عملیات</th>
                     </tr>
                   </thead>

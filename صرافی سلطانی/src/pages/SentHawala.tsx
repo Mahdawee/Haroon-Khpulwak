@@ -76,7 +76,7 @@ export default function SentHawala() {
                       <th>ولایت</th>
                       <th>از حساب</th>
                       <th>به حساب</th>
-                      <th>نمبر حواله</th>
+                      <th>#Hawala</th>
                       <th className="ltr">مبلغ</th>
                       <th className="ltr">نرخ</th>
                       <th className="ltr">مبلغ تبادله</th>

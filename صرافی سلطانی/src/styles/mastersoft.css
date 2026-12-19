@@ -1498,3 +1498,14 @@ table.tbl.stmt-tbl th, table.tbl.balance th { background: #1b1b28 !important; co
 .user-chip span { color: #7e8299 !important; }
 .user-chip .avatar { background: #e8faf7 !important; color: #0a9688 !important; }
 .sidebar-close { display: none !important; }
+.nav-group-head.group-active { background: #7e8299 !important; color: #fff !important; }
+.nav-group-head.group-active .chev { color: #fff; }
+
+/* دکمه‌های کوچک عملیات جدول، مثل table-action-td در custom.css */
+table.tbl .act, table.tbl .tbl-act .act {
+  width: 22px; height: 22px; border-radius: 50% !important; display: inline-grid; place-items: center;
+  border: 0 !important; padding: 0; background: #f3f6f9; color: #3699ff;
+}
+table.tbl .act svg { width: 11px; height: 11px; }
+table.tbl .act.danger, table.tbl .act-del { background: #ffe2e5 !important; color: #f64e60 !important; }
+table.tbl .act-view { background: #fff4de !important; color: #ffa800 !important; }

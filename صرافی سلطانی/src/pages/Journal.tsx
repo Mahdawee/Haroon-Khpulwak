@@ -137,11 +137,11 @@ export default function Journal() {
                   <tbody>
                     {data.rows.map((j, i) => {
                       const credit = j.transaction_type === "credit";
-                      const ccyName = credit ? j.recieved_currency_name : j.paid_currency_name;
+                      const ccyName = j.ccy_name || (credit ? j.recieved_currency : j.paid_currency) || "";
                       const time = (j.created_at || "").slice(11, 19);
                       return (
                         <tr key={j.uid} className={credit ? "ms-row-credit" : "ms-row-debit"}>
-                          <td>{50000 + (page - 1) * 25 + i + 1}</td>
+                          <td>{60000 + (page - 1) * 25 + i + 1}</td>
                           <td>
                             <div className="ms-date-cell">
                               <span dir="ltr">{j.journal_date}</span>
