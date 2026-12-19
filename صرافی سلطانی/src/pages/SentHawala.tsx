@@ -168,18 +168,22 @@ function SentModal({ open, onClose, currencies, customers, company, onSaved }: {
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [queue, setQueue] = useState<any[]>([]);
   const defaultCcy = currencies.find((c) => c.is_high)?.uid || currencies[0]?.uid || "";
-  const [f, setF] = useState<any>({
+  const blank = () => ({
     date: todaySql(), hawalaType: "sent_hawala_cash", hawalaIsRate: "simple",
     fromAccount: "", toAccount: "", hawalaNum: "", sender: "", receiver: "",
     sendCurrency: defaultCcy, sendAmount: "", recCurrency: defaultCcy, recAmount: "",
-    rate: "1", formula: "multiply", commission: "", description: "", province: "",
+    rate: "1", formula: "multiply", commission: "", debitCommission: "",
+    creditCommissionCurrency: defaultCcy, debitCommissionCurrency: defaultCcy,
+    description: "", province: "",
   });
+  const [f, setF] = useState<any>(blank());
 
   useEffect(() => {
     if (!open) return;
-    nextNumber("sent_hawala", "hawala_num").then((n) => setF((x: any) => ({ ...x, hawalaNum: n })));
-    setF((x: any) => ({ ...x, date: todaySql(), fromAccount: "", toAccount: "", sender: "", receiver: "", sendAmount: "", recAmount: "", commission: "", description: "" }));
+    setQueue([]);
+    nextNumber("sent_hawala", "hawala_num").then((n) => setF({ ...blank(), hawalaNum: n }));
   }, [open]);
 
   const set = (k: string, v: any) => setF((x: any) => ({ ...x, [k]: v }));
@@ -192,89 +196,163 @@ function SentModal({ open, onClose, currencies, customers, company, onSaved }: {
     return round2(f.formula === "multiply" ? num(f.sendAmount) * r : num(f.sendAmount) / r);
   }, [f.sendAmount, f.rate, f.formula, isExchange]);
 
+  const nameOf = (uid: string) => customers.find((c) => c.uid === uid)?.name_full || uid || "—";
+  const ccyName = (uid: string) => currencies.find((c) => c.uid === uid)?.name || "—";
+
+  function addRow() {
+    if (!f.sender || !f.receiver) return toast.push("نام فرستنده و گیرنده ضروری است", "error");
+    if (!f.hawalaNum) return toast.push("نمبر حواله ضروری است", "error");
+    if (!num(f.sendAmount)) return toast.push("مبلغ ارسالی را وارد کنید", "error");
+    if (f.hawalaType === "sent_hawala_account" && !f.fromAccount) return toast.push("حساب مبدأ را انتخاب کنید", "error");
+    setQueue((q) => [...q, { ...f, recAmount: isExchange ? computedRec : num(f.sendAmount) }]);
+    setF((x: any) => ({ ...x, hawalaNum: String(Number(x.hawalaNum || 0) + 1), sender: "", receiver: "", sendAmount: "", recAmount: "", commission: "", debitCommission: "", description: "" }));
+  }
+
   async function submit() {
+    if (!queue.length) return toast.push("حداقل یک حواله را به لیست اضافه کنید", "error");
     setBusy(true);
     try {
-      const n = await createSentHawala([{
-        date: f.date, hawalaType: f.hawalaType, hawalaIsRate: f.hawalaIsRate,
-        fromAccount: f.hawalaType === "sent_hawala_cash" ? company.uid : f.fromAccount,
-        toAccount: f.toAccount || undefined, hawalaNum: f.hawalaNum, sender: f.sender, receiver: f.receiver,
-        sendCurrency: f.sendCurrency, sendAmount: num(f.sendAmount),
-        recCurrency: isExchange ? (f.recCurrency || f.sendCurrency) : f.sendCurrency,
-        recAmount: isExchange ? computedRec : num(f.sendAmount),
-        rate: isExchange ? num(f.rate) : 1, formula: f.formula,
-        creditCommissionCurrency: f.sendCurrency, creditCommission: num(f.commission),
-        description: f.description, province: f.province,
-      }]);
+      const n = await createSentHawala(queue.map((r) => ({
+        date: r.date, hawalaType: r.hawalaType, hawalaIsRate: r.hawalaIsRate,
+        fromAccount: r.hawalaType === "sent_hawala_cash" ? company.uid : r.fromAccount,
+        toAccount: r.toAccount || undefined, hawalaNum: r.hawalaNum, sender: r.sender, receiver: r.receiver,
+        sendCurrency: r.sendCurrency, sendAmount: num(r.sendAmount),
+        recCurrency: r.hawalaIsRate === "exchange" ? (r.recCurrency || r.sendCurrency) : r.sendCurrency,
+        recAmount: r.hawalaIsRate === "exchange" ? num(r.recAmount) : num(r.sendAmount),
+        rate: r.hawalaIsRate === "exchange" ? num(r.rate) : 1, formula: r.formula,
+        creditCommissionCurrency: r.creditCommissionCurrency || r.sendCurrency, creditCommission: num(r.commission),
+        debitCommissionCurrency: r.debitCommissionCurrency || r.sendCurrency, debitCommission: num(r.debitCommission),
+        description: r.description, province: r.province,
+      })));
       toast.push(`${n} حوالهٔ ارسالی ثبت شد`);
+      setQueue([]);
       onSaved(); onClose();
     } catch (e: any) { toast.push(String(e?.message || e), "error"); } finally { setBusy(false); }
   }
 
   return (
-    <Modal open={open} onClose={onClose} size="lg" title="ثبت حوالهٔ ارسالی" sub="از صندوق یا حساب مشتری"
-      footer={<><button className="btn btn-primary" disabled={busy} onClick={submit}>{busy ? <span className="spinner light" /> : <Send size={15} />} ثبت حواله</button><button className="btn" onClick={onClose}>انصراف</button></>}>
-      <div className="grid grid-3" style={{ marginBottom: 12 }}>
-        <Field label="تاریخ" req><input className="input" type="date" value={f.date} onChange={(e) => set("date", e.target.value)} /></Field>
-        <Field label="نمبر حواله" req><input className="input ltr" inputMode="numeric" value={f.hawalaNum} onChange={(e) => set("hawalaNum", e.target.value)} /></Field>
-        <Field label="نوعیت"><select className="select" value={f.hawalaType} onChange={(e) => set("hawalaType", e.target.value)}>
-          <option value="sent_hawala_cash">نقده — از صندوق شرکت</option>
-          <option value="sent_hawala_account">از حساب مشتری</option>
-        </select></Field>
-      </div>
-
-      <div className="grid grid-2" style={{ marginBottom: 12 }}>
-        {f.hawalaType === "sent_hawala_cash" ? (
-          <Field label="از حساب"><input className="input" readOnly value={company.name} style={{ background: "var(--paper)" }} /></Field>
-        ) : (
-          <Field label="از حساب" req><CustomerPicker customers={customers} value={f.fromAccount} onChange={(v) => set("fromAccount", v)} /></Field>
-        )}
-        <Field label="به حساب (نمایندگی/گیرنده)"><CustomerPicker customers={customers} value={f.toAccount} onChange={(v) => set("toAccount", v)} /></Field>
-      </div>
-
-      <div className="grid grid-2" style={{ marginBottom: 12 }}>
-        <Field label="نام فرستنده" req><input className="input" value={f.sender} onChange={(e) => set("sender", e.target.value)} placeholder="نام کامل فرستنده" /></Field>
-        <Field label="نام گیرنده" req><input className="input" value={f.receiver} onChange={(e) => set("receiver", e.target.value)} placeholder="نام کامل گیرنده" /></Field>
-      </div>
-
-      <div className="grid grid-2" style={{ marginBottom: 12 }}>
-        <div style={{ background: "var(--paper)", padding: 12, borderRadius: 12 }}>
-          <div className="section-title" style={{ marginTop: 0 }}>مبلغ ارسال</div>
-          <div className="field-row">
-            <Field label="ارز"><select className="select" value={f.sendCurrency} onChange={(e) => { set("sendCurrency", e.target.value); if (!isExchange) set("recCurrency", e.target.value); }}>
-              {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
-            </select></Field>
-            <Field label="مبلغ"><input className="input ltr" inputMode="decimal" value={f.sendAmount} onChange={(e) => set("sendAmount", e.target.value)} placeholder="0" /></Field>
-          </div>
+    <Modal open={open} onClose={onClose} size="lg" title="ورودی حواله های ارسالی"
+      footer={<button className="entry-submit" disabled={busy} onClick={submit}>{busy ? <span className="spinner light" /> : "ثبت"}</button>}>
+      <div className="entry-modal">
+        <div className="entry-grid">
+          <Field label="تبادله/ساده؟">
+            <select className="select" value={f.hawalaIsRate} onChange={(e) => set("hawalaIsRate", e.target.value)}>
+              <option value="simple">ساده</option><option value="exchange">تبادله</option>
+            </select>
+          </Field>
+          <Field label="حسابی/نقده؟">
+            <select className="select" value={f.hawalaType} onChange={(e) => set("hawalaType", e.target.value)}>
+              <option value="sent_hawala_cash">نقده</option><option value="sent_hawala_account">حسابی</option>
+            </select>
+          </Field>
+          <Field label="ولایت"><input className="input" placeholder="ولایت" value={f.province} onChange={(e) => set("province", e.target.value)} /></Field>
+          <Field label="جزئیات"><input className="input" placeholder="جزئیات" value={f.description} onChange={(e) => set("description", e.target.value)} /></Field>
         </div>
-        <div style={{ background: "var(--paper)", padding: 12, borderRadius: 12 }}>
-          <div className="section-title" style={{ marginTop: 0 }}>مبلغ دریافت</div>
-          <div className="field-row">
-            <Field label="نوعیت نرخ"><select className="select" value={f.hawalaIsRate} onChange={(e) => set("hawalaIsRate", e.target.value)}>
-              <option value="simple">ساده (هم‌ارز)</option><option value="exchange">تبادله‌ای</option>
-            </select></Field>
-            <Field label="ارز"><select className="select" value={f.hawalaIsRate === "simple" ? f.sendCurrency : f.recCurrency} disabled={f.hawalaIsRate === "simple"}
-              onChange={(e) => set("recCurrency", e.target.value)}>
-              {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
-            </select></Field>
-          </div>
-          {isExchange && (
-            <div className="field-row" style={{ marginTop: 8 }}>
-              <Field label="نرخ"><input className="input ltr" value={f.rate} onChange={(e) => set("rate", e.target.value)} /></Field>
-              <Field label="مبلغ دریافت (محاسبه)"><input className="input ltr" readOnly value={computedRec || ""} style={{ background: "#fff" }} /></Field>
+
+        <div className="entry-grid" style={{ marginTop: 10 }}>
+          <Field label="تاریخ"><input className="input ltr" type="date" value={f.date} onChange={(e) => set("date", e.target.value)} /></Field>
+          <Field label="نمبرحواله"><input className="input ltr" inputMode="numeric" value={f.hawalaNum} onChange={(e) => set("hawalaNum", e.target.value)} /></Field>
+          <Field label="نام فرستنده"><input className="input" value={f.sender} onChange={(e) => set("sender", e.target.value)} /></Field>
+          <Field label="نام گیرنده"><input className="input" value={f.receiver} onChange={(e) => set("receiver", e.target.value)} /></Field>
+        </div>
+
+        <div className="entry-grid entry-grid-2" style={{ marginTop: 14 }}>
+          <div className="group-box">
+            <div className="group-box-head">مبلغ گرفته شده از مشتری برای حواله کردن</div>
+            <div className="entry-grid entry-grid-2">
+              <Field label="از ارسال شده">
+                <select className="select" value={f.sendCurrency} onChange={(e) => { set("sendCurrency", e.target.value); if (!isExchange) set("recCurrency", e.target.value); }}>
+                  <option value="">--انتخاب--</option>
+                  {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
+                </select>
+              </Field>
+              <Field label="مبلغ ارسالی"><input className="input ltr" inputMode="decimal" placeholder="0" value={f.sendAmount} onChange={(e) => set("sendAmount", e.target.value)} /></Field>
             </div>
-          )}
+          </div>
+          <div className="group-box">
+            <div className="group-box-head">مبلغ تبادله شده برای اجرا نمودن</div>
+            <div className="entry-grid entry-grid-2">
+              <Field label="ارز تبادله">
+                <select className="select" value={isExchange ? f.recCurrency : f.sendCurrency} disabled={!isExchange}
+                  onChange={(e) => set("recCurrency", e.target.value)}>
+                  {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
+                </select>
+              </Field>
+              <Field label="مبلغ تبادله شده">
+                <input className="input ltr" inputMode="decimal" placeholder="0" value={isExchange ? (f.recAmount || computedRec) : f.sendAmount}
+                  onChange={(e) => set("recAmount", e.target.value)} disabled={!isExchange} />
+              </Field>
+            </div>
+            {isExchange && (
+              <div className="entry-grid entry-grid-2" style={{ marginTop: 8 }}>
+                <Field label="نرخ"><input className="input ltr" value={f.rate} onChange={(e) => set("rate", e.target.value)} /></Field>
+                <Field label="فارمول">
+                  <select className="select" value={f.formula} onChange={(e) => set("formula", e.target.value)}>
+                    <option value="multiply">ضرب (×)</option><option value="divide">تقسیم (÷)</option>
+                  </select>
+                </Field>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="entry-grid entry-grid-2" style={{ marginTop: 10 }}>
+          <Field label="از کجا">
+            {f.hawalaType === "sent_hawala_cash"
+              ? <input className="input" readOnly value={company.name} />
+              : <CustomerPicker customers={customers} value={f.fromAccount} onChange={(v) => set("fromAccount", v)} allowEmpty={false} />}
+          </Field>
+          <Field label="به کجا"><CustomerPicker customers={customers} value={f.toAccount} onChange={(v) => set("toAccount", v)} /></Field>
+        </div>
+
+        <div className="entry-grid" style={{ marginTop: 10, alignItems: "end" }}>
+          <Field label="از کمیشن رسید">
+            <select className="select" value={f.creditCommissionCurrency} onChange={(e) => set("creditCommissionCurrency", e.target.value)}>
+              <option value="">--انتخاب--</option>
+              {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
+            </select>
+          </Field>
+          <Field label="مبلغ کمیشن رسید"><input className="input ltr" inputMode="decimal" placeholder="0" value={f.commission} onChange={(e) => set("commission", e.target.value)} /></Field>
+          <Field label="از کمیشن برد">
+            <select className="select" value={f.debitCommissionCurrency} onChange={(e) => set("debitCommissionCurrency", e.target.value)}>
+              <option value="">--انتخاب--</option>
+              {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
+            </select>
+          </Field>
+          <Field label="مبلغ کمیشن برد"><input className="input ltr" inputMode="decimal" placeholder="0" value={f.debitCommission} onChange={(e) => set("debitCommission", e.target.value)} /></Field>
+        </div>
+
+        <div style={{ marginTop: 12 }}>
+          <button type="button" className="btn btn-primary" onClick={addRow}>Add</button>
+        </div>
+
+        <div className="entry-table-wrap" style={{ marginTop: 10 }}>
+          <table className="tbl">
+            <thead>
+              <tr><th>#</th><th>حواله</th><th>فرستنده</th><th>گیرنده</th><th>مبلغ ارسال</th><th>نرخ</th><th>از حساب</th><th>به حساب</th><th>کمیشن رسید</th><th>کمیشن برد</th><th>تاریخ</th><th>حذف</th></tr>
+            </thead>
+            <tbody>
+              {queue.map((r, i) => (
+                <tr key={i}>
+                  <td>{i + 1}</td>
+                  <td className="ltr">{r.hawalaNum}</td>
+                  <td>{r.sender}</td>
+                  <td>{r.receiver}</td>
+                  <td className="ltr money">{fmt(r.sendAmount)} <small>{ccyName(r.sendCurrency)}</small></td>
+                  <td className="ltr">{r.hawalaIsRate === "exchange" ? fmt(r.rate, 2) : "—"}</td>
+                  <td>{r.hawalaType === "sent_hawala_cash" ? company.name : nameOf(r.fromAccount)}</td>
+                  <td>{nameOf(r.toAccount)}</td>
+                  <td className="ltr">{fmt(r.commission)}</td>
+                  <td className="ltr">{fmt(r.debitCommission)}</td>
+                  <td className="ltr">{r.date}</td>
+                  <td><button className="act danger" type="button" onClick={() => setQueue((q) => q.filter((_, k) => k !== i))}><Trash2 size={12} /></button></td>
+                </tr>
+              ))}
+              {!queue.length && <tr><td colSpan={12} style={{ color: "var(--m-muted)", padding: 16 }}>هنوز حواله‌ای به لیست اضافه نشده است</td></tr>}
+            </tbody>
+          </table>
         </div>
       </div>
-
-      <div className="grid grid-3">
-        <Field label="کمیشن" hint="به ارز ارسال"><input className="input ltr" inputMode="decimal" value={f.commission} onChange={(e) => set("commission", e.target.value)} placeholder="0" /></Field>
-        <Field label="ولایت"><input className="input" value={f.province} onChange={(e) => set("province", e.target.value)} placeholder="مثلاً هرات" /></Field>
-        <Field label="فارمول"><select className="select" value={f.formula} onChange={(e) => set("formula", e.target.value)}>
-          <option value="multiply">ضرب (×)</option><option value="divide">تقسیم (÷)</option>
-        </select></Field>
-      </div>
-      <Field label="شرح" style={{ marginTop: 12 }}><textarea className="input" value={f.description} onChange={(e) => set("description", e.target.value)} /></Field>
     </Modal>
   );
 }

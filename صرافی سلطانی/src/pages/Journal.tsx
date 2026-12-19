@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { Calculator, Plus, ReceiptText, Trash2, Eye, X, ArrowLeftRight, Filter, Download } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Plus, ReceiptText, Trash2, Eye, X, Filter, Download } from "lucide-react";
 import { useApp, loadCustomersForPicker } from "../state/app";
 import { useAsync, useDebounced } from "../lib/hooks";
 import { journalList } from "../db/queries";
@@ -207,214 +207,124 @@ function NewJournalModal({ open, onClose, currencies, company, customers, onSave
   open: boolean; onClose: () => void; currencies: any[]; company: any; customers: any[]; onSaved: () => void;
 }) {
   const toast = useToast();
-  const [mode, setMode] = useState<"simple" | "exchange">("simple");
-  const [date, setDate] = useState(todaySql());
-  const [rows, setRows] = useState<Row[]>([{ account: "", transType: "credit", currency: "", amount: "", description: "" }]);
+  const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
+  const [date, setDate] = useState(todaySql());
   const [mashkok, setMashkok] = useState(false);
   const [comm, setComm] = useState(false);
-
-  const [ex, setEx] = useState({
-    account: "", transType: "credit" as "credit" | "debit",
-    paidCurrency: "", paidAmount: "", recCurrency: "", recAmount: "",
-    rate: "", formula: "multiply" as "multiply" | "divide", description: "",
-  });
+  const [queue, setQueue] = useState<Row[]>([]);
+  const blank = () => ({ account: "", transType: "credit" as const, currency: currencies[0]?.uid || "", amount: "", description: "" });
+  const [entry, setEntry] = useState<Row>(blank());
+  const set = (k: keyof Row, v: any) => setEntry((x) => ({ ...x, [k]: v }));
 
   useEffect(() => {
-    if (open) {
-      setDate(todaySql());
-      setRows([{ account: "", transType: "credit", currency: currencies[0]?.uid || "", amount: "", description: "" }]);
-      setEx((e) => ({ ...e, paidCurrency: currencies.find((c) => c.is_high)?.uid || currencies[0]?.uid || "", recCurrency: currencies.find((c) => c.is_afghani)?.uid || currencies[1]?.uid || "" }));
-    }
-  }, [open, currencies]);
+    if (!open) return;
+    setDate(todaySql());
+    setQueue([]);
+    setEntry(blank());
+    setMashkok(false); setComm(false);
+  }, [open]);
 
-  const setRow = (i: number, patch: Partial<Row>) => setRows((rs) => rs.map((r, k) => k === i ? { ...r, ...patch } : r));
+  const nameOf = (uid: string) => customers.find((c) => c.uid === uid)?.name_full || uid || "—";
+  const ccyName = (uid: string) => currencies.find((c) => c.uid === uid)?.name || "—";
 
-  const exCalc = useMemo(() => {
-    const rate = num(ex.rate);
-    const p = num(ex.paidAmount);
-    const r = num(ex.recAmount);
-    const mult = ex.formula === "multiply";
-    let computed = 0;
-    if (rate > 0) {
-      if (ex.transType === "credit" && r > 0) computed = mult ? r * rate : r / rate;
-      if (ex.transType === "debit" && p > 0) computed = mult ? p * rate : p / rate;
-    }
-    return computed ? round2(computed) : 0;
-  }, [ex]);
-
-  function addExchangeRow() {
-    if (!ex.account) { toast.push("حساب را انتخاب کنید", "error"); return; }
-    if (!ex.paidCurrency || !ex.recCurrency || ex.paidCurrency === ex.recCurrency) { toast.push("ارز برد و رسید باید متفاوت باشند", "error"); return; }
-    let p = num(ex.paidAmount), r = num(ex.recAmount);
-    if (!p && r) p = exCalc;
-    if (!r && p) r = exCalc;
-    if (!p || !r) { toast.push("مبلغ و نرخ را وارد کنید", "error"); return; }
-    // ذخیرهٔ اطلاعات تبادل در صف ثبت
-    setExchangeQueue((qs) => [...qs, { ...ex, paidAmount: String(p), recAmount: String(r) }]);
-    setEx((e) => ({ ...e, paidAmount: "", recAmount: "", rate: "", description: "" }));
+  function addRow() {
+    if (!entry.account) return toast.push("حساب را انتخاب کنید", "error");
+    if (!entry.currency) return toast.push("واحد پول را انتخاب کنید", "error");
+    if (!num(entry.amount)) return toast.push("مبلغ را وارد کنید", "error");
+    setQueue((q) => [...q, entry]);
+    setEntry({ ...blank(), transType: entry.transType, currency: entry.currency, account: entry.account });
   }
 
-  const [exchangeQueue, setExchangeQueue] = useState<any[]>([]);
-
   async function submit() {
+    if (!queue.length) return toast.push("حداقل یک قلم را به لیست اضافه کنید", "error");
     setBusy(true);
     try {
-      let count = 0;
-      if (mode === "simple") {
-        const payload: JournalInput[] = rows.filter((r) => r.account && num(r.amount) > 0 && r.currency).map((r) => ({
-          date, transType: r.transType, account: r.account, journalType: "simple",
-          currency: r.currency, amount: num(r.amount), description: r.description, mashkok, comm,
-        }));
-        if (!payload.length) { toast.push("حداقل یک ردیف کامل وارد کنید", "error"); return; }
-        count = await createJournal(payload);
-      } else {
-        if (!exchangeQueue.length) { toast.push("حداقل یک ردیف تبادله اضافه کنید", "error"); return; }
-        count = await createJournal(exchangeQueue.map((x) => ({
-          date, transType: x.transType, account: x.account, journalType: "exchange",
-          paidCurrency: x.paidCurrency, paidAmount: num(x.paidAmount),
-          recCurrency: x.recCurrency, recAmount: num(x.recAmount),
-          rate: num(x.rate), formula: x.formula, description: x.description, mashkok, comm,
-        })));
-      }
+      const payload: JournalInput[] = queue.map((r) => ({
+        date, transType: r.transType, account: r.account, journalType: "simple",
+        currency: r.currency, amount: num(r.amount), description: r.description, mashkok, comm,
+      }));
+      const count = await createJournal(payload);
       toast.push(`${count.toLocaleString("fa-AF")} سند ژورنال ثبت شد`);
-      setExchangeQueue([]);
+      setQueue([]);
       onSaved(); onClose();
     } catch (e: any) {
       toast.push(String(e?.message || e), "error");
     } finally { setBusy(false); }
   }
 
-  const total = rows.reduce((s, r) => s + num(r.amount), 0);
+  const totalCredit = queue.filter((r) => r.transType === "credit").reduce((s, r) => s + num(r.amount), 0);
+  const totalDebit = queue.filter((r) => r.transType === "debit").reduce((s, r) => s + num(r.amount), 0);
 
   return (
-    <Modal open={open} onClose={onClose} size="lg" title="ثبت سند جدید ژورنال" sub="جمع = رسیدگی / بنام = بردگی"
-      footer={
-        <>
-          <button className="btn btn-primary" disabled={busy} onClick={submit}>
-            {busy ? <span className="spinner light" /> : <ReceiptText size={15} />} ثبت در دفتر
+    <Modal open={open} onClose={onClose} size="lg" title="مطلب ثبت شده در روزنامه، قلم روزنامه، دفتر روزنامه"
+      footer={<button className="entry-submit" disabled={busy} onClick={submit}>{busy ? <span className="spinner light" /> : "ثبت"}</button>}>
+      <div className="entry-modal">
+        <div className="entry-grid entry-grid-3" style={{ marginBottom: 12, alignItems: "end" }}>
+          <div className="entry-balance-line" style={{ alignItems: "flex-start" }}>
+            <span>موجودی حساب جمع</span>
+          </div>
+          <div className="entry-balance-line"><span>موجودی حساب بنام</span></div>
+          <button type="button" className="customer-add-card" onClick={() => { onClose(); navigate("/customers?new=1"); }}>
+            <span className="plus">+</span>
+            <span>ثبت مشتری<br />متفرقه</span>
           </button>
-          <button className="btn" onClick={onClose}>انصراف</button>
-          <div className="spacer" />
-          <div style={{ fontSize: 11, color: "var(--muted)" }}>جمع ردیف‌ها: <b dir="ltr">{fmt(total)}</b></div>
-        </>
-      }>
-      <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-        <div className="seg">
-          <button className={mode === "simple" ? "active" : ""} onClick={() => setMode("simple")}>ساده</button>
-          <button className={mode === "exchange" ? "active" : ""} onClick={() => setMode("exchange")}>تبادله</button>
         </div>
-        <div style={{ flex: 1 }} />
-        <Field label="تاریخ سند" style={{ width: 160 }}>
-          <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </Field>
-      </div>
 
-      {mode === "simple" ? (
-        <>
-          <div className="rows-editor">
-            <div className="head">
-              <span>حساب</span><span>نوع</span><span>ارز</span><span>مبلغ</span><span />
-            </div>
-            {rows.map((r, i) => (
-              <div className="row" key={i}>
-                <CustomerPicker customers={customers} value={r.account} onChange={(v) => setRow(i, { account: v })} />
-                <select className="select" value={r.transType} onChange={(e) => setRow(i, { transType: e.target.value as any })}>
-                  <option value="credit">جمع (رسید)</option>
-                  <option value="debit">بنام (برد)</option>
-                </select>
-                <select className="select" value={r.currency} onChange={(e) => setRow(i, { currency: e.target.value })}>
-                  <option value="">ارز</option>
-                  {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
-                </select>
-                <input className="input ltr" inputMode="decimal" placeholder="0" value={r.amount} onChange={(e) => setRow(i, { amount: e.target.value })} />
-                <button className="icon-x" onClick={() => setRows((rs) => rs.length > 1 ? rs.filter((_, k) => k !== i) : rs)}><X size={14} /></button>
-              </div>
-            ))}
-          </div>
-          <button className="btn btn-sm" style={{ marginTop: 8 }} onClick={() => setRows((rs) => [...rs, { account: rs[rs.length - 1]?.account || "", transType: "credit", currency: rs[rs.length - 1]?.currency || currencies[0]?.uid || "", amount: "", description: "" }])}>
-            <Plus size={14} /> افزودن ردیف
-          </button>
-          <div style={{ marginTop: 12 }}>
-            <Field label="شرح (برای همهٔ ردیف‌ها)">
-              <input className="input" value={rows[0]?.description || ""} onChange={(e) => setRows((rs) => rs.map((r) => ({ ...r, description: e.target.value })))} placeholder="مثلاً رسیدگی نقدی — جلد ۱۵" />
-            </Field>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="grid grid-2" style={{ marginBottom: 12 }}>
-            <Field label="حساب" req>
-              <CustomerPicker customers={customers} value={ex.account} onChange={(v) => setEx({ ...ex, account: v })} />
-            </Field>
-            <Field label="نوع ورودی" req>
-              <select className="select" value={ex.transType} onChange={(e) => setEx({ ...ex, transType: e.target.value as any })}>
-                <option value="credit">جمع — مبلغ رسید را مشتری می‌دهد</option>
-                <option value="debit">بنام — مبلغ برد را مشتری می‌گیرد</option>
-              </select>
-            </Field>
-          </div>
-          <div className="grid grid-2" style={{ marginBottom: 12 }}>
-            <div style={{ background: "var(--paper)", padding: 12, borderRadius: 12 }}>
-              <div className="section-title" style={{ marginTop: 0 }}>طرف برد (paid)</div>
-              <div className="field-row">
-                <Field label="ارز برد"><select className="select" value={ex.paidCurrency} onChange={(e) => setEx({ ...ex, paidCurrency: e.target.value })}>
-                  <option value="">انتخاب</option>{currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
-                </select></Field>
-                <Field label="مبلغ برد"><input className="input ltr" value={ex.paidAmount} onChange={(e) => setEx({ ...ex, paidAmount: e.target.value })} placeholder="0" /></Field>
-              </div>
-            </div>
-            <div style={{ background: "var(--paper)", padding: 12, borderRadius: 12 }}>
-              <div className="section-title" style={{ marginTop: 0 }}>طرف رسید (received)</div>
-              <div className="field-row">
-                <Field label="ارز رسید"><select className="select" value={ex.recCurrency} onChange={(e) => setEx({ ...ex, recCurrency: e.target.value })}>
-                  <option value="">انتخاب</option>{currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
-                </select></Field>
-                <Field label="مبلغ رسید"><input className="input ltr" value={ex.recAmount} onChange={(e) => setEx({ ...ex, recAmount: e.target.value })} placeholder="0" /></Field>
-              </div>
-            </div>
-          </div>
-          <div className="field-row-3" style={{ marginBottom: 12 }}>
-            <Field label="نرخ"><input className="input ltr" value={ex.rate} onChange={(e) => setEx({ ...ex, rate: e.target.value })} placeholder="0.00" /></Field>
-            <Field label="فارمول"><select className="select" value={ex.formula} onChange={(e) => setEx({ ...ex, formula: e.target.value as any })}>
-              <option value="multiply">ضرب (×)</option><option value="divide">تقسیم (÷)</option>
-            </select></Field>
-            <Field label="مبلغ محاسبه‌شده"><input className="input ltr" readOnly value={exCalc || ""} placeholder="—" style={{ background: "var(--paper)" }} /></Field>
-          </div>
-          <Field label="شرح"><input className="input" value={ex.description} onChange={(e) => setEx({ ...ex, description: e.target.value })} /></Field>
-          <button className="btn btn-gold" style={{ marginTop: 10 }} onClick={addExchangeRow}><Calculator size={15} /> افزودن به لیست ثبت</button>
-          {exchangeQueue.length > 0 && (
-            <div className="table-wrap" style={{ marginTop: 12, border: "1px solid var(--line)", borderRadius: 10 }}>
-              <table className="tbl">
-                <thead><tr><th>حساب</th><th>نوع</th><th>برد</th><th>رسید</th><th>نرخ</th><th /></tr></thead>
-                <tbody>
-                  {exchangeQueue.map((x, i) => (
-                    <tr key={i}>
-                      <td>{customers.find((c) => c.uid === x.account)?.name_full || x.account}</td>
-                      <td><span className={`chip ${x.transType === "credit" ? "green" : "red"}`}>{x.transType === "credit" ? "جمع" : "بنام"}</span></td>
-                      <td className="ltr">{fmt(x.paidAmount)}</td>
-                      <td className="ltr">{fmt(x.recAmount)}</td>
-                      <td className="ltr">{fmt(x.rate, 2)}</td>
-                      <td><button className="icon-x" onClick={() => setExchangeQueue((q) => q.filter((_, k) => k !== i))}><Trash2 size={13} /></button></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
-      )}
+        <div className="entry-grid entry-grid-3">
+          <Field label="تاریخ"><input className="input ltr" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+          <Field label="تایپ کردن">
+            <select className="select" value={entry.transType} onChange={(e) => set("transType", e.target.value)}>
+              <option value="credit">جمع</option>
+              <option value="debit">بنام</option>
+            </select>
+          </Field>
+          <Field label="حساب"><CustomerPicker customers={customers} value={entry.account} onChange={(v) => set("account", v)} allowEmpty={false} /></Field>
+        </div>
 
-      <div style={{ display: "flex", gap: 18, marginTop: 14 }}>
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11 }}>
-          <input type="checkbox" checked={mashkok} onChange={(e) => setMashkok(e.target.checked)} /> معاملهٔ مشکوک
-        </label>
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11 }}>
-          <input type="checkbox" checked={comm} onChange={(e) => setComm(e.target.checked)} /> دارای کمیشن
-        </label>
-      </div>
-      <div className="notice info" style={{ marginTop: 12 }}>
-        <div>در حالت ساده، «جمع» مبلغ رسیدگی (به صرافی) و «بنام» مبلغ بردگی (از صرافی) است. در حالت تبادله، هر دو طرف برد و رسید در یک سند ثبت می‌شوند و قید شرکت نیز خودکار ایجاد می‌گردد.</div>
+        <div className="entry-grid entry-grid-3" style={{ marginTop: 10 }}>
+          <Field label="واحد پول">
+            <select className="select" value={entry.currency} onChange={(e) => set("currency", e.target.value)}>
+              <option value="">--انتخاب--</option>
+              {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
+            </select>
+          </Field>
+          <Field label="مبلغ"><input className="input ltr" inputMode="decimal" placeholder="مبلغ" value={entry.amount} onChange={(e) => set("amount", e.target.value)} /></Field>
+          <Field label="شرح"><textarea className="input" rows={2} placeholder="شرح" value={entry.description} onChange={(e) => set("description", e.target.value)} /></Field>
+        </div>
+
+        <div className="check-strip" style={{ marginTop: 12 }}>
+          <label><input type="checkbox" checked={mashkok} onChange={(e) => setMashkok(e.target.checked)} /> همین معامله مشکوک است؟</label>
+          <label><input type="checkbox" checked={comm} onChange={(e) => setComm(e.target.checked)} /> همین معامله مربوط کمیشن است؟</label>
+        </div>
+
+        <button type="button" className="pill-add" style={{ marginTop: 12 }} onClick={addRow}>افزودن به لیست</button>
+
+        <div className="entry-table-wrap">
+          <table className="tbl">
+            <thead><tr><th>تایپ کردن</th><th>حساب</th><th>واحد پول</th><th>مبلغ</th><th>Details</th><th>انجام</th></tr></thead>
+            <tbody>
+              {queue.map((r, i) => (
+                <tr key={i}>
+                  <td><span className={`chip ${r.transType === "credit" ? "green" : "red"}`}>{r.transType === "credit" ? "جمع" : "بنام"}</span></td>
+                  <td>{nameOf(r.account)}</td>
+                  <td>{ccyName(r.currency)}</td>
+                  <td className="ltr money">{fmt(r.amount)}</td>
+                  <td style={{ maxWidth: 220, color: "var(--m-muted)" }}>{r.description || "—"}</td>
+                  <td><button className="act danger" type="button" onClick={() => setQueue((q) => q.filter((_, k) => k !== i))}><Trash2 size={12} /></button></td>
+                </tr>
+              ))}
+              {!queue.length && <tr><td colSpan={6} style={{ color: "var(--m-muted)", padding: 16 }}>هنوز قلمی به لیست اضافه نشده است</td></tr>}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={3} style={{ textAlign: "right" }}>توتل بنام مشتری:</td>
+                <td className="ltr">{fmt(totalDebit)}</td>
+                <td colSpan={2} style={{ textAlign: "left" }}>توتل جمع مشتری: <b className="ltr">{fmt(totalCredit)}</b></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
       </div>
     </Modal>
   );

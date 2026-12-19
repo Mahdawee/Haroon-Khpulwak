@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowDown, ArrowLeftRight, BadgeDollarSign, BarChart3, Bell, BookOpen, CalendarDays,
-  CreditCard, Download, FileSpreadsheet, Grid3X3, Landmark, LayoutDashboard, LogOut, Menu,
+  ChevronDown, CreditCard, Download, FileSpreadsheet, Grid3X3, Landmark, LayoutDashboard, LogOut, Menu,
   MessageSquare, ReceiptText, Search, Settings, SlidersHorizontal, Users, Wallet, X,
   Building2, CircleDollarSign, ArrowDownUp, UserCog, Clock3,
 } from "lucide-react";
@@ -17,6 +17,7 @@ const NAV: any[] = [
   {
     label: "مدیریت",
     items: [
+      { to: "/", label: "داشبورد", icon: LayoutDashboard, end: true },
       { to: "/journal", label: "جمع / بنام", icon: ReceiptText },
       { to: "/roznamcha", label: "روزنامه", icon: BookOpen },
     ],
@@ -115,8 +116,27 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [balanceRows, setBalanceRows] = useState<CurrencyBalance[] | null>(null);
   const [balanceLoading, setBalanceLoading] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = localStorage.getItem("soltani.nav.collapsed");
+      if (raw) return JSON.parse(raw);
+    } catch { /* ignore */ }
+    return { "مدیریت": false, "مدیریت حواله": true, "مدیریت مشتریان": true, "ترازنامه": true, "مصارف": true, "تنظیمات سیستم": true };
+  });
+  const toggleGroup = (label: string) => setCollapsed((c) => {
+    const next = { ...c, [label]: !c[label] };
+    try { localStorage.setItem("soltani.nav.collapsed", JSON.stringify(next)); } catch { /* ignore */ }
+    return next;
+  });
 
   useEffect(() => { setOpen(false); setQuickOpen(false); }, [location.pathname]);
+
+  useEffect(() => {
+    const group = NAV.find((g) => g.items.some((it: any) => String(it.to).split("?")[0] === location.pathname));
+    if (group && collapsed[group.label]) {
+      setCollapsed((c) => ({ ...c, [group.label]: false }));
+    }
+  }, [location.pathname]);
 
   useEffect(() => {
     let alive = true;
@@ -167,32 +187,52 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{branchName}</span>
         </div>
         <nav className="sidebar-nav">
-          {NAV.map((group) => (
-            <div className="nav-group" key={group.label}>
-              <span>{group.label}</span>
-              {group.items.filter((i: any) => !i.admin || user?.role === "admin").map((item: any, idx: number) => {
-                const [path, qs] = String(item.to).split("?");
-                const cur = new URLSearchParams(location.search);
-                const want = new URLSearchParams(qs || "");
-                let active = location.pathname === path;
-                if (active && qs) {
-                  for (const [k, v] of want.entries()) if (cur.get(k) !== v) active = false;
-                } else if (active && !qs && (path === "/customers" || path === "/reports")) {
-                  active = !["new", "temp", "type", "tab"].some((k) => cur.has(k));
-                } else if (active && item.label === "حواله های ارسالی") {
-                  active = !cur.has("status");
-                }
-                return (
-                  <NavLink key={item.to + idx} to={item.to}
-                    onClick={() => setOpen(false)}
-                    className={`nav-item ${active ? "active" : ""}`}>
-                    <item.icon />
-                    {item.label}
-                  </NavLink>
-                );
-              })}
-            </div>
-          ))}
+          {NAV.map((group) => {
+            const items = group.items.filter((i: any) => !i.admin || user?.role === "admin");
+            const groupActive = items.some((it: any) => {
+              const [path, qs] = String(it.to).split("?");
+              if (location.pathname !== path) return false;
+              if (!qs) return true;
+              const cur = new URLSearchParams(location.search);
+              for (const [k, v] of new URLSearchParams(qs).entries()) if (cur.get(k) !== v) return false;
+              return true;
+            });
+            const isClosed = !!collapsed[group.label];
+            return (
+              <div className="nav-group" key={group.label}>
+                <button type="button" className={`nav-group-head ${isClosed ? "closed" : ""}`}
+                  onClick={() => toggleGroup(group.label)} aria-expanded={!isClosed}>
+                  <span>{group.label}</span>
+                  <ChevronDown size={12} className="chev" />
+                </button>
+                {!isClosed && (
+                  <div className="nav-group-items">
+                    {items.map((item: any, idx: number) => {
+                      const [path, qs] = String(item.to).split("?");
+                      const cur = new URLSearchParams(location.search);
+                      const want = new URLSearchParams(qs || "");
+                      let active = location.pathname === path;
+                      if (active && qs) {
+                        for (const [k, v] of want.entries()) if (cur.get(k) !== v) active = false;
+                      } else if (active && !qs && (path === "/customers" || path === "/reports")) {
+                        active = !["new", "temp", "type", "tab"].some((k) => cur.has(k));
+                      } else if (active && item.label === "حواله های ارسالی") {
+                        active = !cur.has("status");
+                      }
+                      return (
+                        <NavLink key={item.to + idx} to={item.to} end={item.end}
+                          onClick={() => setOpen(false)}
+                          className={`nav-item ${active ? "active" : ""}`}>
+                          <item.icon />
+                          {item.label}
+                        </NavLink>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </nav>
         <div className="sidebar-foot">
           <div className="user-chip">

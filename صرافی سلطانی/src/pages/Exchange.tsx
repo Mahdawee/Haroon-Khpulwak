@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowDownUp, Calculator, Plus, Trash2, Eye } from "lucide-react";
+import { AlertTriangle, ArrowDownUp, Calculator, Plus, Trash2, Eye } from "lucide-react";
 import { useApp, loadCustomersForPicker } from "../state/app";
 import { useAsync, useDebounced } from "../lib/hooks";
 import { all, scalar } from "../db/database";
@@ -169,21 +169,25 @@ function ExchangeModal({ open, onClose, currencies, customers, company, onSaved 
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [showCustomerInfo, setShowCustomerInfo] = useState(false);
+  const [info, setInfo] = useState({ name: "", father: "", phone: "", address: "" });
+  const [fileName, setFileName] = useState("");
   const [f, setF] = useState<any>({
-    date: todaySql(), exchangeType: "cash_exchange", purchaseAccount: "", saleAccount: "",
+    date: todaySql(), exchangeType: "account_exchange", salePurchase: "purchase",
+    purchaseAccount: "", saleAccount: "",
     purchaseCurrency: currencies.find((c) => c.is_high)?.uid || "",
     saleCurrency: currencies.find((c) => c.is_afghani)?.uid || currencies[1]?.uid || "",
-    purchaseAmount: "", saleAmount: "", rate: "", description: "", formula: "multiply",
+    purchaseAmount: "", saleAmount: "", rate: "", description: "", formula: "multiply", profitLoss: "",
   });
   const set = (k: string, v: any) => setF((x: any) => ({ ...x, [k]: v }));
 
   useEffect(() => {
-    if (open) {
-      setF((x: any) => ({
-        ...x, date: todaySql(), purchaseAmount: "", saleAmount: "", rate: "", description: "",
-        purchaseAccount: company.uid, saleAccount: company.uid,
-      }));
-    }
+    if (!open) return;
+    setF((x: any) => ({
+      ...x, date: todaySql(), purchaseAmount: "", saleAmount: "", rate: "", description: "", profitLoss: "",
+      purchaseAccount: company.uid, saleAccount: company.uid,
+    }));
+    setShowCustomerInfo(false); setFileName("");
   }, [open, company.uid]);
 
   const computed = useMemo(() => {
@@ -196,12 +200,14 @@ function ExchangeModal({ open, onClose, currencies, customers, company, onSaved 
     return 0;
   }, [f]);
 
+  const nameOf = (uid: string) => customers.find((c) => c.uid === uid)?.name_full || company.name;
+
   async function submit() {
     setBusy(true);
     try {
       const isCash = f.exchangeType === "cash_exchange";
       const n = await createExchange([{
-        date: f.date, exchangeType: f.exchangeType,
+        date: f.date, exchangeType: f.exchangeType, salePurchase: f.salePurchase,
         purchaseCurrency: f.purchaseCurrency, saleCurrency: f.saleCurrency,
         purchaseAmount: num(f.purchaseAmount),
         saleAmount: num(f.saleAmount) || computed,
@@ -209,6 +215,9 @@ function ExchangeModal({ open, onClose, currencies, customers, company, onSaved 
         purchaseAccount: isCash ? company.uid : f.purchaseAccount,
         saleAccount: isCash ? company.uid : f.saleAccount,
         description: f.description,
+        profitLoss: num(f.profitLoss) || 0,
+        profitStatus: num(f.profitLoss) > 0 ? "profit" : num(f.profitLoss) < 0 ? "loss" : "neutral",
+        customerInfo: info.name ? info : undefined,
       }]);
       toast.push(`${n} تبادله ثبت شد`);
       onSaved(); onClose();
@@ -216,61 +225,104 @@ function ExchangeModal({ open, onClose, currencies, customers, company, onSaved 
   }
 
   return (
-    <Modal open={open} onClose={onClose} size="lg" title="ثبت تبادله" sub="خرید و فروش اسعار با محاسبهٔ خودکار"
-      footer={<><button className="btn btn-primary" disabled={busy} onClick={submit}>{busy ? <span className="spinner light" /> : <Calculator size={15} />} ثبت تبادله</button><button className="btn" onClick={onClose}>انصراف</button></>}>
-      <div className="grid grid-3" style={{ marginBottom: 12 }}>
-        <Field label="تاریخ"><input className="input" type="date" value={f.date} onChange={(e) => set("date", e.target.value)} /></Field>
-        <Field label="نوعیت تبادله">
-          <select className="select" value={f.exchangeType} onChange={(e) => {
-            const t = e.target.value; set("exchangeType", t);
-            if (t === "cash_exchange") { set("purchaseAccount", company.uid); set("saleAccount", company.uid); }
-          }}>
-            <option value="cash_exchange">نقده (صندوق شرکت)</option>
-            <option value="account_exchange">از حساب</option>
-            <option value="client_to_client">مشتری به مشتری</option>
-          </select>
-        </Field>
-        <Field label="فارمول"><select className="select" value={f.formula} onChange={(e) => set("formula", e.target.value)}>
-          <option value="multiply">ضرب (×)</option><option value="divide">تقسیم (÷)</option>
-        </select></Field>
-      </div>
-
-      {f.exchangeType !== "cash_exchange" && (
-        <div className="grid grid-2" style={{ marginBottom: 12 }}>
-          <Field label="حساب خریدار" req><CustomerPicker customers={customers} value={f.purchaseAccount} onChange={(v) => set("purchaseAccount", v)} allowEmpty={false} /></Field>
-          <Field label="حساب فروشنده" req><CustomerPicker customers={customers} value={f.saleAccount} onChange={(v) => set("saleAccount", v)} allowEmpty={false} /></Field>
+    <Modal open={open} onClose={onClose} size="lg" title="ورودی تبادل"
+      footer={
+        <div style={{ display: "flex", gap: 8 }}>
+          <button className="btn btn-primary" disabled={busy} onClick={submit}>{busy ? <span className="spinner light" /> : "ثبت"}</button>
+          <button className="btn" onClick={onClose}>بسته کنید</button>
         </div>
-      )}
+      }>
+      <div className="entry-modal">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+          <button type="button" className="customer-add-card pink" onClick={() => setShowCustomerInfo((v) => !v)}>
+            <span className="plus">+</span> درج معلومات مشتری
+          </button>
+          <span style={{ fontSize: 10.5, color: "var(--m-muted)" }}>خرید و فروش اسعار با محاسبهٔ خودکار</span>
+        </div>
 
-      <div className="grid grid-2" style={{ marginBottom: 12 }}>
-        <div style={{ background: "var(--paper)", padding: 12, borderRadius: 12 }}>
-          <div className="section-title" style={{ marginTop: 0 }}>ارز خرید (دریافتی)</div>
-          <div className="field-row">
-            <Field label="ارز"><select className="select" value={f.purchaseCurrency} onChange={(e) => set("purchaseCurrency", e.target.value)}>
+        <div className="entry-grid entry-grid-2" style={{ marginBottom: 10 }}>
+          <div className="entry-balance-line" style={{ alignItems: "flex-start" }}><span>خرید از حساب</span><b>0.00</b></div>
+          <div className="entry-balance-line"><span>فروش به حساب</span><b>0.00</b></div>
+        </div>
+
+        <div className="entry-grid entry-grid-3">
+          <Field label="حساب/نقد؟">
+            <select className="select" value={f.exchangeType} onChange={(e) => {
+              const t = e.target.value; set("exchangeType", t);
+              if (t === "cash_exchange") { set("purchaseAccount", company.uid); set("saleAccount", company.uid); }
+            }}>
+              <option value="account_exchange">تبادله از حساب</option>
+              <option value="cash_exchange">نقده</option>
+              <option value="client_to_client">مشتری به مشتری</option>
+            </select>
+          </Field>
+          <Field label="نوعیت معامله">
+            <select className="select" value={f.salePurchase} onChange={(e) => set("salePurchase", e.target.value)}>
+              <option value="purchase">خرید</option><option value="sale">فروش</option>
+            </select>
+          </Field>
+          <Field label="تاریخ"><input className="input ltr" type="date" value={f.date} onChange={(e) => set("date", e.target.value)} /></Field>
+        </div>
+
+        <div className="entry-grid entry-grid-3" style={{ marginTop: 10 }}>
+          <Field label="خرید از">
+            <select className="select" value={f.purchaseCurrency} onChange={(e) => set("purchaseCurrency", e.target.value)}>
               {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
-            </select></Field>
-            <Field label="مبلغ"><input className="input ltr" value={f.purchaseAmount} onChange={(e) => set("purchaseAmount", e.target.value)} placeholder="0" /></Field>
-          </div>
+            </select>
+          </Field>
+          <Field label="مبلغ خرید"><input className="input ltr" inputMode="decimal" value={f.purchaseAmount} onChange={(e) => set("purchaseAmount", e.target.value)} placeholder="0" /></Field>
+          <Field label="نرخ"><input className="input ltr" inputMode="decimal" value={f.rate} onChange={(e) => set("rate", e.target.value)} placeholder="0.00" /></Field>
         </div>
-        <div style={{ background: "var(--paper)", padding: 12, borderRadius: 12 }}>
-          <div className="section-title" style={{ marginTop: 0 }}>ارز فروش (پرداختی)</div>
-          <div className="field-row">
-            <Field label="ارز"><select className="select" value={f.saleCurrency} onChange={(e) => set("saleCurrency", e.target.value)}>
+
+        <div className="entry-grid entry-grid-3" style={{ marginTop: 10 }}>
+          <Field label="از فروش">
+            <select className="select" value={f.saleCurrency} onChange={(e) => set("saleCurrency", e.target.value)}>
               {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
-            </select></Field>
-            <Field label="مبلغ"><input className="input ltr" value={f.saleAmount} onChange={(e) => set("saleAmount", e.target.value)} placeholder={computed ? String(computed) : "0"} /></Field>
-          </div>
+            </select>
+          </Field>
+          <Field label="مبلغ فروش"><input className="input ltr" inputMode="decimal" value={f.saleAmount} onChange={(e) => set("saleAmount", e.target.value)} placeholder={computed ? String(computed) : "0"} /></Field>
+          <Field label="فارمول">
+            <select className="select" value={f.formula} onChange={(e) => set("formula", e.target.value)}>
+              <option value="multiply">ضرب (×)</option><option value="divide">تقسیم (÷)</option>
+            </select>
+          </Field>
         </div>
-      </div>
 
-      <div className="grid grid-3">
-        <Field label="نرخ" req><input className="input ltr" value={f.rate} onChange={(e) => set("rate", e.target.value)} placeholder="مثلاً 72.50" /></Field>
-        <Field label="مبلغ محاسبه‌شده"><input className="input ltr" readOnly value={computed || ""} style={{ background: "var(--paper)" }} /></Field>
-        <Field label="شرح"><input className="input" value={f.description} onChange={(e) => set("description", e.target.value)} /></Field>
-      </div>
+        <div className="entry-grid entry-grid-3" style={{ marginTop: 10 }}>
+          <Field label="خرید حساب"><CustomerPicker customers={customers} value={f.purchaseAccount} onChange={(v) => set("purchaseAccount", v)} /></Field>
+          <Field label="Profit Loss (دالر)"><input className="input ltr" inputMode="decimal" value={f.profitLoss} onChange={(e) => set("profitLoss", e.target.value)} placeholder="0.00" /></Field>
+          <Field label="فروش حساب"><CustomerPicker customers={customers} value={f.saleAccount} onChange={(v) => set("saleAccount", v)} /></Field>
+        </div>
 
-      <div className="notice info" style={{ marginTop: 12 }}>
-        <div>در تبادلهٔ از حساب، خریدار ارز خرید را «جمع» و ارز فروش را «بنام» می‌شود؛ فروشنده برعکس. در نقده، هر دو طرف روی حساب شرکت ثبت می‌شوند.</div>
+        <div className="entry-grid entry-grid-2" style={{ marginTop: 10 }}>
+          <Field label="جزئیات"><textarea className="input" rows={2} placeholder="جزئیات" value={f.description} onChange={(e) => set("description", e.target.value)} /></Field>
+          <Field label="سند">
+            <label className="input" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", textAlign: "right" }}>
+              <span style={{ color: fileName ? "var(--m-ink)" : "var(--m-muted)", fontSize: 10.5 }}>{fileName || "No file chosen"}</span>
+              <span className="btn btn-sm" style={{ height: 24 }}>Choose File</span>
+              <input type="file" style={{ display: "none" }} onChange={(e) => setFileName(e.target.files?.[0]?.name || "")} />
+            </label>
+          </Field>
+        </div>
+
+        {showCustomerInfo && (
+          <div className="entry-grid" style={{ marginTop: 10, padding: 10, border: "1px dashed #cfdbe9", borderRadius: 9 }}>
+            <Field label="نام مشتری"><input className="input" value={info.name} onChange={(e) => setInfo({ ...info, name: e.target.value })} /></Field>
+            <Field label="نام پدر"><input className="input" value={info.father} onChange={(e) => setInfo({ ...info, father: e.target.value })} /></Field>
+            <Field label="موبایل"><input className="input ltr" value={info.phone} onChange={(e) => setInfo({ ...info, phone: e.target.value })} /></Field>
+            <Field label="آدرس"><input className="input" value={info.address} onChange={(e) => setInfo({ ...info, address: e.target.value })} /></Field>
+          </div>
+        )}
+
+        <div className="warn-strip" style={{ marginTop: 12 }}>
+          <AlertTriangle size={18} />
+          <span>لطفا معلومات مشتری را درج کنید! برای درج کردن معلومات مشتری تکمه بالا ( درج معلومات مشتری ) را فشار دهید!</span>
+        </div>
+        <div style={{ marginTop: 8, fontSize: 10.5, color: "var(--m-muted)", display: "flex", gap: 18 }}>
+          <span>خرید: <b>{nameOf(f.purchaseAccount)}</b></span>
+          <span>فروش: <b>{nameOf(f.saleAccount)}</b></span>
+          <span>مبلغ محاسبه‌شده: <b className="ltr">{computed ? fmt(computed) : "—"}</b></span>
+        </div>
       </div>
     </Modal>
   );

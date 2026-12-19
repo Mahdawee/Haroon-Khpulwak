@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowLeftRight, Check, Plus, Trash2, X } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, Check, Plus, Trash2, X } from "lucide-react";
 import { useApp, loadCustomersForPicker } from "../state/app";
 import { useAsync, useDebounced } from "../lib/hooks";
 import { all, scalar } from "../db/database";
@@ -139,58 +139,125 @@ function TxModal({ open, onClose, currencies, customers, onSaved }: {
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [f, setF] = useState<any>({
+  const [queue, setQueue] = useState<any[]>([]);
+  const emptyForm = () => ({
     date: todaySql(), num: "", currency: currencies[0]?.uid || "", amount: "", fromAccount: "", toAccount: "",
-    fromCommission: "", toCommission: "", description: "", status: "pending",
+    fromCommission: "", toCommission: "", description: "", status: "pending" as const,
   });
+  const [f, setF] = useState<any>(emptyForm());
   const set = (k: string, v: any) => setF((x: any) => ({ ...x, [k]: v }));
+
   useEffect(() => {
-    if (open) {
-      nextNumber("transactions", "transaction_num").then((n) => setF((x: any) => ({ ...x, num: n })));
-      setF((x: any) => ({ ...x, date: todaySql(), amount: "", fromAccount: "", toAccount: "", fromCommission: "", toCommission: "", description: "" }));
-    }
+    if (!open) return;
+    setQueue([]);
+    nextNumber("transactions", "transaction_num").then((n) => setF({ ...emptyForm(), num: n }));
   }, [open]);
 
+  const nameOf = (uid: string) => customers.find((c) => c.uid === uid)?.name_full || uid || "—";
+
+  function addRow() {
+    if (!f.currency) return toast.push("واحد پول را انتخاب کنید", "error");
+    if (!num(f.amount)) return toast.push("مبلغ را وارد کنید", "error");
+    if (!f.fromAccount || !f.toAccount) return toast.push("حساب بنام و جمع را انتخاب کنید", "error");
+    if (f.fromAccount === f.toAccount) return toast.push("حساب بنام و جمع نباید یکی باشد", "error");
+    setQueue((q) => [...q, { ...f, amount: num(f.amount), fromCommission: num(f.fromCommission), toCommission: num(f.toCommission) }]);
+    setF((x: any) => ({ ...x, amount: "", fromAccount: "", toAccount: "", fromCommission: "", toCommission: "", description: "" }));
+  }
+
   async function submit() {
+    if (!queue.length) return toast.push("حداقل یک معامله را به لیست اضافه کنید", "error");
     setBusy(true);
     try {
-      const n = await createTransactions([{
-        date: f.date, num: f.num, currency: f.currency, amount: num(f.amount),
-        fromAccount: f.fromAccount, toAccount: f.toAccount,
-        fromCommission: num(f.fromCommission), toCommission: num(f.toCommission),
-        description: f.description, status: f.status,
-      }]);
-      toast.push(`${n} انتقال ثبت شد`);
+      const n = await createTransactions(queue.map((r) => ({
+        date: r.date, num: r.num, currency: r.currency, amount: num(r.amount),
+        fromAccount: r.fromAccount, toAccount: r.toAccount,
+        fromCommission: num(r.fromCommission), toCommission: num(r.toCommission),
+        description: r.description, status: r.status,
+      })));
+      toast.push(`${n} معامله ثبت شد`);
+      setQueue([]);
       onSaved(); onClose();
     } catch (e: any) { toast.push(String(e?.message || e), "error"); } finally { setBusy(false); }
   }
 
+  const ccyName = (uid: string) => currencies.find((c) => c.uid === uid)?.name || "—";
+  const totalFrom = queue.reduce((s, r) => s + num(r.fromCommission), 0);
+  const totalTo = queue.reduce((s, r) => s + num(r.toCommission), 0);
+
   return (
-    <Modal open={open} onClose={onClose} size="lg" title="ثبت انتقال" sub="انتقال وجه بین دو حساب"
-      footer={<><button className="btn btn-primary" disabled={busy} onClick={submit}>{busy ? <span className="spinner light" /> : <ArrowLeftRight size={15} />} ثبت انتقال</button><button className="btn" onClick={onClose}>انصراف</button></>}>
-      <div className="grid grid-3" style={{ marginBottom: 12 }}>
-        <Field label="تاریخ"><input className="input" type="date" value={f.date} onChange={(e) => set("date", e.target.value)} /></Field>
-        <Field label="نمبر"><input className="input ltr" value={f.num} onChange={(e) => set("num", e.target.value)} /></Field>
-        <Field label="وضعیت"><select className="select" value={f.status} onChange={(e) => set("status", e.target.value)}>
-          <option value="pending">در انتظار</option><option value="approved">تأییدشده</option><option value="done">اجراشده</option>
-        </select></Field>
+    <Modal open={open} onClose={onClose} size="lg" title="ورود معامله"
+      footer={<button className="entry-submit" disabled={busy} onClick={submit}>{busy ? <span className="spinner light" /> : "ثبت"}</button>}>
+      <div className="entry-modal">
+        <div className="entry-grid" style={{ marginBottom: 12 }}>
+          <div className="entry-balance-line"><span>موجودی حساب بنام</span></div>
+          <div />
+          <div className="entry-balance-line"><span>موجودی حساب جمع</span></div>
+          <div />
+        </div>
+
+        <div className="entry-grid">
+          <Field label="تاریخ"><input className="input ltr" type="date" value={f.date} onChange={(e) => set("date", e.target.value)} /></Field>
+          <Field label="معامله #"><input className="input ltr" value={f.num} onChange={(e) => set("num", e.target.value)} /></Field>
+          <Field label="کمیشن حساب برد"><input className="input ltr" inputMode="decimal" placeholder="0" value={f.fromCommission} onChange={(e) => set("fromCommission", e.target.value)} /></Field>
+          <Field label="کمیشن حساب رسید"><input className="input ltr" inputMode="decimal" placeholder="0" value={f.toCommission} onChange={(e) => set("toCommission", e.target.value)} /></Field>
+        </div>
+
+        <div className="entry-grid" style={{ marginTop: 10 }}>
+          <Field label="واحد پول">
+            <select className="select" value={f.currency} onChange={(e) => set("currency", e.target.value)}>
+              <option value="">--انتخاب--</option>
+              {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
+            </select>
+          </Field>
+          <Field label="مبلغ"><input className="input ltr" inputMode="decimal" placeholder="مبلغ" value={f.amount} onChange={(e) => set("amount", e.target.value)} /></Field>
+          <Field label="بنام از حساب مشتری"><CustomerPicker customers={customers} value={f.fromAccount} onChange={(v) => set("fromAccount", v)} allowEmpty={false} /></Field>
+          <Field label="جمع به حساب مشتری"><CustomerPicker customers={customers} value={f.toAccount} onChange={(v) => set("toAccount", v)} allowEmpty={false} /></Field>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 42px", gap: 10, alignItems: "center", marginTop: 10 }}>
+          <Field label="تفصیلات" style={{ margin: 0 }}>
+            <textarea className="input" rows={2} placeholder="تفصیلات" value={f.description} onChange={(e) => set("description", e.target.value)} />
+          </Field>
+          <div className="warn-strip" style={{ padding: 9, justifyContent: "center" }} title="در صورت ناقص بودن معلومات هشدار داده می‌شود">
+            <AlertTriangle size={18} />
+          </div>
+        </div>
+
+        <button type="button" className="pill-add" style={{ marginTop: 12 }} onClick={addRow}>افزودن به لیست</button>
+
+        <div className="entry-table-wrap">
+          <table className="tbl">
+            <thead>
+              <tr><th>#</th><th>واحد پول</th><th>بنام حساب</th><th>مبلغ بنام</th><th>کمیشن برد</th><th>جمع حساب</th><th>مبلغ جمع</th><th>کمیشن رسید</th><th>انجام دادن</th></tr>
+            </thead>
+            <tbody>
+              {queue.map((r, i) => (
+                <tr key={i}>
+                  <td>{i + 1}</td>
+                  <td>{ccyName(r.currency)}</td>
+                  <td>{nameOf(r.fromAccount)}</td>
+                  <td className="ltr money">{fmt(r.amount)}</td>
+                  <td className="ltr">{fmt(r.fromCommission)}</td>
+                  <td>{nameOf(r.toAccount)}</td>
+                  <td className="ltr money">{fmt(r.amount)}</td>
+                  <td className="ltr">{fmt(r.toCommission)}</td>
+                  <td><button className="act danger" type="button" onClick={() => setQueue((q) => q.filter((_, k) => k !== i))}><Trash2 size={12} /></button></td>
+                </tr>
+              ))}
+              {!queue.length && <tr><td colSpan={9} style={{ color: "var(--m-muted)", padding: 16 }}>هنوز معامله‌ای به لیست اضافه نشده است</td></tr>}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={4} className="stmt-foot-label" style={{ textAlign: "right" }}>توتل بنام مشتری</td>
+                <td className="ltr">{fmt(totalFrom)}</td>
+                <td colSpan={1} style={{ textAlign: "right" }}>توتل جمع مشتری</td>
+                <td className="ltr">{fmt(totalTo)}</td>
+                <td colSpan={2} />
+              </tr>
+            </tfoot>
+          </table>
+        </div>
       </div>
-      <div className="grid grid-2" style={{ marginBottom: 12 }}>
-        <Field label="از حساب" req><CustomerPicker customers={customers} value={f.fromAccount} onChange={(v) => set("fromAccount", v)} allowEmpty={false} /></Field>
-        <Field label="به حساب" req><CustomerPicker customers={customers} value={f.toAccount} onChange={(v) => set("toAccount", v)} allowEmpty={false} /></Field>
-      </div>
-      <div className="grid grid-3" style={{ marginBottom: 12 }}>
-        <Field label="ارز"><select className="select" value={f.currency} onChange={(e) => set("currency", e.target.value)}>
-          {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
-        </select></Field>
-        <Field label="مبلغ" req><input className="input ltr" value={f.amount} onChange={(e) => set("amount", e.target.value)} placeholder="0" /></Field>
-        <Field label="شرح"><input className="input" value={f.description} onChange={(e) => set("description", e.target.value)} /></Field>
-      </div>
-      <div className="grid grid-2">
-        <Field label="کمیشن حساب مبدأ"><input className="input ltr" value={f.fromCommission} onChange={(e) => set("fromCommission", e.target.value)} placeholder="0" /></Field>
-        <Field label="کمیشن حساب مقصد"><input className="input ltr" value={f.toCommission} onChange={(e) => set("toCommission", e.target.value)} placeholder="0" /></Field>
-      </div>
-      <div className="notice info" style={{ marginTop: 12 }}><div>کمیشن‌ها به حساب شرکت منتقل می‌شوند و در گزارش کمیشن قابل مشاهده‌اند.</div></div>
     </Modal>
   );
 }

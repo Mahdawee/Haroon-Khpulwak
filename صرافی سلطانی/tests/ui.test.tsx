@@ -87,3 +87,20 @@ it("همهٔ صفحات بدون خطا باز می‌شوند", async () => {
   expect(profile.length).toBeGreaterThan(200);
   expect(profile).not.toContain("undefined");
 }, 60000);
+
+it("پاپ‌آپ‌های پنج بخش ورودی بدون خطا باز می‌شوند", async () => {
+  const cases: Array<[string, string]> = [
+    ["#/journal?new=1", "مطلب ثبت شده در روزنامه"],
+    ["#/transactions?new=1", "ورود معامله"],
+    ["#/sent?new=1", "ورودی حواله های ارسالی"],
+    ["#/received?new=1", "ورودی حواله های دریافتی"],
+    ["#/exchange?new=1", "ورودی تبادل"],
+  ];
+  for (const [route, title] of cases) {
+    await go(route);
+    const txt = document.body.textContent || "";
+    expect(txt, route).toContain(title);
+    expect(txt, `${route} undefined`).not.toContain("undefined");
+    expect(txt, `${route} NaN`).not.toMatch(/NaN|Infinity/);
+  }
+}, 60000);

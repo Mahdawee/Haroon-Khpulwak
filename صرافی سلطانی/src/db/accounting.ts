@@ -499,6 +499,8 @@ export interface ReceivedHawalaInput {
   formula?: "multiply" | "divide";
   commissionCurrency?: string;
   commission?: number;
+  debitCommissionCurrency?: string;
+  debitCommission?: number;
   description?: string;
   province?: string;
   status?: "pending" | "passed" | "done";
@@ -556,6 +558,8 @@ export async function createReceivedHawala(rows: ReceivedHawalaInput[]): Promise
         com: r.commission ? String(r.commission) : null,
         credit_commission_currency: r.commissionCurrency || null,
         credit_commission: r.commission ? String(r.commission) : null,
+        debit_commission_currency: r.debitCommissionCurrency || null,
+        debit_commission: r.debitCommission ? String(r.debitCommission) : null,
         province: r.province || null,
         is_channel: "no",
         cancelled: "no",
