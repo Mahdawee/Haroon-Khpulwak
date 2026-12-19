@@ -14,9 +14,17 @@ export default function Users() {
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [f, setF] = useState({ name: "", username: "", password: "", role: "manager" });
+  const [f, setF] = useState({ name: "", username: "", password: "", role: "manager", branch_id: "", language: "fa", list_type: "black_list", status: "active" });
   const sess = getSession();
-  const { data, reload } = useAsync(() => all<any>(`SELECT * FROM users ORDER BY id`), [revision]);
+  const { data, reload } = useAsync(async () => {
+    const [rows, branches, languages] = await Promise.all([
+      all<any>(`SELECT u.*, (SELECT name FROM branches b WHERE b.uid = u.branch_id) AS branch_name FROM users u ORDER BY u.id`),
+      all<any>(`SELECT uid, name FROM branches ORDER BY name`),
+      all<any>(`SELECT uid, name FROM languages ORDER BY id`),
+    ]);
+    return { rows, branches, languages };
+  }, [revision]);
+  const rows = data?.rows || [];
 
   if (!isAdmin()) {
     return <><PageHead title="کاربران" desc="دسترسی محدود" /><div className="card"><Empty title="دسترسی ندارید" desc="فقط مدیر سیستم می‌تواند کاربران را مدیریت کند" /></div></>;
@@ -25,8 +33,14 @@ export default function Users() {
   async function add() {
     setBusy(true);
     try {
-      await createUser({ ...f, branchId: sess?.branch_id });
-      toast.push("کاربر ساخته شد"); setOpen(false); setF({ name: "", username: "", password: "", role: "manager" }); reload(); refresh();
+      await createUser({
+        name: f.name, username: f.username, password: f.password, role: f.role,
+        branchId: f.branch_id || sess?.branch_id, language: f.language,
+        listType: f.list_type, status: f.status,
+      });
+      toast.push("کاربر ساخته شد"); setOpen(false);
+      setF({ name: "", username: "", password: "", role: "manager", branch_id: "", language: "fa", list_type: "black_list", status: "active" });
+      reload(); refresh();
     } catch (e: any) { toast.push(String(e?.message || e), "error"); } finally { setBusy(false); }
   }
   async function toggle(u: any) {
@@ -35,7 +49,7 @@ export default function Users() {
   }
   async function remove(u: any) {
     if (u.username === sess?.username) { toast.push("حساب خودتان را حذف نمی‌توانید", "error"); return; }
-    if (u.role === "admin" && (data || []).filter((x) => x.role === "admin" && x.status === "active").length <= 1) {
+    if (u.role === "admin" && rows.filter((x) => x.role === "admin" && x.status === "active").length <= 1) {
       toast.push("آخرین مدیر سیستم قابل حذف نیست", "error"); return;
     }
     await run(`DELETE FROM users WHERE id=?`, [u.id]); reload(); refresh(); toast.push("کاربر حذف شد");
@@ -47,11 +61,11 @@ export default function Users() {
         actions={<button className="btn btn-primary" onClick={() => setOpen(true)}><Plus size={16} /> کاربر جدید</button>} />
       <div className="card">
         <div className="table-wrap">
-          {(data || []).length ? (
+          {rows.length ? (
             <table className="tbl">
               <thead><tr><th style={{ width: 55 }}>شماره</th><th>نام</th><th>نام کاربری</th><th>وضعیت</th><th>شعبه</th><th>نقش</th><th>آخرین ورود</th><th style={{ width: 86 }}>عملیات</th></tr></thead>
               <tbody>
-                {(data || []).map((u, i) => (
+                {rows.map((u, i) => (
                   <tr key={u.id}>
                     <td>{i + 1}</td>
                     <td><UserCell name={u.name} sub={u.user_name || undefined} /></td>
@@ -84,13 +98,36 @@ export default function Users() {
           <Field label="نام کامل" req><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
           <Field label="نام کاربری" req><input className="input ltr" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} /></Field>
         </div>
-        <div className="grid grid-2">
+        <div className="grid grid-2" style={{ marginBottom: 12 }}>
           <Field label="رمز عبور" req><input className="input ltr" type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
+          <Field label="زبان"><select className="select" value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })}>
+            <option value="fa">دری</option>
+            {data?.languages.filter((l: any) => l.uid !== "fa" && l.name !== "دری").map((l: any) => <option key={l.uid} value={l.uid}>{l.name}</option>)}
+          </select></Field>
+        </div>
+        <div className="grid grid-2" style={{ marginBottom: 12 }}>
           <Field label="نقش"><select className="select" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>
             <option value="admin">ادمین — دسترسی کامل</option>
+            <option value="user">کاربر عادی — ثبت و ویرایش</option>
             <option value="manager">مدیر — ثبت و ویرایش</option>
             <option value="viewer">بیننده — فقط خواندن</option>
           </select></Field>
+          <Field label="نوع کاربر"><select className="select" value={f.list_type} onChange={(e) => setF({ ...f, list_type: e.target.value })}>
+            <option value="black_list">لیست سیاه / همه</option>
+            <option value="white_list">لیست سفید</option>
+          </select></Field>
+        </div>
+        <div className="grid grid-2" style={{ marginBottom: 12 }}>
+          <Field label="شعبه"><select className="select" value={f.branch_id} onChange={(e) => setF({ ...f, branch_id: e.target.value })}>
+            <option value="">شعبه را انتخاب کنید</option>
+            {data?.branches.map((b: any) => <option key={b.uid} value={b.uid}>{b.name}</option>)}
+          </select></Field>
+          <Field label="وضعیت">
+            <div className="radio-row">
+              <label className="radio"><input type="radio" name="u-status" checked={f.status === "active"} onChange={() => setF({ ...f, status: "active" })} /><span /> فعال</label>
+              <label className="radio"><input type="radio" name="u-status" checked={f.status === "in_active"} onChange={() => setF({ ...f, status: "in_active" })} /><span /> غیرفعال</label>
+            </div>
+          </Field>
         </div>
         <div className="notice info" style={{ marginTop: 12 }}><div>رمز عبور باید حداقل ۶ حرف باشد. نقش «بیننده» فقط اجازهٔ مشاهده دارد.</div></div>
       </Modal>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { CircleDollarSign, Plus, Save } from "lucide-react";
 import { useApp } from "../state/app";
 import { useAsync } from "../lib/hooks";
@@ -14,6 +15,8 @@ export default function Currencies() {
   const [rows, setRows] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [params] = useSearchParams();
+  const ratesOnly = params.get("tab") === "rates";
 
   const { data, loading, reload } = useAsync(() => all<any>(`SELECT * FROM currencies ORDER BY is_high DESC, id`), [revision]);
   useEffect(() => { if (data) setRows(data.map((r) => ({ ...r }))); }, [data]);
@@ -33,6 +36,30 @@ export default function Currencies() {
       clearCurrencyCache(); refresh();
       toast.push("نرخ‌ها ذخیره شدند"); reload();
     } catch (e: any) { toast.push(String(e?.message || e), "error"); } finally { setBusy(false); }
+  }
+
+  if (ratesOnly) {
+    return (
+      <>
+        <PageHead title="تعین نرخ گل صبح" desc="نرخ هر واحد پول در برابر دالر"
+          actions={<button className="btn btn-primary" disabled={busy} onClick={saveAll}>{busy ? <span className="spinner light" /> : <Save size={15} />} ثبت</button>} />
+        <div className="card">
+          <div className="card-body">
+            <div className="entry-grid entry-grid-4">
+              {rows.map((r: any) => {
+                const idx = rows.findIndex((x) => x.uid === r.uid);
+                return (
+                  <div className="field" key={r.uid}>
+                    <label>{r.name}-Equalance Rate</label>
+                    <input className="input ltr" value={r.usd_rate || ""} onChange={(e) => set(idx, "usd_rate", e.target.value)} />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </>
+    );
   }
 
   return (
@@ -95,15 +122,15 @@ export default function Currencies() {
 
 function AddCurrency({ open, onClose, onSaved }: any) {
   const toast = useToast();
-  const [f, setF] = useState<any>({ name: "", symbol: "", rate: "", high: "no", afghani: "no" });
+  const [f, setF] = useState<any>({ name: "", symbol: "", rate: "", high: "no", afghani: "no", limit: "", roznamcha: "show" });
   const set = (k: string, v: any) => setF((x: any) => ({ ...x, [k]: v }));
-  useEffect(() => { if (open) setF({ name: "", symbol: "", rate: "", high: "no", afghani: "no" }); }, [open]);
+  useEffect(() => { if (open) setF({ name: "", symbol: "", rate: "", high: "no", afghani: "no", limit: "", roznamcha: "show" }); }, [open]);
 
   async function submit() {
     if (!f.name.trim()) { toast.push("نام ارز را وارد کنید", "error"); return; }
     await insertRow("currencies", {
       uid: uid("CRC"), name: f.name.trim(), symbol: f.symbol || f.name, built_in: "no",
-      is_hide: "no", is_high: f.high, is_afghani: f.afghani,
+      is_hide: f.roznamcha === "hide" ? "yes" : "no", is_high: f.high, is_afghani: f.afghani,
       usd_rate: String(num(f.rate) || 1), db_rate: "1", balancesheet_rate: String(num(f.rate) || 1),
       micro_accounts_rate: String(num(f.rate) || 1), micro_cash_rate: String(num(f.rate) || 1),
       ist_rate: String(num(f.rate) || 1),
@@ -111,7 +138,7 @@ function AddCurrency({ open, onClose, onSaved }: any) {
       micro_cash_formula: f.high === "yes" ? "multiply" : "divide",
       balancesheet_formula: f.high === "yes" ? "multiply" : "divide",
       ist_formula: f.high === "yes" ? "multiply" : "divide",
-      max_limit: 0, created_at: nowSql(), import_query: "no",
+      max_limit: f.limit === "" ? 0 : Number(f.limit), created_at: nowSql(), import_query: "no",
     });
     clearCurrencyCache();
     toast.push("ارز اضافه شد"); onSaved(); onClose();
@@ -124,10 +151,18 @@ function AddCurrency({ open, onClose, onSaved }: any) {
         <Field label="نام ارز" req><input className="input" value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="مثلاً لیر ترکیه" /></Field>
         <Field label="علامت"><input className="input" value={f.symbol} onChange={(e) => set("symbol", e.target.value)} /></Field>
       </div>
-      <div className="grid grid-3">
+      <div className="grid grid-3" style={{ marginBottom: 12 }}>
         <Field label="نرخ به دالر"><input className="input ltr" value={f.rate} onChange={(e) => set("rate", e.target.value)} /></Field>
         <Field label="بالاتر از دالر"><select className="select" value={f.high} onChange={(e) => set("high", e.target.value)}><option value="no">خیر</option><option value="yes">بلی</option></select></Field>
         <Field label="افغانی"><select className="select" value={f.afghani} onChange={(e) => set("afghani", e.target.value)}><option value="no">خیر</option><option value="yes">بلی</option></select></Field>
+      </div>
+      <div className="grid grid-2">
+        <Field label="حداکثر حد"><input className="input ltr" value={f.limit} onChange={(e) => set("limit", e.target.value)} /></Field>
+        <Field label="روزنامچه">
+          <select className="select" value={f.roznamcha} onChange={(e) => set("roznamcha", e.target.value)}>
+            <option value="show">نمایش</option><option value="hide">پنهان</option>
+          </select>
+        </Field>
       </div>
     </Modal>
   );

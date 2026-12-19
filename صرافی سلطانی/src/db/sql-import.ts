@@ -496,3 +496,290 @@ export async function readSqlFile(file: File): Promise<string> {
   }
   return new TextDecoder("utf-8").decode(buf).replace(/^\uFEFF/, "");
 }
+
+/* ------------------------------------------------------------------ */
+/* وارد‌سازی جریانی برای فایل‌های چند گیگابایتی                        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * تقسیم‌کنندهٔ SQL به‌صورت تکه‌تکه. برخلاف `statements(text)` کل فایل را
+ * در حافظه نگه نمی‌دارد؛ هر دستور به‌محض کامل شدن تحویل داده می‌شود.
+ */
+class SqlStatementSplitter {
+  private buf = "";
+  private quote: string | null = null;
+  private escape = false;
+  private lineComment = false;
+  private blockComment = false;
+  private started = false;
+
+  push(chunk: string): string[] {
+    const out: string[] = [];
+    for (let i = 0; i < chunk.length; i++) {
+      const c = chunk[i];
+      const n = chunk[i + 1];
+
+      if (this.lineComment) {
+        if (c === "\n") { this.lineComment = false; this.buf += "\n"; }
+        continue;
+      }
+      if (this.blockComment) {
+        if (c === "*" && n === "/") { i++; this.blockComment = false; this.buf += " "; }
+        continue;
+      }
+      if (this.quote) {
+        this.buf += c;
+        if (this.escape) { this.escape = false; continue; }
+        if (c === "\\" && this.quote !== "`") { this.escape = true; continue; }
+        if (c === this.quote) {
+          if (n === this.quote) { this.buf += n; i++; continue; }
+          this.quote = null;
+        }
+        continue;
+      }
+      if (c === "-" && n === "-") { i++; this.lineComment = true; continue; }
+      if (c === "#") { this.lineComment = true; continue; }
+      if (c === "/" && n === "*") { i++; this.blockComment = true; continue; }
+      if (c === "'" || c === '"' || c === "`") { this.buf += c; this.quote = c; this.started = true; continue; }
+      if (c === ";") {
+        const sql = this.buf.trim();
+        if (sql) out.push(sql);
+        this.buf = "";
+        this.started = false;
+        continue;
+      }
+      if (!this.started && /\s/.test(c)) { continue; }
+      if (c === "\uFEFF" && !this.started) continue;
+      this.started = true;
+      this.buf += c;
+    }
+    // جلوگیری از رشد بی‌نهایت حافظه برای فایل‌های بدون semicolon
+    if (this.buf.length > 256 * 1024 * 1024) {
+      throw new Error("یک دستور SQL بیش از ۲۵۶ مگابایت است و قابل پردازش نیست");
+    }
+    return out;
+  }
+
+  tail(): string {
+    const sql = this.buf.trim();
+    this.buf = "";
+    return sql;
+  }
+}
+
+/** تبدیل استریم بایت به استریم متن با تشخیص UTF-8/UTF-16 */
+async function* decodeChunks(
+  stream: ReadableStream<Uint8Array>,
+  encoding: string
+): AsyncGenerator<string> {
+  const decoder = new TextDecoder(encoding);
+  const reader = stream.getReader();
+  let first = true;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      let text = decoder.decode(value, { stream: true });
+      if (first) { text = text.replace(/^\uFEFF/, ""); first = false; }
+      if (text) yield text;
+    }
+    const rest = decoder.decode();
+    if (rest) yield rest;
+  } finally {
+    try { reader.releaseLock(); } catch { /* noop */ }
+  }
+}
+
+export interface StreamImportOptions {
+  replace?: boolean;
+  onProgress?: (p: ImportProgress) => void;
+  totalBytes?: number;
+  encoding?: string;
+}
+
+/**
+ * وارد‌سازی دامپ SQL بدون خواندن کل فایل در حافظه.
+ * برای فایل‌های ده‌ها گیگابایتی روی نسخهٔ دسکتاپ (SQLite) استفاده می‌شود.
+ */
+export async function importSqlStream(
+  stream: ReadableStream<Uint8Array>,
+  options: StreamImportOptions = {}
+): Promise<ImportResult> {
+  const started = Date.now();
+  const onProgress = options.onProgress;
+  const errors: string[] = [];
+  const unknownTables = new Set<string>();
+  let importedRows = 0;
+  let skipped = 0;
+  let tableCount = 0;
+  let bytesRead = 0;
+  const totalBytes = options.totalBytes || 0;
+  const rowsByTable = new Map<string, number>();
+  const dumpColumns = new Map<string, string[]>();
+  const dumpDefs = new Map<string, ColumnDef[]>();
+
+  const releaseTx = await acquireTxLock();
+  await db().begin();
+  if (options.replace) {
+    for (const t of TABLES) {
+      try { await run(`DELETE FROM "${t.name}"`); }
+      catch (e: any) { errors.push(`پاک‌سازی ${t.name}: ${String(e?.message || e).slice(0, 120)}`); }
+    }
+    try { await run(`DELETE FROM sqlite_sequence`); } catch { /* optional */ }
+  }
+
+  let pendingTable = "";
+  let pendingCols: string[] = [];
+  let pendingRows: SqlValue[][] = [];
+  let currentTable = "";
+  let lastProgress = 0;
+
+  const flush = async () => {
+    if (!pendingTable || !pendingRows.length) return;
+    try {
+      await insertBatch(pendingTable, pendingCols, pendingRows);
+      importedRows += pendingRows.length;
+      rowsByTable.set(pendingTable, (rowsByTable.get(pendingTable) || 0) + pendingRows.length);
+    } catch (e: any) {
+      errors.push(`${pendingTable}: ${String(e?.message || e).slice(0, 180)}`);
+    }
+    pendingRows = [];
+  };
+
+  const process = async (sql: string) => {
+    const head = sql.slice(0, 80).toUpperCase();
+    if (head.startsWith("INSERT") || head.startsWith("REPLACE")) {
+      const m = sql.match(/^(?:INSERT|REPLACE)(?:\s+(?:OR\s+\w+))?(?:\s+IGNORE)?\s+INTO\s+(?:`([^`]+)`|"([^"]+)"|'([^']+)'|([A-Za-z0-9_$.]+))\s*(?:\(([^)]*)\))?\s*VALUES\s*/i);
+      if (!m) { skipped++; return; }
+      const table = m[1] || m[2] || m[3] || m[4] || "";
+      if (/^sqlite_/i.test(table)) { skipped++; return; }
+      currentTable = table;
+      let cols: string[];
+      if (m[5]) cols = m[5].split(",").map((c) => c.trim().replace(/[`"]/g, ""));
+      else cols = dumpColumns.get(table) ?? (await tableColumns(table));
+      if (!cols.length) { skipped++; return; }
+      const vpos = (m.index ?? 0) + m[0].length;
+      const parsed = parseValues(sql, vpos);
+      if (!parsed.rows.length) { skipped++; return; }
+      const defs = dumpDefs.get(table);
+      if (defs) await ensureImportedTable(table, defs);
+      const normalized = parsed.rows.map((r) => {
+        if (r.length === cols.length) return r;
+        if (r.length < cols.length) return [...r, ...Array(cols.length - r.length).fill(null)];
+        return r.slice(0, cols.length);
+      });
+      if (pendingTable && pendingTable !== table) await flush();
+      pendingTable = table;
+      pendingCols = cols;
+      pendingRows.push(...normalized);
+      if (pendingRows.length >= 300) await flush();
+    } else if (/^CREATE\s+TABLE/i.test(sql)) {
+      const parsed = parseCreate(sql);
+      if (parsed) {
+        dumpColumns.set(parsed.name, parsed.columns.map((c) => c.name));
+        dumpDefs.set(parsed.name, parsed.columns);
+        if (!knownTables.has(parsed.name)) unknownTables.add(parsed.name);
+        await ensureImportedTable(parsed.name, parsed.columns);
+        tableCount++;
+      }
+    }
+  };
+
+  try {
+    const splitter = new SqlStatementSplitter();
+    const encoding = options.encoding || "utf-8";
+    for await (const text of decodeChunks(stream, encoding)) {
+      bytesRead += text.length;
+      for (const sql of splitter.push(text)) {
+        await process(sql);
+        const now = Date.now();
+        if (now - lastProgress > 150) {
+          lastProgress = now;
+          const pct = totalBytes ? Math.min(95, 3 + (bytesRead / totalBytes) * 90) : Math.min(95, 3 + importedRows / 100000);
+          onProgress?.({
+            phase: "data", percent: Math.round(pct), table: currentTable,
+            rows: importedRows, totalRows: 0,
+            message: `وارد کردن ${currentTable || "داده‌ها"} — ${importedRows.toLocaleString("fa-AF")} ردیف`,
+          });
+        }
+      }
+    }
+    const tail = splitter.tail();
+    if (tail) await process(tail);
+    await flush();
+
+    if (options.replace) {
+      for (const [name, expected] of rowsByTable) {
+        try {
+          const row = await db().all<{ n: number }>(`SELECT COUNT(*) AS n FROM "${name}"`);
+          const actual = Number(row[0]?.n ?? 0);
+          if (actual < expected) errors.push(`${name}: فقط ${actual.toLocaleString("fa-AF")} از ${expected.toLocaleString("fa-AF")} ردیف ذخیره شد`);
+        } catch (e: any) {
+          errors.push(`${name}: راستی‌آزمایی ناموفق — ${String(e?.message || e).slice(0, 120)}`);
+        }
+      }
+    }
+    if (errors.length) throw new Error(`بازیابی ناقص بود و هیچ تغییری ذخیره نشد: ${errors[0]}`);
+    await db().commit();
+    releaseTx();
+  } catch (e) {
+    try { await db().rollback(); } catch { /* noop */ }
+    try { await db().persist(); } catch { /* noop */ }
+    releaseTx();
+    throw e;
+  }
+
+  onProgress?.({ phase: "finalize", percent: 96, rows: importedRows, totalRows: 0, message: "نهایی‌سازی و بازسازی ایندکس‌ها…" });
+  try { await run("PRAGMA optimize"); } catch { /* optional */ }
+  await db().persist();
+  onProgress?.({ phase: "finalize", percent: 100, rows: importedRows, totalRows: 0, message: "وارد‌سازی کامل شد" });
+
+  return {
+    tables: tableCount, rows: importedRows, skipped, errors: errors.slice(0, 40),
+    unknownTables: [...unknownTables], durationMs: Date.now() - started,
+  };
+}
+
+/**
+ * خواندن و وارد کردن یک فایل SQL از روی دیسک؛ برای فایل بزرگ هیچ‌گاه
+ * کل فایل را در یک رشته یا یک ArrayBuffer بار نمی‌کند.
+ */
+export async function importSqlFile(file: File, options: StreamImportOptions = {}): Promise<ImportResult> {
+  const probeBuf = await file.slice(0, Math.min(file.size, 1024 * 1024)).arrayBuffer();
+  const head = new Uint8Array(probeBuf.slice(0, 4));
+  const encoding = head[0] === 0xff && head[1] === 0xfe ? "utf-16le"
+    : head[0] === 0xfe && head[1] === 0xff ? "utf-16be" : "utf-8";
+  const probe = new TextDecoder(encoding).decode(probeBuf).replace(/^\uFEFF/, "");
+  if (!probe.trim()) throw new Error("فایل بکاپ خالی یا ناخوانا است");
+  if (!/CREATE\s+TABLE|INSERT\s+INTO/i.test(probe)) {
+    throw new Error("این فایل یک دامپ SQL معتبر به نظر نمی‌رسد");
+  }
+  // دامپ قدیمی PHP برای تبدیل ساختار باید یک‌جا خوانده شود؛ این مسیر فقط
+  // برای فایل‌های معقول است تا بکاپ‌های چند گیگابایتی هرگز در حافظه decode نشوند.
+  if (file.size <= 128 * 1024 * 1024 &&
+      /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"']?(?:journal_entries|opening_balances|rec_hawala)[`"']?\s*\(/i.test(probe)) {
+    const { importLegacySqliteDump } = await import("./legacy");
+    return importLegacySqliteDump(await readSqlFile(file), { onProgress: options.onProgress });
+  }
+  const stream = typeof file.stream === "function"
+    ? file.stream() as ReadableStream<Uint8Array>
+    : fileSliceStream(file);
+  return importSqlStream(stream, { ...options, totalBytes: file.size, encoding });
+}
+
+/** استریم بایتی جایگزین برای موتورهایی که File.stream ندارند */
+function fileSliceStream(file: File, chunkSize = 4 * 1024 * 1024): ReadableStream<Uint8Array> {
+  let offset = 0;
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      if (offset >= file.size) { controller.close(); return; }
+      const end = Math.min(file.size, offset + chunkSize);
+      try {
+        const buf = await file.slice(offset, end).arrayBuffer();
+        offset = end;
+        controller.enqueue(new Uint8Array(buf));
+      } catch (e) { controller.error(e); }
+    },
+  });
+}

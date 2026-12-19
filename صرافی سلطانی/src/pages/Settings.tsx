@@ -2,23 +2,23 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Database, Download, FileJson, HardDriveDownload, Info, Loader2, RefreshCw,
-  ShieldAlert, Sparkles, Upload, CheckCircle2, AlertTriangle, Trash2,
+  ShieldAlert, Sparkles, Upload, CheckCircle2, AlertTriangle, Trash2, Plus, Pencil,
 } from "lucide-react";
 import { useApp } from "../state/app";
 import { useAsync } from "../lib/hooks";
 import {
   all, databaseSize, first, getMeta, initDatabase, isTauri, resetDatabase, run, scalar, setMeta,
 } from "../db/database";
-import { importSqlDump, readSqlFile, type ImportResult, type ImportProgress } from "../db/sql-import";
+import { importSqlFile, type ImportResult, type ImportProgress } from "../db/sql-import";
 import { importAppDbBytes, importLegacyDbBytes } from "../db/legacy";
 import { buildJsonDump, buildSqlDump, databaseStats, saveBlob } from "../db/export";
 import { ensureDefaultAdmin, ensureImportAccess } from "../db/auth";
 import { clearCompanyCache, clearCurrencyCache } from "../db/accounting";
-import { Notice, PageHead, useToast } from "../components/ui";
+import { CustomerPicker, Field, Modal, Notice, PageHead, useToast } from "../components/ui";
 import { fmt } from "../lib/format";
 import { clearSession, isAdmin } from "../state/session";
 import { TABLES } from "../db/schema.generated";
-import { updateRow } from "../db/util";
+import { insertRow, nowSql, uid, updateRow } from "../db/util";
 
 export default function Settings() {
   const { revision, refresh, setUser } = useApp();
@@ -50,10 +50,8 @@ export default function Settings() {
     if (!isAdmin()) { toast.push("فقط مدیر سیستم می‌تواند بکاپ وارد کند", "error"); return; }
     setBusy(true); setResult(null); setCounts(null);
     try {
-      setProgress({ phase: "parse", percent: 1, rows: 0, totalRows: 0, message: "خواندن فایل…" });
-      const text = await readSqlFile(file);
-      setProgress({ phase: "parse", percent: 2, rows: 0, totalRows: 0, message: "تجزیهٔ دستورهای SQL…" });
-      const res = await importSqlDump(text, { replace: mode === "replace", onProgress: setProgress });
+      setProgress({ phase: "parse", percent: 1, rows: 0, totalRows: 0, message: `آماده‌سازی فایل ${(file.size / 1024 / 1024).toFixed(1)} MB…` });
+      const res = await importSqlFile(file, { replace: mode === "replace", onProgress: setProgress });
       await setMeta("demo_seeded", "0");
       await setMeta("blank_start", "1");
       clearCompanyCache(); clearCurrencyCache();
@@ -182,6 +180,8 @@ export default function Settings() {
   if (tab === "calendar") return <CalendarSettings />;
   if (tab === "languages") return <LanguagesSettings />;
   if (tab === "expense-account") return <ExpenseAccountSettings />;
+  if (tab === "sync") return <SyncSettings />;
+  if (tab === "data") return <DataTransferSettings />;
 
   return (
     <>
@@ -216,6 +216,9 @@ export default function Settings() {
             <button className="btn btn-primary btn-block" disabled={busy} onClick={() => fileRef.current?.click()}>
               {busy ? <Loader2 className="spin" size={16} /> : <Upload size={16} />} انتخاب فایل بکاپ
             </button>
+            <div className="notice info" style={{ marginTop: 10 }}>
+              <div>حجم فایل محدود نیست؛ بکاپ‌های چند گیگابایتی به‌صورت جریانی خوانده می‌شوند و کل فایل در حافظه بار نمی‌شود.</div>
+            </div>
 
             {progress && (
               <div style={{ marginTop: 16 }}>
@@ -490,23 +493,66 @@ function CalendarSettings() {
 /* زبان ها — مطابق languages/view.php                                  */
 /* ------------------------------------------------------------------ */
 function LanguagesSettings() {
-  const { data } = useAsync(() => all<any>(`SELECT * FROM languages ORDER BY id`), []);
+  const toast = useToast();
+  const { data, reload } = useAsync(() => all<any>(`SELECT * FROM languages ORDER BY id`), []);
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<any>(null);
+  const [f, setF] = useState({ name: "", direction: "rtl" });
+  const [phrases, setPhrases] = useState<any>(null);
+  const [phraseSearch, setPhraseSearch] = useState("");
+
+  function startPhrases(row: any) {
+    let details: any = {};
+    try { details = typeof row.details === "string" ? JSON.parse(row.details || "{}") : (row.details || {}); } catch { details = {}; }
+    setPhrases({ row, details: { ...details } });
+    setPhraseSearch("");
+  }
+  async function savePhrases() {
+    if (!phrases) return;
+    try {
+      await updateRow("languages", phrases.row.id, { details: JSON.stringify(phrases.details) });
+      toast.push("عبارات زبان ذخیره شد");
+      setPhrases(null); reload();
+    } catch (e: any) { toast.push(String(e?.message || e), "error"); }
+  }
+
+  function startAdd() { setEditing(null); setF({ name: "", direction: "rtl" }); setOpen(true); }
+  function startEdit(row: any) { setEditing(row); setF({ name: String(row.name || ""), direction: String(row.direction || "rtl") }); setOpen(true); }
+  async function save() {
+    if (!f.name.trim()) { toast.push("نام زبان را وارد کنید", "error"); return; }
+    try {
+      if (editing) await updateRow("languages", editing.id, { name: f.name.trim(), direction: f.direction });
+      else await insertRow("languages", {
+        uid: uid("LNG"), name: f.name.trim(), direction: f.direction, details: "{}",
+        user_id: "", user_name: "", created_at: nowSql(), import_query: "no",
+      });
+      toast.push(editing ? "زبان ویرایش شد" : "زبان ثبت شد");
+      setOpen(false); reload();
+    } catch (e: any) { toast.push(String(e?.message || e), "error"); }
+  }
+
   return (
     <>
-      <PageHead title="زبان" desc="در زیر لیست زبان ها آمده است" />
+      <PageHead title="زبان" desc="در زیر لیست زبان ها آمده است"
+        actions={<button className="btn btn-dark" onClick={startAdd}><Plus size={15} /> ثبت زبان جدید</button>} />
       <div className="card">
         <div className="card-head"><h3>زبان ها</h3></div>
         <div className="card-body" style={{ padding: 0 }}>
           <table className="table">
-            <thead><tr><th style={{ width: 50 }}>#</th><th>نام</th><th>سمت</th><th>توسط</th><th style={{ width: 90 }}>عمل</th></tr></thead>
+            <thead><tr><th style={{ width: 50 }}>#</th><th>نام</th><th>سمت</th><th>توسط</th><th style={{ width: 130 }}>عمل</th></tr></thead>
             <tbody>
               {(data || []).map((l: any, i: number) => (
                 <tr key={l.uid || l.id}>
                   <td>{i + 1}</td>
                   <td style={{ fontWeight: 700 }}>{l.name}</td>
-                  <td>{l.direction === "rtl" ? "راست" : "چپ"}</td>
-                  <td>{l.user_name || "—"}</td>
                   <td><span className="chip gray">{l.direction}</span></td>
+                  <td>{l.user_name || "—"}</td>
+                  <td>
+                    <div className="tbl-act">
+                      <button className="act" title="ویرایش" onClick={() => startEdit(l)}><Pencil size={11} /></button>
+                      <button className="btn btn-sm" onClick={() => startPhrases(l)}>عبارات</button>
+                    </div>
+                  </td>
                 </tr>
               ))}
               {!data?.length && <tr><td colSpan={5} style={{ textAlign: "center", color: "var(--muted-2)" }}>موردی یافت نشد</td></tr>}
@@ -514,6 +560,44 @@ function LanguagesSettings() {
           </table>
         </div>
       </div>
+
+      <Modal open={open} onClose={() => setOpen(false)} title={editing ? "ویرایش زبان" : "ثبت زبان جدید"}
+        footer={<><button className="btn btn-success" onClick={save}>{editing ? "ذخیره" : "ثبت"}</button><button className="btn btn-danger" onClick={() => setOpen(false)}>لغو</button></>}>
+        <Field label="نام زبان" req style={{ marginBottom: 12 }}>
+          <input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="مثلاً انگلیسی" />
+        </Field>
+        <Field label="سمت زبان">
+          <div className="radio-row">
+            <label className="radio"><input type="radio" name="lang-dir" checked={f.direction === "rtl"} onChange={() => setF({ ...f, direction: "rtl" })} /><span /> راست به چپ (RTL)</label>
+            <label className="radio"><input type="radio" name="lang-dir" checked={f.direction === "ltr"} onChange={() => setF({ ...f, direction: "ltr" })} /><span /> چپ به راست (LTR)</label>
+          </div>
+        </Field>
+      </Modal>
+
+      <Modal open={!!phrases} onClose={() => setPhrases(null)} title={`ویرایش عبارات — ${phrases?.row?.name || ""}`} size="lg"
+        footer={<><button className="btn btn-success" onClick={savePhrases}>به‌روزرسانی</button><button className="btn btn-danger" onClick={() => setPhrases(null)}>بازگشت</button></>}>
+        <div className="field" style={{ marginBottom: 10 }}>
+          <input className="input" placeholder="جستجوی عبارت یا کلید…" value={phraseSearch} onChange={(e) => setPhraseSearch(e.target.value)} />
+        </div>
+        <div style={{ maxHeight: "58vh", overflow: "auto", border: "1px solid var(--line)", borderRadius: 8 }}>
+          <table className="table" style={{ margin: 0 }}>
+            <thead><tr><th style={{ width: "42%" }}>کلید</th><th>عبارت</th></tr></thead>
+            <tbody>
+              {Object.keys(phrases?.details || {})
+                .filter((k) => !phraseSearch || k.toLowerCase().includes(phraseSearch.toLowerCase()) || String(phrases.details[k]).toLowerCase().includes(phraseSearch.toLowerCase()))
+                .map((k) => (
+                  <tr key={k}>
+                    <td style={{ fontSize: 10, direction: "ltr", textAlign: "left", color: "var(--muted)" }}>{k}</td>
+                    <td>
+                      <input className="input" style={{ height: 30 }} value={phrases.details[k] ?? ""}
+                        onChange={(e) => setPhrases((p: any) => ({ ...p, details: { ...p.details, [k]: e.target.value } }))} />
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      </Modal>
     </>
   );
 }
@@ -548,13 +632,101 @@ function ExpenseAccountSettings() {
           <h3 className="ms-section-title">انتخاب حساب هزینه</h3>
           <div className="field" style={{ maxWidth: 420 }}>
             <label>حساب</label>
-            <select className="select" value={account} onChange={(e) => setAccount(e.target.value)}>
-              <option value="">--انتخاب--</option>
-              {(data || []).map((c: any) => <option key={c.uid} value={c.uid}>{c.name_full} {c.account ? `(${c.account})` : ""}</option>)}
-            </select>
+            <CustomerPicker customers={data || []} value={account} onChange={(v) => setAccount(v)} placeholder="--انتخاب--" />
           </div>
           <div className="ms-form-actions">
             <button className="btn btn-success" disabled={saving} onClick={save}>{saving ? "..." : "انتخاب"}</button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+
+/* ------------------------------------------------------------------ */
+/* هماهنگ سازی — مطابق settings/synchronization.php                     */
+/* ------------------------------------------------------------------ */
+function SyncSettings() {
+  const toast = useToast();
+  return (
+    <>
+      <PageHead title="هماهنگ سازی" desc="تنظیمات › هماهنگ سازی" />
+      <div className="grid grid-2">
+        <div className="card">
+          <div className="card-head"><h3>داده ها را از پایگاه داده محلی خود با پایگاه داده زنده همگام سازی کنید</h3></div>
+          <div className="card-body" style={{ textAlign: "center", padding: 30 }}>
+            <button className="btn btn-dark" onClick={() => toast.push("برای هماهنگ‌سازی، اتصال سرور لازم است")}>
+              <Upload size={16} /> همگام سازی کنید
+            </button>
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-head"><h3>دیتا از انلاین به افلاین انتقال شود</h3></div>
+          <div className="card-body" style={{ textAlign: "center", padding: 30 }}>
+            <button className="btn btn-dark" onClick={() => toast.push("برای هماهنگ‌سازی، اتصال سرور لازم است")}>
+              <Upload size={16} /> همگام سازی کنید
+            </button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+
+/* ------------------------------------------------------------------ */
+/* انتقالات دیتا — مطابق data_import_export/view.php                    */
+/* ------------------------------------------------------------------ */
+function DataTransferSettings() {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<ImportProgress | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  async function exportData() {
+    setBusy(true);
+    try {
+      const blob = await buildSqlDump();
+      await saveBlob(blob, `sarafi-data-${new Date().toISOString().slice(0, 10)}.sql`);
+      toast.push("فایل خروجی ذخیره شد");
+    } catch (e: any) { toast.push(String(e?.message || e), "error"); }
+    finally { setBusy(false); }
+  }
+  async function importData(file: File) {
+    setBusy(true);
+    try {
+      const res = await importSqlFile(file, { replace: true, onProgress: setProgress });
+      toast.push(`دیتا وارد شد — ${fmt(res.rows)} ردیف`);
+      setTimeout(() => location.reload(), 1200);
+    } catch (e: any) { toast.push(String(e?.message || e), "error"); }
+    finally { setBusy(false); setProgress(null); }
+  }
+  return (
+    <>
+      <PageHead title="انتقالات دیتا حواله ها" desc="Data Import Export" />
+      <div className="grid grid-2">
+        <div className="card">
+          <div className="card-body">
+            <h3>Export System Data</h3>
+            <h4>Click below button to export data to system</h4>
+            <span style={{ color: "var(--red)", fontSize: 11 }}>Please download file carefully to your system.</span>
+            <div style={{ marginTop: 16 }}>
+              <button className="btn btn-dark btn-lg" disabled={busy} onClick={exportData}>Download</button>
+            </div>
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-body">
+            <h3>Import System Data</h3>
+            <h4>Please upload file to import data to system</h4>
+            <input ref={fileRef} type="file" accept=".sql,text/plain" className="input" style={{ height: "auto", padding: 6, marginTop: 10 }}
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) importData(f); e.target.value = ""; }} />
+            <div style={{ marginTop: 14 }}>
+              <button className="btn btn-light-dark btn-lg" disabled={busy} onClick={() => fileRef.current?.click()}>
+                {busy ? <Loader2 className="spin" size={16} /> : <Upload size={16} />} Import
+              </button>
+            </div>
+            {progress && <div style={{ marginTop: 12, fontSize: 11 }}>{progress.message} — {progress.percent}٪</div>}
           </div>
         </div>
       </div>

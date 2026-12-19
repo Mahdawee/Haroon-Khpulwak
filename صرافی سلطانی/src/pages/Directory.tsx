@@ -43,14 +43,13 @@ const CONFIGS: Record<string, Cfg> = {
     table: "channels", title: "لیست چینل های حوالجات", addTitle: "ایجاد چینل جدید", prefix: "CHN",
     columns: [
       { key: "name", label: "نام چینل" }, { key: "account_name", label: "صورت حساب چینل" },
-      { key: "created_at", label: "تاریخ ایجاد شده" }, { key: "user_name", label: "توسط" },
+      { key: "created_at", label: "تاریخ ایجاد شده" },
     ],
     fields: [
       { key: "name", label: "نام" }, { key: "account", label: "مشتری", type: "customer" },
       { key: "hawala_1", label: "حواله را به مرکز ارسال کنید", ltr: true }, { key: "hawala_2", label: "ارسال حواله از مرکز", ltr: true },
       { key: "username", label: "یوزر نام", ltr: true }, { key: "password", label: "پاسورد", ltr: true },
-      { key: "contact", label: "تماس", ltr: true }, { key: "banner", label: "بنر", type: "file" },
-      { key: "contact", label: "شماره تماس", ltr: true },
+      { key: "contact", label: "شماره تماس", ltr: true }, { key: "banner", label: "بنر", type: "file" },
     ],
   },
   partners: {

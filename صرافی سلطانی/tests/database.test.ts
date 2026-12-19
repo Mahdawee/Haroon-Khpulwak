@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import {
   all, first, installAdapter, scalar, type RunResult, type SqlAdapter, type SqlValue,
 } from "../src/db/database";
-import { importSqlDump } from "../src/db/sql-import";
+import { importSqlDump, importSqlFile } from "../src/db/sql-import";
 import { buildSqlDump } from "../src/db/export";
 import { customerList, trialBalance, journalList, dashboardData, hawalaList } from "../src/db/queries";
 import { createExpense, createCheque, createJournal, setOpeningBalance, getCompany, currencies } from "../src/db/accounting";
@@ -123,6 +123,15 @@ describe("صرافی سلطانی — لایهٔ داده", () => {
     const rec = await hawalaList("rec", { page: 1, pageSize: 5 });
     expect(Array.isArray(rec.rows)).toBe(true);
   });
+
+  it("بکاپ بزرگ به‌صورت جریانی و بدون خواندن کل فایل وارد می‌شود", async () => {
+    const buf = readFileSync(resolve(__dirname, "../../first.sql"));
+    const file = new File([new Uint8Array(buf)], "first.sql", { type: "text/plain" });
+    const res = await importSqlFile(file, { replace: true });
+    expect(res.errors).toEqual([]);
+    expect(res.tables).toBe(55);
+    expect(Number(await scalar(`SELECT COUNT(*) FROM customers`))).toBe(449);
+  }, 120000);
 
   it("داده‌های نمونه فقط برای دیتابیس خالی ساخته می‌شوند", async () => {
     await ensureSeed();

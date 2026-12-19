@@ -116,6 +116,7 @@ export async function ensureDefaultAdmin(): Promise<void> {
 
 export async function createUser(input: {
   name: string; username: string; password: string; role: string; branchId?: string;
+  language?: string; listType?: string; status?: string;
 }): Promise<void> {
   if (!input.username.trim()) throw new Error("نام کاربری ضروری است");
   if (input.password.length < 6) throw new Error("رمز عبور باید حداقل ۶ حرف باشد");
@@ -127,12 +128,13 @@ export async function createUser(input: {
     username: input.username.trim(),
     password: hashPassword(input.password),
     branch_id: input.branchId || getSession()?.branch_id || null,
-    status: "active",
+    status: input.status || "active",
     role: input.role,
+    list_type: input.listType || "black_list",
     is_customer: "no",
     is_channel: "no",
     channel_account: "no",
-    language: "fa",
+    language: input.language || "fa",
     created_at: nowSql(),
     import_query: "no",
   });

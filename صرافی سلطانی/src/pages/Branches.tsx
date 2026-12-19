@@ -14,24 +14,25 @@ export default function Branches() {
   const [editing, setEditing] = useState<any>(null);
   const { data, reload } = useAsync(() => all<any>(`SELECT * FROM branches ORDER BY central DESC, id`), [revision]);
 
-  const [f, setF] = useState<any>({ name: "", address: "", phone_1: "", phone_2: "", central: "no" });
+  const [f, setF] = useState<any>({ name: "", address: "", banner: "", phone_1: "", phone_2: "", phone_3: "", central: "no" });
   const set = (k: string, v: any) => setF((x: any) => ({ ...x, [k]: v }));
 
   useEffect(() => {
     if (!open) return;
     if (editing) setF({ ...editing });
-    else setF({ name: "", address: "", phone_1: "", phone_2: "", central: "no" });
+    else setF({ name: "", address: "", banner: "", phone_1: "", phone_2: "", phone_3: "", central: "no" });
   }, [open, editing]);
 
   async function submit() {
     if (!f.name?.trim()) { toast.push("نام شعبه ضروری است", "error"); return; }
     try {
       if (editing) {
-        await updateRow("branches", editing.id, { name: f.name, address: f.address, phone_1: f.phone_1, phone_2: f.phone_2, central: f.central });
+        await updateRow("branches", editing.id, { name: f.name, address: f.address, banner: f.banner, phone_1: f.phone_1, phone_2: f.phone_2, phone_3: f.phone_3, central: f.central });
       } else {
         if (f.central === "yes") await run(`UPDATE branches SET central='no'`);
         await insertRow("branches", {
-          uid: uid("BCH"), name: f.name, address: f.address, phone_1: f.phone_1, phone_2: f.phone_2,
+          uid: uid("BCH"), name: f.name, address: f.address, banner: f.banner,
+          phone_1: f.phone_1, phone_2: f.phone_2, phone_3: f.phone_3,
           central: f.central, created_at: nowSql(), import_query: "no",
         });
       }
@@ -70,11 +71,18 @@ export default function Branches() {
         footer={<><button className="btn btn-primary" onClick={submit}>{editing ? "ذخیره" : "ایجاد شعبه"}</button><button className="btn" onClick={() => { setOpen(false); setEditing(null); }}>انصراف</button></>}>
         <Field label="نام شعبه" req style={{ marginBottom: 12 }}><input className="input" value={f.name || ""} onChange={(e) => set("name", e.target.value)} /></Field>
         <Field label="آدرس" style={{ marginBottom: 12 }}><textarea className="input" value={f.address || ""} onChange={(e) => set("address", e.target.value)} /></Field>
-        <div className="grid grid-3">
+        <Field label="بنر" style={{ marginBottom: 12 }}>
+          <label className="ms-file">
+            <span>{f.banner || "No file chosen"}</span>
+            <input type="file" onChange={(e) => set("banner", e.target.files?.[0]?.name || "")} />
+          </label>
+        </Field>
+        <div className="grid grid-3" style={{ marginBottom: 12 }}>
           <Field label="تلیفون ۱"><input className="input ltr" value={f.phone_1 || ""} onChange={(e) => set("phone_1", e.target.value)} /></Field>
           <Field label="تلیفون ۲"><input className="input ltr" value={f.phone_2 || ""} onChange={(e) => set("phone_2", e.target.value)} /></Field>
-          <Field label="مرکزی"><select className="select" value={f.central || "no"} onChange={(e) => set("central", e.target.value)}><option value="no">خیر</option><option value="yes">بلی</option></select></Field>
+          <Field label="تلیفون ۳"><input className="input ltr" value={f.phone_3 || ""} onChange={(e) => set("phone_3", e.target.value)} /></Field>
         </div>
+        <label className="radio"><input type="checkbox" checked={f.central === "yes"} onChange={(e) => set("central", e.target.checked ? "yes" : "no")} /><span /> مرکزی</label>
       </Modal>
     </>
   );
