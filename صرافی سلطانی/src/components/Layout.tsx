@@ -1,58 +1,86 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
-  ArrowLeftRight, BadgeDollarSign, Banknote, BarChart3, Bell, BookOpen, CalendarDays,
-  ChevronLeft, CreditCard, FileSpreadsheet, Landmark, LayoutDashboard, LogOut, Menu,
-  ReceiptText, Search, Settings, ShieldCheck, SlidersHorizontal, Users, Wallet, X,
-  Building2, CircleDollarSign, Scale, PiggyBank, ArrowDownUp, Coins, UserCog, Clock3,
+  ArrowDown, ArrowLeftRight, BadgeDollarSign, BarChart3, Bell, BookOpen, CalendarDays,
+  CreditCard, Download, FileSpreadsheet, Grid3X3, Landmark, LayoutDashboard, LogOut, Menu,
+  MessageSquare, ReceiptText, Search, Settings, SlidersHorizontal, Users, Wallet, X,
+  Building2, CircleDollarSign, ArrowDownUp, UserCog, Clock3,
 } from "lucide-react";
-import { useApp } from "../state/app";
+import { useApp, loadCustomersForPicker } from "../state/app";
 import { logout } from "../db/auth";
-import { Logo } from "./ui";
-import { initials } from "../lib/format";
+import { balancesByCurrency, type CurrencyBalance } from "../db/queries";
+import { CustomerPicker, Logo, Modal } from "./ui";
+import { fmt, initials } from "../lib/format";
 import { todayJalali } from "../lib/jalali";
 
 const NAV: any[] = [
   {
-    label: "مرور کلی",
-    items: [
-      { to: "/", label: "داشبورد", icon: LayoutDashboard, end: true },
-      { to: "/roznamcha", label: "روزنامچه", icon: BookOpen },
-    ],
-  },
-  {
-    label: "معاملات",
-    items: [
-      { to: "/journal", label: "جمع / بنام", icon: ReceiptText },
-      { to: "/sent", label: "حوالهٔ ارسالی", icon: ArrowLeftRight },
-      { to: "/received", label: "حوالهٔ دریافتی", icon: BadgeDollarSign },
-      { to: "/exchange", label: "تبادله", icon: ArrowDownUp },
-      { to: "/transactions", label: "انتقالات", icon: ArrowLeftRight },
-    ],
-  },
-  {
-    label: "حساب‌ها",
-    items: [
-      { to: "/customers", label: "مشتریان", icon: Users },
-      { to: "/cheques", label: "چک‌ها", icon: CreditCard },
-      { to: "/expenses", label: "مصارف", icon: Wallet },
-      { to: "/accounts", label: "سرمایه و دارایی", icon: Landmark },
-    ],
-  },
-  {
-    label: "گزارش‌ها",
-    items: [
-      { to: "/reports", label: "ترازنامه و سود", icon: BarChart3 },
-      { to: "/activity", label: "فعالیت‌ها", icon: Clock3 },
-    ],
-  },
-  {
     label: "مدیریت",
     items: [
-      { to: "/currencies", label: "اسعار و نرخ‌ها", icon: CircleDollarSign },
-      { to: "/branches", label: "شعبات", icon: Building2 },
-      { to: "/users", label: "کاربران", icon: UserCog, admin: true },
-      { to: "/settings", label: "تنظیمات و بکاپ", icon: Settings },
+      { to: "/journal", label: "جمع / بنام", icon: ReceiptText },
+      { to: "/roznamcha", label: "روزنامه", icon: BookOpen },
+    ],
+  },
+  {
+    label: "مدیریت حواله",
+    items: [
+      { to: "/sent", label: "حواله های ارسالی", icon: ArrowLeftRight },
+      { to: "/received", label: "حواله های دریافتی", icon: BadgeDollarSign },
+      { to: "/sent?status=cancelled", label: "حواله های لغو شده", icon: X },
+      { to: "/received", label: "استتمنت حواله ها", icon: FileSpreadsheet },
+      { to: "/exchange", label: "تبادله اسعار", icon: ArrowDownUp },
+    ],
+  },
+  {
+    label: "مدیریت مشتریان",
+    items: [
+      { to: "/customers?new=1", label: "لیست مشتری جدید", icon: Users },
+      { to: "/customers", label: "لیست مشتریان", icon: Users },
+      { to: "/customers?temp=1", label: "لیست مشتریان موقت", icon: Users },
+      { to: "/customers?type=bank", label: "لیست حساب های بانکی", icon: Landmark },
+      { to: "/customers?type=sarafy", label: "لیست حساب های صرافی", icon: CircleDollarSign },
+      { to: "/cheques", label: "چک ها", icon: CreditCard },
+      { to: "/transactions", label: "انتقالات", icon: ArrowLeftRight },
+      { to: "/branches", label: "تشکیلات اداری", icon: Building2 },
+    ],
+  },
+  {
+    label: "ترازنامه",
+    items: [
+      { to: "/reports", label: "ترازنامه عمومی", icon: BarChart3 },
+      { to: "/reports?tab=dollar", label: "موجودی بر اساس دالر", icon: BarChart3 },
+      { to: "/reports?tab=balance", label: "ترازنامه جمع/بنام", icon: BarChart3 },
+      { to: "/reports?tab=branches", label: "ترازنامه نمایندگی ها", icon: Building2 },
+      { to: "/reports?tab=pnl", label: "صورت حساب سود و زیان", icon: FileSpreadsheet },
+      { to: "/reports?tab=trial", label: "ترازنامه خورد", icon: FileSpreadsheet },
+      { to: "/activity", label: "گزارشات", icon: Clock3 },
+    ],
+  },
+  {
+    label: "مصارف",
+    items: [
+      { to: "/expenses", label: "مصارف", icon: Wallet },
+      { to: "/expenses?tab=categories", label: "شاخه های مصرف", icon: Wallet },
+    ],
+  },
+  {
+    label: "تنظیمات سیستم",
+    items: [
+      { to: "/settings", label: "انتقالات دیتا حواله ها", icon: Settings },
+      { to: "/settings", label: "ایمپورت / ایکسپورت بیکپ", icon: Settings },
+      { to: "/settings", label: "زبان", icon: Settings },
+      { to: "/settings", label: "تنظیم سایز فونت و رنگ", icon: Settings },
+      { to: "/sent", label: "چینل های حوالجات", icon: Settings },
+      { to: "/expenses", label: "حساب خرج", icon: Wallet },
+      { to: "/branches", label: "مدیریت شعبات", icon: Building2 },
+      { to: "/settings", label: "معلومات سینک کردن", icon: Settings },
+      { to: "/currencies", label: "اسعار", icon: CircleDollarSign },
+      { to: "/currencies", label: "تعیین نرخ گل صبح", icon: CalendarDays },
+      { to: "/users", label: "یوزرها", icon: UserCog, admin: true },
+      { to: "/settings", label: "تقویم", icon: CalendarDays },
+      { to: "/accounts", label: "شرکا", icon: Users },
+      { to: "/branches", label: "نماینده گان", icon: Building2 },
+      { to: "/settings", label: "پشتیبان / Backup", icon: Settings },
     ],
   },
 ];
@@ -78,36 +106,47 @@ const TITLES: Record<string, { title: string; crumb: string }> = {
 };
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const { user, branchName, setUser } = useApp();
+  const { user, branchName, setUser, revision } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const searchRef = useRef<HTMLInputElement>(null);
+  const [customers, setCustomers] = useState<any[]>([]);
+  const [balanceFor, setBalanceFor] = useState<any | null>(null);
+  const [balanceRows, setBalanceRows] = useState<CurrencyBalance[] | null>(null);
+  const [balanceLoading, setBalanceLoading] = useState(false);
 
   useEffect(() => { setOpen(false); }, [location.pathname]);
 
   useEffect(() => {
-    const fn = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault(); searchRef.current?.focus();
-      }
-    };
-    document.addEventListener("keydown", fn);
-    return () => document.removeEventListener("keydown", fn);
-  }, []);
+    let alive = true;
+    loadCustomersForPicker()
+      .then((rows) => { if (alive) setCustomers(rows); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [revision]);
+
+  const openBalance = async (uid: string, c?: any) => {
+    if (!uid) return;
+    const customer = c || customers.find((x) => x.uid === uid);
+    if (!customer) return;
+    setBalanceFor(customer);
+    setBalanceRows(null);
+    setBalanceLoading(true);
+    try {
+      const rows = await balancesByCurrency({ customer: uid });
+      setBalanceRows(rows);
+    } finally {
+      setBalanceLoading(false);
+    }
+  };
 
   const info = useMemo(() => {
     if (location.pathname.startsWith("/customers/")) return { title: "پروفایل مشتری", crumb: "استیتمنت و گردش حساب" };
     return TITLES[location.pathname] || { title: "صرافی سلطانی", crumb: "" };
   }, [location.pathname]);
 
-  const submitSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!search.trim()) return;
-    navigate(`/customers?q=${encodeURIComponent(search.trim())}`);
-    setSearch("");
-  };
+  const balanceTotal = (balanceRows || []).reduce((s, r) => s + r.usd, 0);
+  const money2 = (n: number) => `${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${n < 0 ? "-" : ""}`;
 
   return (
     <div className="app">
@@ -128,13 +167,27 @@ export function Layout({ children }: { children: React.ReactNode }) {
           {NAV.map((group) => (
             <div className="nav-group" key={group.label}>
               <span>{group.label}</span>
-              {group.items.filter((i: any) => !i.admin || user?.role === "admin").map((item: any) => (
-                <NavLink key={item.to} to={item.to} end={(item as any).end}
-                  className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
-                  <item.icon />
-                  {item.label}
-                </NavLink>
-              ))}
+              {group.items.filter((i: any) => !i.admin || user?.role === "admin").map((item: any, idx: number) => {
+                const [path, qs] = String(item.to).split("?");
+                const cur = new URLSearchParams(location.search);
+                const want = new URLSearchParams(qs || "");
+                let active = location.pathname === path;
+                if (active && qs) {
+                  for (const [k, v] of want.entries()) if (cur.get(k) !== v) active = false;
+                } else if (active && !qs && (path === "/customers" || path === "/reports")) {
+                  active = !["new", "temp", "type", "tab"].some((k) => cur.has(k));
+                } else if (active && item.label === "حواله های ارسالی") {
+                  active = !cur.has("status");
+                }
+                return (
+                  <NavLink key={item.to + idx} to={item.to}
+                    onClick={() => setOpen(false)}
+                    className={`nav-item ${active ? "active" : ""}`}>
+                    <item.icon />
+                    {item.label}
+                  </NavLink>
+                );
+              })}
             </div>
           ))}
         </nav>
@@ -154,34 +207,81 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </aside>
       {open && <div className="mobile-scrim" onClick={() => setOpen(false)} />}
 
-      <div className="main">
-        <header className="topbar">
-          <button className="icon-btn hamburger" onClick={() => setOpen(true)}><Menu /></button>
-          <div>
-            <h2>{info.title}</h2>
-            <div className="crumb">{info.crumb} · {todayJalali()}</div>
-          </div>
-          <form className="topbar-search" onSubmit={submitSearch}>
-            <Search />
-            <input ref={searchRef} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="جستجوی مشتری، حساب، حواله…" />
-            <span className="hint">Ctrl K</span>
-          </form>
+      <header className="topbar">
+        <div className="topbar-search" title="جستجوی مشتری — انتخاب مشتری بیلانس او را باز می‌کند">
+          <Search className="topbar-search-icon" />
+          <CustomerPicker
+            customers={customers}
+            value=""
+            allowEmpty={false}
+            placeholder="جستجو"
+            onChange={(uid, c) => { if (uid) openBalance(uid, c); }}
+          />
+        </div>
+        <button className="topbar-scroll" title="رفتن به پایین صفحه"
+          onClick={() => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" })}>
+          To Bottom <ArrowDown size={13} />
+        </button>
+        <div className="topbar-icons">
+          <button className="icon-btn" title="داشبورد" onClick={() => navigate("/")}><LayoutDashboard /></button>
           <button className="icon-btn" title="روزنامچه" onClick={() => navigate("/roznamcha")}><CalendarDays /></button>
-          <button className="icon-btn" title="اعلان‌ها" onClick={() => navigate("/activity")}>
-            <Bell /><span className="ping" />
-          </button>
-          <button className="icon-btn" title="تنظیمات" onClick={() => navigate("/settings")}><SlidersHorizontal /></button>
-          <button className="topbar-user" title="پروفایل و خروج" onClick={() => navigate("/settings")}>
-            <span className="avatar">{initials(user?.name || "م")}</span>
-            <span style={{ textAlign: "right", minWidth: 0 }}>
-              <b>{user?.name || "کاربر"}</b>
-              <span>{user?.role === "admin" ? "مدیر سیستم" : user?.role === "viewer" ? "بیننده" : "مدیر"} · {branchName}</span>
-            </span>
-          </button>
-        </header>
+          <button className="icon-btn" title="اعلان‌ها" onClick={() => navigate("/activity")}><Bell /><span className="ping" /></button>
+          <button className="icon-btn" title="گزارش‌ها" onClick={() => navigate("/reports")}><Download /></button>
+          <button className="icon-btn" title="ترازنامه" onClick={() => navigate("/reports")}><Grid3X3 /></button>
+          <button className="icon-btn" title="فعالیت‌ها" onClick={() => navigate("/activity")}><MessageSquare /></button>
+        </div>
+        <div className="topbar-title">
+          <h2>{info.title}</h2>
+          <div className="crumb">{info.crumb} · {todayJalali()}</div>
+        </div>
+        <button className="topbar-user" title="پروفایل" onClick={() => navigate("/settings")}>
+          <span className="avatar">{initials(user?.name || "م")}</span>
+        </button>
+        <button className="icon-btn hamburger" onClick={() => setOpen(true)}><Menu /></button>
+      </header>
+      <div className="main">
         <main className="page">{children}</main>
       </div>
 
+      <Modal
+        open={!!balanceFor}
+        onClose={() => setBalanceFor(null)}
+        title="بیلانس حساب انتخاب شده"
+        sub={balanceFor ? `${balanceFor.account ?? "—"} (${balanceFor.name_full || "بدون نام"})` : undefined}
+        size="lg"
+        footer={
+          <div className="bal-modal-foot">
+            <button className="btn btn-sm" onClick={() => setBalanceFor(null)}>بستن</button>
+            <button className="btn btn-sm btn-primary" onClick={() => setBalanceFor(null)}>تأیید</button>
+          </div>
+        }
+      >
+        <div className="bal-popup">
+          {balanceLoading ? (
+            <div className="bal-popup-loading">در حال محاسبهٔ بیلانس…</div>
+          ) : (
+            <table className="tbl bal-popup-tbl">
+              <thead><tr><th>کرنسی</th><th>بیلانس</th><th>نرخ</th><th>تبادله بیلانس</th></tr></thead>
+              <tbody>
+                {(balanceRows || []).map((r, i) => (
+                  <tr key={r.uid} className="bal-popup-row" title={`استیتمنت ${r.name}`}
+                    onClick={() => { setBalanceFor(null); navigate(`/customers/${balanceFor.uid}?currency=${encodeURIComponent(r.uid)}`); }}>
+                    <td><span className={`ccy-chip ccy-${i % 6}`}>{r.name}</span></td>
+                    <td className={`ltr bal-num ${r.net < 0 ? "neg" : r.net === 0 ? "zero" : "pos"}`}>{money2(r.net)}</td>
+                    <td className="ltr bal-rate">{Number(r.rate || 0).toFixed(2)}</td>
+                    <td className={`ltr bal-num ${r.usd < 0 ? "neg" : r.usd === 0 ? "zero" : "pos"}`}>{money2(r.usd)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <div className="bal-popup-sum">
+            <span>کل موجودی دالر</span>
+            <b className={balanceTotal < 0 ? "neg" : "pos"}>{money2(balanceTotal)}</b>
+          </div>
+          <div className="bal-popup-hint">برای دیدن استیتمنت هر ارز، روی همان ردیف کلیک کنید.</div>
+        </div>
+      </Modal>
       <nav className="bottom-nav">
         <NavLink to="/" end><LayoutDashboard /><span>داشبورد</span></NavLink>
         <NavLink to="/journal"><ReceiptText /><span>ژورنال</span></NavLink>

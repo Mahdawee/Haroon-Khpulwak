@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowRight, CalendarDays, ChevronLeft, FileText, Landmark, MapPin, Pencil, Phone,
-  Plus, Printer, ReceiptText, ShieldAlert, Wallet,
+  Plus, Printer, ReceiptText, Search, ShieldAlert, Trash2, Wallet,
 } from "lucide-react";
 import { useApp } from "../state/app";
 import { useAsync } from "../lib/hooks";
@@ -25,10 +25,11 @@ const TYPE_LABEL: Record<string, string> = {
 export default function CustomerProfile() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { revision, refresh, currencies: ccys } = useApp();
   const toast = useToast();
   const [tab, setTab] = useState("statement");
-  const [currency, setCurrency] = useState("");
+  const [currency, setCurrency] = useState(() => searchParams.get("currency") || "");
   const [module, setModule] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -58,6 +59,7 @@ export default function CustomerProfile() {
     return b?.uid || ccys.find((c) => c.is_high)?.uid || ccys[0]?.uid || "";
   }, [balances, ccys]);
 
+  useEffect(() => { const c = searchParams.get("currency"); if (c) setCurrency(c); }, [searchParams]);
   useEffect(() => { if (!currency && defaultCurrency) setCurrency(defaultCurrency); }, [defaultCurrency, currency]);
 
   const displayRows = useMemo(() => {
@@ -135,61 +137,102 @@ export default function CustomerProfile() {
 
         {tab === "statement" && (
           <>
-            <div className="toolbar" style={{ borderRadius: 0 }}>
-              <select className="select" value={currency} onChange={(e) => setCurrency(e.target.value)} style={{ width: 130 }}>
-                <option value="">همه ارزها</option>
-                {ccys.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
-              </select>
-              <select className="select" value={module} onChange={(e) => setModule(e.target.value)} style={{ width: 150 }}>
-                <option value="">همه ماژول‌ها</option>
-                {["Journal", "Sent Hawala", "Rec Hawala", "Exchange", "Transaction", "Cheque", "Opening Balance", "Expense"].map((m) => (
-                  <option key={m} value={m}>{m === "Journal" ? "ژورنال" : m === "Sent Hawala" ? "ارسالی" : m === "Rec Hawala" ? "دریافتی" : m === "Exchange" ? "تبادله" : m === "Transaction" ? "انتقالات" : m === "Cheque" ? "چک" : m === "Opening Balance" ? "افتتاحیه" : "مصارف"}</option>
-                ))}
-              </select>
-              <input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} style={{ width: 135 }} />
-              <input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} style={{ width: 135 }} />
-              <button className="btn btn-sm" onClick={() => setOpenOB(true)}><Wallet size={14} /> ماندهٔ افتتاحیه</button>
-              <div style={{ marginRight: "auto", fontSize: 10.5, color: "var(--muted-2)" }}>
-                {primary ? `مانده فعلی ${primary.name}: ${fmt(primary.net)} (${primary.net >= 0 ? "بنام" : "جمع"})` : "ارز را انتخاب کنید"}
+            <div className="toolbar stmt-toolbar">
+              <div className="stmt-filter">
+                <label>واحد پول</label>
+                <select className="select" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+                  <option value="">همه ارزها</option>
+                  {ccys.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
+                </select>
               </div>
+              <div className="stmt-filter">
+                <label>نوعیت</label>
+                <select className="select" value={module} onChange={(e) => setModule(e.target.value)}>
+                  <option value="">---انتخاب---</option>
+                  {["Journal", "Sent Hawala", "Rec Hawala", "Exchange", "Transaction", "Cheque", "Opening Balance", "Expense"].map((m) => (
+                    <option key={m} value={m}>{m === "Journal" ? "روزنامه" : m === "Sent Hawala" ? "حوالهٔ ارسالی" : m === "Rec Hawala" ? "حوالهٔ دریافتی" : m === "Exchange" ? "تبادله" : m === "Transaction" ? "انتقالات" : m === "Cheque" ? "چک" : m === "Opening Balance" ? "بیلانس افتتاحیه" : "مصارف"}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="stmt-filter">
+                <label>از تاریخ</label>
+                <input className="input ltr" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+              </div>
+              <div className="stmt-filter">
+                <label>الی تاریخ</label>
+                <input className="input ltr" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+              </div>
+              <button className="btn btn-sm btn-primary stmt-search"><Search size={13} /> جستجو</button>
+              <button className="btn btn-sm" onClick={() => { setCurrency(""); setModule(""); setFrom(""); setTo(""); }}>پاک کردن</button>
+              <button className="btn btn-sm" onClick={() => setOpenOB(true)}><Wallet size={14} /> ماندهٔ افتتاحیه</button>
+            </div>
+
+            <div className="stmt-party">
+              <div className="stmt-party-main">
+                <b>{name}</b>
+                <span>آدرس: {customer.address || "—"}</span>
+                <span>موبایل: <i dir="ltr">{customer.phone || "—"}</i></span>
+                <span>ایمیل: <i dir="ltr">{customer.email || "—"}</i></span>
+              </div>
+              <div className="stmt-party-side">
+                <span>تاریخ: <b dir="ltr">{new Date().toISOString().slice(0, 10)} | {toJalali(new Date().toISOString().slice(0, 10))}</b></span>
+                <span>واحد پول: <b>{primary?.name || "—"}</b></span>
+                <span>حساب: <b dir="ltr">{customer.account ?? "—"}</b></span>
+              </div>
+            </div>
+
+            <div className="stmt-summary">
+              <div><span>توتل جمع</span><b>{fmt(Math.abs(totals.c))}</b></div>
+              <div><span>مانده حسابی</span><b className={(primary?.net || 0) < 0 ? "neg" : ""}>{fmt(Math.abs(primary?.net || 0))}{(primary?.net || 0) < 0 ? "-" : ""}</b></div>
+              <div><span>توتل بنام</span><b>{fmt(Math.abs(totals.d))}</b></div>
             </div>
 
             {loadingRows ? <Loading /> : (
               <div className="table-wrap">
                 {displayRows.length ? (
-                  <table className="tbl">
+                  <table className="tbl stmt-tbl">
                     <thead>
-                      <tr><th>تاریخ</th><th>ماژول</th><th>شرح</th><th className="ltr">بنام (debit)</th><th className="ltr">جمع (credit)</th><th className="ltr">مانده</th><th>ثبت‌کننده</th></tr>
+                      <tr><th>#</th><th>تاریخ</th><th>تفصیلات</th><th>جمع</th><th>بنام</th><th>مانده حساب</th><th>ملاحظہ شد</th><th>Color</th><th>حذف</th></tr>
                     </thead>
                     <tbody>
-                      {displayRows.map((r) => {
-                        const isCredit = toNum(r.credit) > 0;
+                      {displayRows.map((r, index) => {
+                        const time = String(r.sorting_date_time || "").match(/(\d{2}:\d{2}:\d{2})/)?.[1];
                         return (
                           <tr key={r.uid + r.id}>
-                            <td><DateText value={r.statement_date} /></td>
-                            <td>
-                              <span className={`chip ${r.module_name === "Journal" ? "blue" : r.module_name === "Sent Hawala" ? "violet" : r.module_name === "Rec Hawala" ? "green" : r.module_name === "Opening Balance" ? "gold" : "gray"}`}>
-                                {r.module_name === "Journal" ? "ژورنال" : r.module_name === "Sent Hawala" ? "ارسالی" : r.module_name === "Rec Hawala" ? "دریافتی" : r.module_name === "Exchange" ? "تبادله" : r.module_name === "Transaction" ? "انتقال" : r.module_name === "Cheque" ? "چک" : r.module_name === "Opening Balance" ? "افتتاحیه" : r.module_name}
-                              </span>
+                            <td className="stmt-idx">{index + 1}</td>
+                            <td className="stmt-date">
+                              <b dir="ltr">{String(r.statement_date || "").replace(/-/g, "/")}</b>
+                              {time && <i className="time-pill" dir="ltr">در {time}</i>}
                             </td>
-                            <td style={{ fontSize: 11, color: "var(--muted)", maxWidth: 340 }}>{r.description || "—"}</td>
-                            <td className="ltr money" style={{ color: "#a4401f" }}>{toNum(r.debit) ? fmt(r.debit) : "—"}</td>
-                            <td className="ltr money" style={{ color: "var(--green)" }}>{toNum(r.credit) ? fmt(r.credit) : "—"}</td>
-                            <td className="ltr" style={{ fontWeight: 900, color: r.running > 0 ? "#a4401f" : r.running < 0 ? "var(--green)" : "var(--muted)" }}>
-                              {fmt(Math.abs(r.running))} <span style={{ fontSize: 9, color: "var(--muted-2)" }}>{r.running >= 0 ? "بنام" : "جمع"}</span>
+                            <td className="stmt-desc">
+                              <b>{r.module_name || "—"}</b>
+                              {r.description && <span>{r.description}</span>}
                             </td>
-                            <td style={{ fontSize: 10, color: "var(--muted-2)" }}>{r.user_name || "—"}</td>
+                            <td className={`ltr money ${toNum(r.credit) ? "pos" : "zero"}`}>{toNum(r.credit) ? fmt(r.credit) : "0"} <small>{r.ccy?.name || ""}</small></td>
+                            <td className={`ltr money ${toNum(r.debit) ? "neg" : "zero"}`}>{toNum(r.debit) ? `${fmt(r.debit)}-` : "0"} <small>{r.ccy?.name || ""}</small></td>
+                            <td className={`ltr money ${r.running < 0 ? "neg" : r.running > 0 ? "pos" : "zero"}`}>{fmt(Math.abs(r.running))} <small>{r.ccy?.name || ""}</small></td>
+                            <td className="stmt-check"><input type="checkbox" aria-label="ملاحظه شد" /></td>
+                            <td><span className="color-cell" /></td>
+                            <td><button className="act danger" title="حذف" type="button"><Trash2 size={12} /></button></td>
                           </tr>
                         );
                       })}
                     </tbody>
                     <tfoot>
                       <tr>
-                        <td colSpan={3}>جمع کل ({displayRows.length.toLocaleString("fa-AF")} قید)</td>
-                        <td className="ltr">{fmt(totals.d)}</td>
-                        <td className="ltr">{fmt(totals.c)}</td>
-                        <td className="ltr">{fmt(totals.d - totals.c)}</td>
-                        <td />
+                        <td colSpan={3} className="stmt-foot-label">جمله</td>
+                        <td className="ltr pos">{fmt(totals.c)}</td>
+                        <td className="ltr neg">{fmt(totals.d)}</td>
+                        <td className={`ltr ${totals.d - totals.c < 0 ? "neg" : "pos"}`}>{fmt(Math.abs(totals.d - totals.c))}</td>
+                        <td colSpan={3} />
+                      </tr>
+                      <tr>
+                        <td colSpan={3} className="stmt-foot-label">معاملات تا اجرا</td>
+                        <td /><td /><td className="ltr zero">0</td><td colSpan={3} />
+                      </tr>
+                      <tr>
+                        <td colSpan={3} className="stmt-foot-label">چک های تا اجرا</td>
+                        <td /><td /><td className="ltr zero">0</td><td colSpan={3} />
                       </tr>
                     </tfoot>
                   </table>

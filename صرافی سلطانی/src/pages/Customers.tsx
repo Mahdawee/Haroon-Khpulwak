@@ -25,17 +25,19 @@ export default function Customers() {
   const [params] = useSearchParams();
   const [q, setQ] = useState(params.get("q") || "");
   const dq = useDebounced(q);
-  const [type, setType] = useState("");
+  const [type, setType] = useState(params.get("type") || "");
+  const [temp, setTemp] = useState(params.get("temp") === "1");
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(params.get("new") === "1");
   const [editing, setEditing] = useState<any>(null);
 
   useEffect(() => { if (params.get("q")) { setQ(params.get("q")!); setPage(1); } }, [params]);
   useEffect(() => { if (params.get("new") === "1") setOpen(true); }, [params]);
+  useEffect(() => { setType(params.get("type") || ""); setTemp(params.get("temp") === "1"); }, [params]);
 
   const { data, loading, error, reload } = useAsync(
-    () => customerList({ q: dq, type, page, pageSize: 25 }),
-    [dq, type, page, revision]
+    () => customerList({ q: dq, type, temp, page, pageSize: 25 }),
+    [dq, type, temp, page, revision]
   );
 
   return (

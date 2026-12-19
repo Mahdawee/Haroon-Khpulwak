@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Download, Printer } from "lucide-react";
 import { useApp } from "../state/app";
 import { useAsync } from "../lib/hooks";
@@ -13,10 +14,20 @@ import { monthRange, todayJalali } from "../lib/jalali";
 export default function Reports() {
   const { revision, company } = useApp();
   const toast = useToast();
-  const [tab, setTab] = useState("balance");
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState(() => {
+    const q = params.get("tab");
+    return q === "dollar" ? "customers" : q === "pnl" ? "profit" : q === "balance" || q === "trial" ? q : "balance";
+  });
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [ccy, setCcy] = useState("");
+
+  useEffect(() => {
+    const q = params.get("tab");
+    if (!q) return;
+    setTab(q === "dollar" ? "customers" : q === "pnl" ? "profit" : q === "trial" ? "trial" : "balance");
+  }, [params]);
 
   const { data, loading } = useAsync(async () => {
     const cs = await currencies();

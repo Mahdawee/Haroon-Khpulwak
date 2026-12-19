@@ -200,7 +200,7 @@ export async function hawalaList(kind: "sent" | "rec", opts: {
   return { rows, total, pages: Math.max(1, Math.ceil(total / pageSize)) };
 }
 
-export async function customerList(opts: { q?: string; type?: string; page?: number; pageSize?: number }) {
+export async function customerList(opts: { q?: string; type?: string; temp?: boolean; page?: number; pageSize?: number }) {
   const page = opts.page ?? 1;
   const pageSize = opts.pageSize ?? 25;
   // در دامپ MasterSoft همهٔ ۴۴۹ حساب در جدول customers هستند؛ پرچم is_customer
@@ -213,6 +213,7 @@ export async function customerList(opts: { q?: string; type?: string; page?: num
     params.push(like, like, like, like, like, like);
   }
   if (opts.type) { where.push(`c.type=?`); params.push(opts.type); }
+  if (opts.temp) where.push(`c.is_temporary='yes'`);
   const w = where.join(" AND ");
   const total = Number(await scalar<number>(`SELECT COUNT(*) FROM customers c WHERE ${w}`, params) ?? 0);
   const rows = await all<any>(
