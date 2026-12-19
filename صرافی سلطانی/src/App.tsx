@@ -4,6 +4,7 @@ import { AlertTriangle, RotateCw } from "lucide-react";
 import { initDatabase } from "./db/database";
 import { ensureSeed } from "./db/seed";
 import { ensureDefaultAdmin } from "./db/auth";
+import { useI18n, t } from "./i18n/runtime";
 import { AppProvider, useApp } from "./state/app";
 import { ToastProvider, Logo } from "./components/ui";
 import { Layout } from "./components/Layout";
@@ -40,7 +41,7 @@ function Boot({ progress, error, onRetry }: { progress: string; error?: string |
         {!error ? (
           <>
             <div className="boot-bar"><i style={{ width: `${p}%` }} /></div>
-            <div className="boot-msg">{progress}</div>
+            <div className="boot-msg">{t(progress)}</div>
           </>
         ) : (
           <>
@@ -48,7 +49,7 @@ function Boot({ progress, error, onRetry }: { progress: string; error?: string |
               <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6, fontWeight: 700 }}>
                 <AlertTriangle size={16} /> راه‌اندازی ناموفق بود
               </div>
-              {error}
+              {t(error)}
               <button className="btn btn-gold" style={{ marginTop: 12 }} onClick={onRetry}>
                 <RotateCw size={15} /> تلاش دوباره
               </button>
@@ -70,8 +71,9 @@ function Protected({ children }: { children: React.ReactNode }) {
 
 function Shell() {
   const { user } = useApp();
+  const { lang } = useI18n();
   return (
-    <Routes>
+    <Routes key={lang}>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
       <Route path="/" element={<Protected><Dashboard /></Protected>} />
       <Route path="/roznamcha" element={<Protected><Roznamcha /></Protected>} />
@@ -104,7 +106,7 @@ function Shell() {
 
 export default function App() {
   const [ready, setReady] = useState(false);
-  const [progress, setProgress] = useState("شروع راه‌اندازی…");
+  const [progress, setProgress] = useState(t("شروع راه‌اندازی…"));
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 

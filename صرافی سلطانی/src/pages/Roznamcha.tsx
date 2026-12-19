@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { BookOpen, CalendarDays, Printer, X } from "lucide-react";
 import { useApp } from "../state/app";
+import { t } from "../i18n/runtime";
 import { useAsync } from "../lib/hooks";
 import { all } from "../db/database";
 import { DateText, Empty, Loading, PageHead, SearchInput } from "../components/ui";
@@ -43,7 +44,7 @@ export default function Roznamcha() {
       const credit = j.transaction_type === "credit";
       entries.push({
         key: "j" + j.uid, time: j.sorting_date_time, module: "ژورنال",
-        description: j.description || (credit ? "رسیدگی" : "بردگی"),
+        description: j.description || t(credit ? "رسیدگی" : "بردگی"),
         debitAccount: credit ? "—" : j.account_name || "",
         creditAccount: credit ? j.account_name || "" : "—",
         debitCcy: credit ? "" : j.paid_currency, debitAmount: credit ? 0 : num(j.paid_amount),
@@ -55,7 +56,7 @@ export default function Roznamcha() {
       entries.push({
         key: "s" + h.uid, time: h.sorting_date_time, module: "ارسالی",
         description: `حواله ${h.hawala_num} — ${h.sender_name || ""} به ${h.reciever_name || ""}`,
-        debitAccount: h.from_account_name || "صندوق", creditAccount: h.to_account_name || h.reciever_name || "",
+        debitAccount: h.from_account_name || t("صندوق"), creditAccount: h.to_account_name || h.reciever_name || "",
         debitCcy: h.send_currency, debitAmount: num(h.send_amount),
         creditCcy: h.recieved_currency, creditAmount: num(h.recieved_amount),
         user: h.user_name || "", raw: h,
@@ -65,7 +66,7 @@ export default function Roznamcha() {
       entries.push({
         key: "r" + h.uid, time: h.sorting_date_time, module: "دریافتی",
         description: `حواله ${h.rec_hawala_num} — ${h.sender_name || ""} به ${h.reciever_name || ""}`,
-        debitAccount: h.from_account_name || "", creditAccount: h.to_account_name || (h.status === "pending" ? "در انتظار" : ""),
+        debitAccount: h.from_account_name || "", creditAccount: h.to_account_name || (h.status === "pending" ? t("در انتظار") : ""),
         debitCcy: h.send_currency, debitAmount: num(h.send_amount),
         creditCcy: h.rec_currency, creditAmount: h.status === "pending" ? 0 : num(h.rec_amount),
         user: h.user_name || "", raw: h,
@@ -86,8 +87,10 @@ export default function Roznamcha() {
         key: "t" + t.uid, time: t.sorting_date_time, module: "انتقال",
         description: t.description || `انتقال نمبر ${t.transaction_num || ""}`,
         debitAccount: t.transaction_from_account_name || "", creditAccount: t.transaction_to_account_name || "",
-        debitCcy: t.transaction_currency, debitAmount: num(t.transaction_amount),
-        creditCcy: t.transaction_currency, creditAmount: num(t.transaction_amount),
+        debitCcy: t.transaction_currency,
+        debitAmount: num(t.transaction_debit_amount) || num(t.transaction_amount) + num(t.transaction_from_commission),
+        creditCcy: t.transaction_currency,
+        creditAmount: num(t.transaction_credit_amount) || num(t.transaction_amount) + num(t.transaction_to_commission),
         user: t.user_name || "", raw: t,
       });
     }
@@ -95,9 +98,11 @@ export default function Roznamcha() {
       entries.push({
         key: "x" + e.uid, time: e.sorting_date_time, module: "مصرف",
         description: `${e.expense_title || ""} ${e.description ? "— " + e.description : ""}`,
-        debitAccount: e.expense_category_name || "مصرف", creditAccount: "صندوق شرکت",
-        debitCcy: e.expense_currency_1, debitAmount: num(e.expense_amount_1),
-        creditCcy: "", creditAmount: 0,
+        debitAccount: e.expense_category_name || t("مصرف"), creditAccount: t("صندوق شرکت"),
+        debitCcy: e.expense_type === "exchange_expense" && e.expense_currency_2 ? e.expense_currency_2 : e.expense_currency_1,
+        debitAmount: e.expense_type === "exchange_expense" && e.expense_amount_2 ? num(e.expense_amount_2) : num(e.expense_amount_1),
+        creditCcy: e.expense_type === "exchange_expense" && e.expense_currency_2 ? e.expense_currency_2 : e.expense_currency_1,
+        creditAmount: e.expense_type === "exchange_expense" && e.expense_amount_2 ? num(e.expense_amount_2) : num(e.expense_amount_1),
         user: e.user_name || "", raw: e,
       });
     }
@@ -105,9 +110,9 @@ export default function Roznamcha() {
       entries.push({
         key: "c" + c.uid, time: c.sorting_date_time, module: "چک",
         description: `چک ${c.cheque_num || ""} — ${c.description || ""}`,
-        debitAccount: c.account_name || "", creditAccount: c.status === "passed" ? "صندوق" : "در جریان",
+        debitAccount: c.account_name || "", creditAccount: c.status === "passed" ? t("صندوق") : t("در جریان"),
         debitCcy: c.cheque_currency, debitAmount: num(c.cheque_amount),
-        creditCcy: "", creditAmount: 0,
+        creditCcy: c.cheque_currency, creditAmount: num(c.cheque_amount),
         user: c.user_name || "", raw: c,
       });
     }

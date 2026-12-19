@@ -12,11 +12,14 @@ import {
 import { fmt, num } from "../lib/format";
 import { todaySql } from "../db/util";
 
-const TYPE_LABEL: Record<string, string> = {
-  cash_exchange: "نقده", account_exchange: "از حساب", client_to_client: "مشتری به مشتری",
-};
+function typeLabels(): Record<string, string> {
+  return {
+    cash_exchange: "نقده", account_exchange: "از حساب", client_to_client: "مشتری به مشتری",
+  };
+}
 
 export default function Exchange() {
+  const TYPE_LABEL = typeLabels();
   const { currencies, revision, refresh, company } = useApp();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
@@ -167,6 +170,7 @@ export default function Exchange() {
 function ExchangeModal({ open, onClose, currencies, customers, company, onSaved }: {
   open: boolean; onClose: () => void; currencies: any[]; customers: any[]; company: any; onSaved: () => void;
 }) {
+  const TYPE_LABEL = typeLabels();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [showCustomerInfo, setShowCustomerInfo] = useState(false);

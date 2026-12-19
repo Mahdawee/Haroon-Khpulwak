@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useApp } from "../state/app";
+import { t } from "../i18n/runtime";
 import { useAsync } from "../lib/hooks";
 import { dashboardData } from "../db/queries";
 import { ErrorBox, Loading } from "../components/ui";
@@ -139,7 +140,7 @@ export default function Dashboard() {
                   <div className="ms-activity" key={a.id || i}>
                     <div className="ms-activity-head">
                       <span className={`ms-dot ${String(a.type || "").toLowerCase().includes("rec") ? "green" : "blue"}`} />
-                      <b>{a.title || a.description || "فعالیت"}</b>
+                      <b>{a.title || a.description || t("فعالیت")}</b>
                     </div>
                     <div className="ms-activity-meta">{a.created_at || ""} · {a.user_name || user?.name || ""}</div>
                   </div>

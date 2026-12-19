@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { toJalali } from "../lib/jalali";
 import { initials, colorFor } from "../lib/format";
+import { t } from "../i18n/runtime";
 
 /* ------------------------------------------------------------------ */
 /* Toast                                                               */
@@ -28,7 +29,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {items.map((i) => (
           <div key={i.id} className={`toast ${i.kind === "error" ? "error" : ""}`}>
             {i.kind === "error" ? <XCircle /> : i.kind === "info" ? <Info /> : <CheckCircle2 />}
-            <span>{i.text}</span>
+            <span>{t(i.text)}</span>
           </div>
         ))}
       </div>
@@ -174,7 +175,7 @@ export function ErrorBox({ error, onRetry }: { error: string; onRetry?: () => vo
       <AlertTriangle />
       <div>
         <b>خطا در بارگیری داده‌ها</b>
-        <div style={{ opacity: .85, marginTop: 2 }}>{error}</div>
+        <div style={{ opacity: .85, marginTop: 2 }}>{t(error)}</div>
         {onRetry && <button className="btn btn-sm" style={{ marginTop: 8 }} onClick={onRetry}>تلاش دوباره</button>}
       </div>
     </div>

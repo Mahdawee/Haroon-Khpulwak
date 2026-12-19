@@ -10,13 +10,17 @@ import { useApp, loadCustomersForPicker } from "../state/app";
 import { logout } from "../db/auth";
 import { balancesByCurrency, type CurrencyBalance } from "../db/queries";
 import { CustomerPicker, Logo, Modal } from "./ui";
+import { LanguageSwitch } from "./LanguageSwitch";
 import { fmt, initials } from "../lib/format";
 import { todayJalali } from "../lib/jalali";
+import { useI18n } from "../i18n/runtime";
 
-const NAV: any[] = [
+function navItems(): any[] {
+  return [
   { to: "/", label: "مدیریت", icon: LayoutDashboard, end: true },
   { to: "/journal", label: "جمع/بنام", icon: ReceiptText },
   {
+    key: "roznamcha",
     label: "روزنامچه",
     icon: BookOpen,
     items: [
@@ -26,6 +30,7 @@ const NAV: any[] = [
     ],
   },
   {
+    key: "hawala",
     label: "مدیریت حواله",
     icon: ArrowLeftRight,
     items: [
@@ -38,6 +43,7 @@ const NAV: any[] = [
   },
   { to: "/exchange", label: "تبادله اسعار", icon: ArrowDownUp },
   {
+    key: "customers",
     label: "مدیریت مشتریان",
     icon: Users,
     items: [
@@ -51,6 +57,7 @@ const NAV: any[] = [
   { to: "/cheques", label: "چک ها", icon: CreditCard },
   { to: "/transactions", label: "لیست انتقالات", icon: ArrowLeftRight },
   {
+    key: "office",
     label: "تشکیلات اداری",
     icon: Building2,
     items: [
@@ -59,6 +66,7 @@ const NAV: any[] = [
     ],
   },
   {
+    key: "balance",
     label: "تراز نامه",
     icon: BarChart3,
     items: [
@@ -71,6 +79,7 @@ const NAV: any[] = [
     ],
   },
   {
+    key: "reports",
     label: "گزارشات",
     icon: FileSpreadsheet,
     items: [
@@ -85,6 +94,7 @@ const NAV: any[] = [
     ],
   },
   {
+    key: "expenses",
     label: "مصارف",
     icon: Wallet,
     items: [
@@ -93,6 +103,7 @@ const NAV: any[] = [
     ],
   },
   {
+    key: "system",
     label: "تنظیمات سیستم",
     icon: Settings,
     items: [
@@ -113,8 +124,11 @@ const NAV: any[] = [
       { to: "/settings?tab=backup", label: "پشتیبان/Backup", icon: Settings },
     ],
   },
-];
-const TITLES: Record<string, { title: string; crumb: string }> = {
+  ];
+}
+
+function titles(): Record<string, { title: string; crumb: string }> {
+  return {
   "/": { title: "داشبورد", crumb: "نمای کلی صرافی" },
   "/roznamcha": { title: "روزنامچه", crumb: "دفتر روزانه معاملات" },
   "/journal": { title: "جمع / بنام", crumb: "ژورنال روزنامچه" },
@@ -137,9 +151,13 @@ const TITLES: Record<string, { title: string; crumb: string }> = {
   "/channels": { title: "چینل های حوالجات", crumb: "تنظیمات سیستم" },
   "/partners": { title: "شرکا", crumb: "تنظیمات سیستم" },
   "/agents": { title: "نماینده گان", crumb: "تنظیمات سیستم" },
-};
+  };
+}
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  const { lang } = useI18n();
+  const NAV = useMemo(navItems, [lang]);
+  const TITLES = useMemo(titles, [lang]);
   const { user, branchName, setUser, revision } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
@@ -152,9 +170,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
     try {
       const raw = localStorage.getItem("soltani.nav.collapsed.v2");
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        // نسخه‌های قبلی کلید گروه را با متن دری ذخیره می‌کردند؛ به شناسهٔ ثابت تبدیل می‌شود.
+        const legacy: Record<string, string> = {
+          "روزنامچه": "roznamcha", "مدیریت حواله": "hawala", "مدیریت مشتریان": "customers",
+          "تشکیلات اداری": "office", "تراز نامه": "balance", "گزارشات": "reports",
+          "مصارف": "expenses", "تنظیمات سیستم": "system",
+        };
+        const parsed = JSON.parse(raw);
+        const migrated: Record<string, boolean> = {};
+        for (const [k, v] of Object.entries(parsed || {})) migrated[legacy[k] || k] = !!v;
+        return migrated;
+      }
     } catch { /* ignore */ }
-    return { "روزنامچه": true, "مدیریت حواله": true, "مدیریت مشتریان": true, "تشکیلات اداری": true, "تراز نامه": true, "گزارشات": true, "مصارف": true, "تنظیمات سیستم": true };
+    return { roznamcha: true, hawala: true, customers: true, office: true, balance: true, reports: true, expenses: true, system: true };
   });
   const toggleGroup = (label: string) => setCollapsed((c) => {
     const next = { ...c, [label]: !c[label] };
@@ -166,8 +195,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const group = NAV.find((g) => g.items?.some((it: any) => String(it.to).split("?")[0] === location.pathname));
-    if (group && collapsed[group.label]) {
-      setCollapsed((c) => ({ ...c, [group.label]: false }));
+    const key = group?.key || group?.to || group?.label;
+    if (group && key && collapsed[key]) {
+      setCollapsed((c) => ({ ...c, [key]: false }));
     }
   }, [location.pathname]);
 
@@ -229,7 +259,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           {NAV.map((entry) => {
             if (!entry.items) {
               return (
-                <NavLink key={entry.label} to={entry.to} end={entry.end}
+                <NavLink key={entry.to} to={entry.to} end={entry.end}
                   className={({ isActive }) => `nav-item nav-top ${isActive ? "active" : ""}`}>
                   <entry.icon />
                   {entry.label}
@@ -238,11 +268,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
             }
             const items = entry.items.filter((i: any) => !i.admin || user?.role === "admin");
             const groupActive = items.some((it: any) => matches(it.to));
-            const isClosed = !!collapsed[entry.label];
+            const groupKey = entry.key || entry.to || entry.label;
+            const isClosed = !!collapsed[groupKey];
             return (
-              <div className="nav-group" key={entry.label}>
+              <div className="nav-group" key={groupKey}>
                 <button type="button" className={`nav-group-head ${isClosed ? "closed" : ""} ${groupActive ? "group-active" : ""}`}
-                  onClick={() => toggleGroup(entry.label)} aria-expanded={!isClosed}>
+                  onClick={() => toggleGroup(groupKey)} aria-expanded={!isClosed}>
                   <span>{entry.label}</span>
                 </button>
                 {!isClosed && (
@@ -302,6 +333,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           onClick={() => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" })}>
           To Bottom 1 <ArrowDown size={13} />
         </button>
+        <LanguageSwitch />
         <div className="topbar-icons">
           <button className="icon-btn" title="داشبورد" onClick={() => navigate("/")}><LayoutDashboard /></button>
           <button className="icon-btn" title="روزنامچه" onClick={() => navigate("/roznamcha")}><CalendarDays /></button>

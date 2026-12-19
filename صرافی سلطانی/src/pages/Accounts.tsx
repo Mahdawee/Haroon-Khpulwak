@@ -10,14 +10,17 @@ import { fmt } from "../lib/format";
 import { todaySql } from "../db/util";
 import { type Currency } from "../db/accounting";
 
-const TABS = [
-  { id: "capital", label: "سرمایه" },
-  { id: "liabilities", label: "بدهی‌ها" },
-  { id: "assets", label: "دارایی‌ها" },
-  { id: "taxes", label: "مالیات" },
-];
+function accountTabs() {
+  return [
+    { id: "capital", label: "سرمایه" },
+    { id: "liabilities", label: "بدهی‌ها" },
+    { id: "assets", label: "دارایی‌ها" },
+    { id: "taxes", label: "مالیات" },
+  ];
+}
 
 export default function Accounts() {
+  const TABS = accountTabs();
   const { currencies, revision, refresh, company } = useApp();
   const toast = useToast();
   const [tab, setTab] = useState("capital");
@@ -116,6 +119,7 @@ export default function Accounts() {
 }
 
 function ConfirmDelete({ row, onClose, onConfirm, tab }: any) {
+  const TABS = accountTabs();
   return (
     <Modal open={!!row} onClose={onClose} title="حذف ردیف"
       footer={<><button className="btn btn-danger" onClick={onConfirm}><Trash2 size={14} /> حذف</button><button className="btn" onClick={onClose}>انصراف</button></>}>
@@ -125,6 +129,7 @@ function ConfirmDelete({ row, onClose, onConfirm, tab }: any) {
 }
 
 function AddModal({ open, onClose, tab, currencies, cats, onSaved, company }: any) {
+  const TABS = accountTabs();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState<any>({ date: todaySql(), category: "", name: "", type: "ثابت", currency: currencies[0]?.uid || "", amount: "", rate: "", details: "" });
@@ -185,6 +190,7 @@ function AddModal({ open, onClose, tab, currencies, cats, onSaved, company }: an
 }
 
 function CategoryModal({ open, tab, onClose }: any) {
+  const TABS = accountTabs();
   const toast = useToast();
   const [name, setName] = useState("");
   const [list, setList] = useState<any[]>([]);

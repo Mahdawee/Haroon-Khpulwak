@@ -1,0 +1,3782 @@
+{
+"(بی‌نام)": {
+"en": "(Unnamed)",
+"ps": "(بې نومه)"
+},
+"IndexedDB مرورگر": {
+"en": "Browser IndexedDB",
+"ps": "د براوزر IndexedDB"
+},
+"{{0}} به‌روز شد": {
+"en": "{{0}} updated",
+"ps": "{{0}} تازه شو"
+},
+"{{0}} تبادله ثبت شد": {
+"en": "{{0}} exchange(s) saved",
+"ps": "{{0}} تبادلې ثبت شوې"
+},
+"{{0}} ثبت شد": {
+"en": "{{0}} saved",
+"ps": "{{0}} ثبت شو"
+},
+"{{0}} حوالهٔ ارسالی ثبت شد": {
+"en": "{{0}} sent hawala(s) saved",
+"ps": "{{0}} لېږل شوې حوالې ثبت شوې"
+},
+"{{0}} حوالهٔ دریافتی ثبت شد": {
+"en": "{{0}} received hawala(s) saved",
+"ps": "{{0}} راغلې حوالې ثبت شوې"
+},
+"{{0}} سند خروجی گرفته شد": {
+"en": "{{0}} document(s) exported",
+"ps": "{{0}} سندونه صادر شول"
+},
+"{{0}} سند ژورنال ثبت شد": {
+"en": "{{0}} journal entr(ies) saved",
+"ps": "{{0}} ژورنال سندونه ثبت شول"
+},
+"{{0}} معامله ثبت شد": {
+"en": "{{0}} transaction(s) saved",
+"ps": "{{0}} معاملې ثبت شوې"
+},
+"{{0}} — مطابق MasterSoft": {
+"en": "{{0}} — MasterSoft compatible",
+"ps": "{{0}} — د MasterSoft سره سم"
+},
+"· حساب #": {
+"en": "· Account #",
+"ps": "· حساب #"
+},
+"» و قید استیتمنت آن حذف شود؟": {
+"en": "» and remove its statement entry?",
+"ps": "» او د هغې سټیټمنټ قید ړنګ شي؟"
+},
+"آخرین مدیر سیستم قابل حذف نیست": {
+"en": "The last system administrator cannot be deleted",
+"ps": "وروستی سیسټم مدیر ړنګېدلی نشي"
+},
+"آخرین ورود": {
+"en": "Last login",
+"ps": "وروستی ننوتل"
+},
+"آدرس": {
+"en": "Address",
+"ps": "پته"
+},
+"آدرس:": {
+"en": "Address:",
+"ps": "پته:"
+},
+"آماده‌سازی {{0}}…": {
+"en": "Preparing {{0}}…",
+"ps": "{{0}} چمتو کول…"
+},
+"آماده‌سازی داده‌های اولیه…": {
+"en": "Preparing initial data…",
+"ps": "لومړني معلومات چمتو کول…"
+},
+"آماده‌سازی فایل {{0}} MB…": {
+"en": "Preparing {{0}} MB file…",
+"ps": "د {{0}} MB فایل چمتو کول…"
+},
+"آماده‌سازی موتور پایگاه‌داده…": {
+"en": "Preparing database engine…",
+"ps": "د ډیټابیس انجن چمتو کول…"
+},
+"آیا از حذف این ردیف": {
+"en": "Delete this row?",
+"ps": "دا قطار ړنګ کړو؟"
+},
+"آیا از حذف سند": {
+"en": "Delete this document?",
+"ps": "دا سند ړنګ کړو؟"
+},
+"اجرا شده": {
+"en": "Executed",
+"ps": "اجرا شوی"
+},
+"اجراشده": {
+"en": "Executed",
+"ps": "اجرا شوی"
+},
+"احمدالله": {
+"en": "Ahmadullah",
+"ps": "احمدالله"
+},
+"ادرس مشتری": {
+"en": "Address",
+"ps": "د پیرودونکي پته"
+},
+"ادرس نمایندگی": {
+"en": "Branch Address",
+"ps": "د نمایندګۍ پته"
+},
+"ادرس ۱": {
+"en": "Address",
+"ps": "پته ۱"
+},
+"ادغام": {
+"en": "Merge",
+"ps": "یوځای کول"
+},
+"ادمین": {
+"en": "Admin",
+"ps": "ادمین"
+},
+"ادمین — دسترسی کامل": {
+"en": "Admin — full access",
+"ps": "ادمین — بشپړ لاسرسی"
+},
+"ارز ارسال": {
+"en": "Send currency",
+"ps": "لېږلو کرنسی"
+},
+"ارز اضافه شد": {
+"en": "Currency added",
+"ps": "کرنسی اضافه شو"
+},
+"ارز جدید": {
+"en": "Currency New",
+"ps": "نوې کرنسی"
+},
+"ارز خرید و فروش نباید یکی باشد": {
+"en": "Purchase and sale currencies must differ",
+"ps": "د خرید او پلور پیسې باید یو شان نه وي"
+},
+"ارز دریافت": {
+"en": "Receive currency",
+"ps": "ترلاسه کرنسی"
+},
+"ارز فروش": {
+"en": "Sale Currency",
+"ps": "پلورنې کرنسی"
+},
+"ارز مبادله ای": {
+"en": "Exchange Currency",
+"ps": "د تبادلې کرنسی"
+},
+"ارزش (به ارز)": {
+"en": "Value (in currency)",
+"ps": "ارزښت (په کرنسی)"
+},
+"ارسال حواله از مرکز": {
+"en": "Send Hawala # From Center",
+"ps": "له مرکز څخه حواله لېږل"
+},
+"ارسالی": {
+"en": "Sent",
+"ps": "لېږل شوی"
+},
+"از ارسال شده": {
+"en": "From sent",
+"ps": "له لېږل شوي"
+},
+"از حساب": {
+"en": "From Account",
+"ps": "له حساب"
+},
+"از حساب را انتخاب کنید": {
+"en": "Select the from-account",
+"ps": "له حساب څخه وټاکئ"
+},
+"از دریافتی": {
+"en": "From received",
+"ps": "له ترلاسه شوي"
+},
+"از نمایندگی": {
+"en": "From branch",
+"ps": "له نمایندګۍ"
+},
+"از نمایندگی را انتخاب کنید": {
+"en": "Select an agent",
+"ps": "یو نمایندګی وټاکئ"
+},
+"از و به حساب نباید یکی باشد": {
+"en": "From and to accounts must differ",
+"ps": "له او ته حساب باید یو شان نه وي"
+},
+"از کانال": {
+"en": "From channel",
+"ps": "له کانال"
+},
+"از کمیشن برد": {
+"en": "From debit commission",
+"ps": "له ډیبیټ کمیسیون"
+},
+"از کمیشن رسید": {
+"en": "From credit commission",
+"ps": "له کریډیټ کمیسیون"
+},
+"استتمنت": {
+"en": "Statement",
+"ps": "سټیټمنټ"
+},
+"استیت منت جمع/بنام": {
+"en": "Debit/credit statement",
+"ps": "د ډیبیټ/کریډیټ سټیټمنټ"
+},
+"استیتمنت": {
+"en": "Statement",
+"ps": "سټیټمنټ"
+},
+"استیتمنت {{0}}": {
+"en": "{{0}} statement",
+"ps": "د {{0}} سټیټمنټ"
+},
+"استیتمنت حساب": {
+"en": "Account statement",
+"ps": "د حساب سټیټمنټ"
+},
+"استیتمنت و گردش حساب": {
+"en": "Account statement / activity",
+"ps": "د حساب استیټمنټ او جریان"
+},
+"اسدالله": {
+"en": "Asadullah",
+"ps": "اسدالله"
+},
+"اسعار و نرخ‌ها": {
+"en": "Currencies & rates",
+"ps": "کرنسیانې او نرخونه"
+},
+"اسناد": {
+"en": "Doc",
+"ps": "اسناد"
+},
+"اسکان شعبت": {
+"en": "Branch settlement account",
+"ps": "د څانګې اسکان حساب"
+},
+"اطلاعات اصلی": {
+"en": "Main information",
+"ps": "اصلي معلومات"
+},
+"اطلاعات سیستم": {
+"en": "System information",
+"ps": "د سیسټم معلومات"
+},
+"اطلاعات هویتی (KYC)": {
+"en": "Identity information (KYC)",
+"ps": "د هویت معلومات (KYC)"
+},
+"اطلاعات هویتی / KYC": {
+"en": "Identity information / KYC",
+"ps": "د هویت معلومات / KYC"
+},
+"اطلاعات هویتی و KYC": {
+"en": "Identity information & KYC",
+"ps": "د هویت معلومات او KYC"
+},
+"اعلان‌ها": {
+"en": "Notifications",
+"ps": "خبرتیاوې"
+},
+"افزودن": {
+"en": "Add",
+"ps": "اضافه کول"
+},
+"افزودن ارز جدید": {
+"en": "Add new currency",
+"ps": "نوې کرنسی اضافه کړئ"
+},
+"افغانی": {
+"en": "Afghani",
+"ps": "افغاني"
+},
+"امروز": {
+"en": "Today",
+"ps": "نن"
+},
+"املاک و دارایی‌های ثابت": {
+"en": "Property & fixed assets",
+"ps": "املاک او ثابتې شتمنۍ"
+},
+"انتخاب ارز": {
+"en": "Select currency",
+"ps": "پېسه وټاکئ"
+},
+"انتخاب حساب هزینه": {
+"en": "Expense Account Selection",
+"ps": "د لګښت حساب ټاکل"
+},
+"انتخاب زبان": {
+"en": "Select language",
+"ps": "ژبه وټاکئ"
+},
+"انتخاب زبان رابط کاربری — بدون نیاز به راه‌اندازی مجدد": {
+"en": "Choose the interface language — no restart required",
+"ps": "د کارن انټرفیس ژبه وټاکئ — بیا پیل ته اړتیا نشته"
+},
+"انتخاب فایل بکاپ": {
+"en": "Choose backup file",
+"ps": "د بیکاپ فایل وټاکئ"
+},
+"انتخاب نوعیت": {
+"en": "--Select--",
+"ps": "--ټاکل--"
+},
+"انتقال": {
+"en": "Transfer",
+"ps": "انتقال"
+},
+"انتقال بین حساب‌ها": {
+"en": "Transfers between accounts",
+"ps": "د حسابونو تر منځ لېږد"
+},
+"انتقال جدید": {
+"en": "New transfer",
+"ps": "نوی انتقال"
+},
+"انتقال حذف شد": {
+"en": "Transfer deleted",
+"ps": "انتقال ړنګ شو"
+},
+"انتقال شده از حساب انتقال شده": {
+"en": "Transferred from transferred account",
+"ps": "له انتقال شوي حساب څخه انتقال شوی"
+},
+"انتقال وجه بین حساب‌ها با ثبت کمیشن": {
+"en": "Transfer funds between accounts with commission",
+"ps": "د حسابونو ترمنځ د پیسو انتقال د کمیسیون سره"
+},
+"انتقالات دیتا حواله ها": {
+"en": "Hawala data transfer",
+"ps": "د حوالو د معلوماتو انتقال"
+},
+"انتقالی ثبت نشده": {
+"en": "No transfer recorded",
+"ps": "هیڅ انتقال ثبت نه دی"
+},
+"انجام دادن": {
+"en": "Action",
+"ps": "ترسره کول"
+},
+"انداز فونت تیبل ها": {
+"en": "Table font size",
+"ps": "د جدول فونټ اندازه"
+},
+"انداز محتوا تیبل ها": {
+"en": "Table content font size",
+"ps": "د جدول د منځپانګې فونټ اندازه"
+},
+"اندازه فونت مینو": {
+"en": "Menu font size",
+"ps": "د مینو فونټ اندازه"
+},
+"انصراف": {
+"en": "Cancel",
+"ps": "لغوه"
+},
+"انگلیسی": {
+"en": "English",
+"ps": "انګلیسي"
+},
+"اولین انتقال را ثبت کنید": {
+"en": "Record the first transfer",
+"ps": "لومړنی انتقال ثبت کړئ"
+},
+"اولین تبادله را ثبت کنید": {
+"en": "Record the first exchange",
+"ps": "لومړنۍ تبادله ثبت کړئ"
+},
+"اپلود نمودن فایل": {
+"en": "Upload file",
+"ps": "فایل پورته کول"
+},
+"اگر مشکل ادامه یافت، حافظهٔ مرورگر را پاک نکنید؛ از بکاپ خود استفاده کنید.": {
+"en": "If the problem persists, do not clear browser storage; restore from your backup.",
+"ps": "که ستونزه دوام وکړه، د براوزر حافظه مه پاکوئ؛ خپل بیکاپ وکاروئ."
+},
+"ایجاد شعبه": {
+"en": "Create branch",
+"ps": "څانګه جوړه کړئ"
+},
+"ایجاد چینل جدید": {
+"en": "Create new channel",
+"ps": "نوی چینل جوړول"
+},
+"ایمپورت/ایکسپورت بیکپ": {
+"en": "Backup import/export",
+"ps": "د بیکاپ واردات/صادرات"
+},
+"ایمیل:": {
+"en": "Email",
+"ps": "ایمیل:"
+},
+"این انتقال و قیدهای حساب مرتبط حذف شوند؟": {
+"en": "Delete this transfer and its related account entries?",
+"ps": "دا انتقال او اړوند حسابي قیدونه ړنګ شي؟"
+},
+"این تبادله و قیدهای حساب مرتبط با آن حذف شوند؟": {
+"en": "Delete this exchange and its related account entries?",
+"ps": "دا تبادله او اړوند حسابي قیدونه ړنګ شي؟"
+},
+"این حساب غیرفعال است": {
+"en": "This account is disabled",
+"ps": "دا حساب غیر فعال دی"
+},
+"این دیتابیس هیچ ردیف داده‌ای ندارد": {
+"en": "This database has no data rows",
+"ps": "دا ډیټابیس هیڅ د معلوماتو قطار نه لري"
+},
+"این ریکارد حذف شود؟": {
+"en": "Delete this record?",
+"ps": "دا ریکارډ ړنګ شي؟"
+},
+"این سند در استیتمنت حساب به‌صورت": {
+"en": "This document appears in the account statement as",
+"ps": "دا سند په حساب سټیټمنټ کې داسې ښکاري"
+},
+"این فایل دیتابیس ساختار نسخهٔ قدیمی PHP را ندارد. اگر بکاپ Mastersoft است، فایل .sql آن را وارد کنید.": {
+"en": "This database file does not have the legacy PHP structure. If it is a MasterSoft backup, import its .sql file.",
+"ps": "دا ډیټابیس فایل د زوړ PHP جوړښت نه لري. که MasterSoft بیک اپ وي، د هغې .sql فایل وارد کړئ."
+},
+"این فایل ساختار نسخهٔ قدیمی PHP دارد؛ از مسیر تبدیل بکاپ قدیمی استفاده کنید.": {
+"en": "This file has the legacy PHP structure; use the legacy backup conversion path.",
+"ps": "دا فایل د زوړ PHP جوړښت لري؛ د زوړ بیک اپ د تبادلې لار وکاروئ."
+},
+"این فایل یک دامپ SQL معتبر به نظر نمی‌رسد": {
+"en": "This file does not look like a valid SQL dump",
+"ps": "دا فایل د معتبر SQL ډمپ په څېر نه ښکاري"
+},
+"این فایل یک دیتابیس صرافی (Mastersoft) نیست": {
+"en": "This file is not a MasterSoft exchange database",
+"ps": "دا فایل د MasterSoft صرافي ډیټابیس نه دی"
+},
+"این نام کاربری قبلاً وجود دارد": {
+"en": "This username already exists",
+"ps": "دا کارن نوم لا دمخه شته"
+},
+"این نوع سند قابل حذف نیست": {
+"en": "This record type cannot be deleted",
+"ps": "دا ډول سند ړنګېدای نه شي"
+},
+"با دکمهٔ ثبت، اولین ریکارد را بسازید": {
+"en": "Use the save button to create the first record",
+"ps": "د ثبت تڼۍ وکاروئ او لومړنی ریکارډ جوړ کړئ"
+},
+"با دکمهٔ حوالهٔ جدید شروع کنید": {
+"en": "Start with the new hawala button",
+"ps": "د نوې حوالې تڼۍ سره پیل وکړئ"
+},
+"با دکمهٔ ردیف جدید شروع کنید": {
+"en": "Start with the new row button",
+"ps": "د نوي قطار تڼۍ سره پیل وکړئ"
+},
+"با مبلغ": {
+"en": "with amount",
+"ps": "د مبلغ سره"
+},
+"بارگذاری مجدد برنامه": {
+"en": "Reload application",
+"ps": "اپلیکیشن بیا پورته کړئ"
+},
+"بارگیری پروفایل مشتری…": {
+"en": "Loading customer profile…",
+"ps": "د پیرودونکي پروفایل پورته کول…"
+},
+"بازهٔ گزارش:": {
+"en": "Report range:",
+"ps": "د راپور موده:"
+},
+"بازکردن فایل دیتابیس قدیمی…": {
+"en": "Opening legacy database file…",
+"ps": "زوړ ډیټابیس فایل پرانیستل…"
+},
+"بازکردن فایل دیتابیس…": {
+"en": "Opening database file…",
+"ps": "ډیټابیس فایل پرانیستل…"
+},
+"بازگشت": {
+"en": "Back",
+"ps": "بیرته"
+},
+"بازیابی فایل .db (نسخهٔ PHP یا نسخهٔ نصبی)": {
+"en": "Restore .db file (PHP or installed version)",
+"ps": "د .db فایل بحالي (PHP یا نصب شوی نسخه)"
+},
+"بازیابی فایل SQLite": {
+"en": "Restore SQLite file",
+"ps": "د SQLite فایل بحالي"
+},
+"بالا": {
+"en": "Up",
+"ps": "پورته"
+},
+"بالاتر از دالر": {
+"en": "Higher than USD",
+"ps": "له ډالر لوړ"
+},
+"بانک": {
+"en": "Bank",
+"ps": "بانک"
+},
+"بدهکار (بنام)": {
+"en": "Debtor (debit)",
+"ps": "پوروړی (ډیبیټ)"
+},
+"بدهی به مشتریان": {
+"en": "Payable to customers",
+"ps": "مشتریانو ته پور"
+},
+"بدهی به مشتریان (جمع)": {
+"en": "Due to customers (credit)",
+"ps": "پیرودونکو ته پور (کریډیټ)"
+},
+"بدهی و سرمایه": {
+"en": "Liabilities & capital",
+"ps": "تادیات او سرمایه"
+},
+"بدون تلیفون": {
+"en": "No phone",
+"ps": "بې تلیفون"
+},
+"بدون حساب / نقد": {
+"en": "No account / cash",
+"ps": "بې حساب / نغدي"
+},
+"بدون دسترسی": {
+"en": "No access",
+"ps": "بې لاسرسي"
+},
+"بدون نام": {
+"en": "No name",
+"ps": "بې نومه"
+},
+"برای این فلتر قیدی پیدا نشد": {
+"en": "No entries found for this filter",
+"ps": "دې فلټر لپاره هیڅ قید ونه موندل شو"
+},
+"برای حواله ازحساب، حساب مبدأ را انتخاب کنید": {
+"en": "Select a source account for account hawala",
+"ps": "د حسابي حوالې لپاره د سرچینې حساب وټاکئ"
+},
+"برای دیدن استیتمنت هر ارز، روی همان ردیف کلیک کنید.": {
+"en": "Click a row to view that currency's statement.",
+"ps": "د هرې کرنسی سټیټمنټ لیدلو لپاره پر همدې قطار کلیک وکړئ."
+},
+"برای نصب روی گوشی اندروید/iOS یا لپ‌تاپ، از راهنمای پوشهٔ": {
+"en": "To install on Android/iOS or laptop, use the guide in the folder",
+"ps": "د اندروید/iOS یا لپ ټاپ نصب لپاره، د فولډر لارښود وکاروئ"
+},
+"برای هماهنگ‌سازی، اتصال سرور لازم است": {
+"en": "A server connection is required for synchronization",
+"ps": "د همغږۍ لپاره د سرور اړیکه اړینه ده"
+},
+"برد": {
+"en": "Debit",
+"ps": "ډیبیټ"
+},
+"بردگی": {
+"en": "Debit (withdrawal)",
+"ps": "بردګي (ایستل)"
+},
+"بررسی #": {
+"en": "Cheque #",
+"ps": "چیک #"
+},
+"بررسی ساختار جدول‌ها…": {
+"en": "Checking table structure…",
+"ps": "د جدولونو جوړښت کتنه…"
+},
+"برنامه": {
+"en": "Application",
+"ps": "اپلیکیشن"
+},
+"برنامه برای بارگذاری داده‌های جدید بازنشانی شود؟": {
+"en": "Reload the application to load the new data?",
+"ps": "اپلیکیشن د نویو معلوماتو بارولو لپاره بیا پیل شي؟"
+},
+"برگشت": {
+"en": "Back",
+"ps": "بیرته"
+},
+"برگشتی": {
+"en": "Returned",
+"ps": "بیرته راغلی"
+},
+"بست": {
+"en": "Position",
+"ps": "بست"
+},
+"بستانکار": {
+"en": "Credit",
+"ps": "کریډیټ"
+},
+"بستانکار (جمع)": {
+"en": "Creditor (credit)",
+"ps": "کریديټ (کریډیټ)"
+},
+"بستن": {
+"en": "Close",
+"ps": "بندول"
+},
+"بستن منو": {
+"en": "Close menu",
+"ps": "مینو بند کړئ"
+},
+"بلند": {
+"en": "High",
+"ps": "لوړ"
+},
+"بلی، پاک کن": {
+"en": "Yes, clear",
+"ps": "هو، پاک کړه"
+},
+"بنام": {
+"en": "Debit",
+"ps": "ډیبیټ"
+},
+"بنام (USD)": {
+"en": "Debit (USD)",
+"ps": "ډیبیټ (USD)"
+},
+"بنام (debit)": {
+"en": "Debit (debit)",
+"ps": "ډیبیټ (debit)"
+},
+"بنام (بدهکار)": {
+"en": "Debit (debtor)",
+"ps": "ډیبیټ (پوروړی)"
+},
+"بنام (بردگی)": {
+"en": "Debit (debit)",
+"ps": "ډیبیټ (بردګي)"
+},
+"بنام = مشتری مقروض / جمع = صرافی مقروض": {
+"en": "Debit = customer owes / Credit = exchange owes",
+"ps": "ډیبیټ = پیرودونکی پوروړی / کریډیټ = صرافي پوروړې"
+},
+"بنام از حساب مشتری": {
+"en": "Debit Account",
+"ps": "د پیرودونکي له حسابه ډیبیټ"
+},
+"بنام حساب": {
+"en": "Db.Account",
+"ps": "ډیبیټ حساب"
+},
+"بنام — طلب از مشتریان": {
+"en": "Debit — receivable from customers",
+"ps": "ډیبیټ — له پیرودونکو طلب"
+},
+"بنام:": {
+"en": "Debit",
+"ps": "ډیبیټ:"
+},
+"بنر": {
+"en": "Banner",
+"ps": "بنر"
+},
+"به": {
+"en": "to",
+"ps": "ته"
+},
+"به الفبا": {
+"en": "Alphabetical",
+"ps": "د الفبا له مخې"
+},
+"به تاریخ": {
+"en": "By date",
+"ps": "د نېټې له مخې"
+},
+"به ترتیب": {
+"en": "In order",
+"ps": "په ترتیب"
+},
+"به حساب": {
+"en": "To Account",
+"ps": "حساب ته"
+},
+"به حساب را انتخاب کنید": {
+"en": "Select the to-account",
+"ps": "ورته حساب وټاکئ"
+},
+"به ذریعه": {
+"en": "By",
+"ps": "لخوا"
+},
+"به کانال": {
+"en": "To channel",
+"ps": "کانال ته"
+},
+"به کجا": {
+"en": "To account",
+"ps": "حساب ته"
+},
+"به‌روزرسانی": {
+"en": "Update",
+"ps": "تازه کول"
+},
+"بکاپ SQL همهٔ ۵۵ جدول را با ساختار اصلی Mastersoft تولید می‌کند و می‌تواند در همین برنامه، در نسخهٔ PHP یا Mastersoft بازیابی شود. برای نگهداری بلندمدت، بکاپ را در جای امن و رمزگذاری‌شده نگه دارید.": {
+"en": "The SQL backup includes all 55 tables in the original MasterSoft structure and can be restored in this app, the PHP version, or MasterSoft. Keep long-term backups in a safe, encrypted place.",
+"ps": "د SQL بیکاپ ټول ۵۵ جدولونه د MasterSoft اصلي جوړښت سره جوړوي او په همدې اپ، PHP نسخه یا MasterSoft کې بحالېدلی شي. اوږدمهاله بیکاپ په خوندي او کوډ شوي ځای کې وساتئ."
+},
+"بکاپ ذخیره شد ({{0}} MB)": {
+"en": "Backup saved ({{0}} MB)",
+"ps": "بیکاپ خوندي شو ({{0}} MB)"
+},
+"بکاپ شامل اسناد هویتی و تصاویر پیوست (BLOB) نیز می‌شود؛ آن را عمومی منتشر نکنید.": {
+"en": "The backup includes identity documents and attached images (BLOB); do not share it publicly.",
+"ps": "بیکاپ د هویت اسناد او ضمیمه انځورونه (BLOB) هم لري؛ عامه مه خپروئ."
+},
+"بیلانس": {
+"en": "Balance",
+"ps": "بیلانس"
+},
+"بیلانس اسعار": {
+"en": "Currency balance",
+"ps": "د کرنسیو بیلانس"
+},
+"بیلانس اسعار — بدهکار / بستانکار": {
+"en": "Currency balance — debit / credit",
+"ps": "د کرنسیو بیلانس — ډیبیټ / کریډیټ"
+},
+"بیلانس افتتاحیه": {
+"en": "Opening balance",
+"ps": "افتتاحیه بیلانس"
+},
+"بیلانس حساب انتخاب شده": {
+"en": "Selected account balance",
+"ps": "ټاکل شوي حساب بیلانس"
+},
+"بیلانس دالری": {
+"en": "USD balance",
+"ps": "ډالري بیلانس"
+},
+"بیلانس مشتریان معادل دالر": {
+"en": "Customer balances in USD",
+"ps": "د مشتریانو بیلانس په ډالر"
+},
+"بیلانس هر واحد پول": {
+"en": "Balance per currency",
+"ps": "د هرې پیسې بیلانس"
+},
+"بیلانس کل و معادل دالری": {
+"en": "Total balance and USD equivalent",
+"ps": "ټول بیلانس او د ډالر معادل"
+},
+"بیننده": {
+"en": "Viewer",
+"ps": "کتونکی"
+},
+"بیننده — فقط خواندن": {
+"en": "Viewer — read only",
+"ps": "کتونکی — یوازې لوستل"
+},
+"تأیید": {
+"en": "Confirm",
+"ps": "تایید"
+},
+"تأیید حذف": {
+"en": "Confirm deletion",
+"ps": "د ړنګولو تایید"
+},
+"تأییدشده": {
+"en": "Approved",
+"ps": "تایید شوی"
+},
+"تاریخ ایجاد شده": {
+"en": "Created Date",
+"ps": "د جوړېدو نېټه"
+},
+"تاریخ بعدی KYC": {
+"en": "Expiry",
+"ps": "د KYC بلې نېټې"
+},
+"تاریخ ثبت": {
+"en": "Registration date",
+"ps": "د ثبت نېټه"
+},
+"تاریخ ثبت تجارت": {
+"en": "Business registration date",
+"ps": "د سوداګرۍ د ثبت نېټه"
+},
+"تاریخ ختم KYC": {
+"en": "KYC expiry date",
+"ps": "د KYC د پای نېټه"
+},
+"تاریخ ختم جواز": {
+"en": "License expiry date",
+"ps": "د جواز د پای نېټه"
+},
+"تاریخ ختم جواز تجارت": {
+"en": "Business license expiry date",
+"ps": "د سوداګرۍ جواز د پای نېټه"
+},
+"تاریخ دیگری را انتخاب کنید یا سند جدید ثبت کنید": {
+"en": "Choose another date or record a new document",
+"ps": "بله نېټه وټاکئ یا نوی سند ثبت کړئ"
+},
+"تاریخ صدور جواز": {
+"en": "Business License Issue Date",
+"ps": "د جواز د صادرولو نېټه"
+},
+"تاریخ صدور جواز تجارت": {
+"en": "Business license issue date",
+"ps": "د سوداګرۍ جواز د صادرولو نېټه"
+},
+"تاریخ پاس": {
+"en": "Pass date",
+"ps": "د پاس نېټه"
+},
+"تاریخ گزارش:": {
+"en": "Report date:",
+"ps": "د راپور نېټه:"
+},
+"تبادله ازحساب": {
+"en": "Account",
+"ps": "له حساب تبادله"
+},
+"تبادله بیلانس": {
+"en": "Exchange balance",
+"ps": "د تبادلې بیلانس"
+},
+"تبادله حذف شد": {
+"en": "Exchange deleted",
+"ps": "تبادله ړنګه شوه"
+},
+"تبادلهٔ جدید": {
+"en": "New exchange",
+"ps": "نوې تبادله"
+},
+"تبادله‌ای ثبت نشده": {
+"en": "No exchange recorded",
+"ps": "هیڅ تبادله ثبت نه ده"
+},
+"تبادله‌ای در این بازه نیست": {
+"en": "No exchange in this range",
+"ps": "په دې موده کې تبادله نشته"
+},
+"تبدیل": {
+"en": "Exchange",
+"ps": "تبادله"
+},
+"تبدیل بکاپ قدیمی کامل شد": {
+"en": "Legacy backup conversion completed",
+"ps": "د زوړ بیک اپ تبادله بشپړه شوه"
+},
+"تبدیل ساختار قدیمی به Mastersoft…": {
+"en": "Converting legacy structure to MasterSoft…",
+"ps": "زوړ جوړښت MasterSoft ته تبادله کول…"
+},
+"تجارت / معاش / زراعت": {
+"en": "Business / salary / agriculture",
+"ps": "سوداګري / معاش / کرنه"
+},
+"تخلص / شرکت": {
+"en": "Last name / company",
+"ps": "تخلص / شرکت"
+},
+"تخلص / نام خانوادگی": {
+"en": "Last name / surname",
+"ps": "تخلص / کورنی نوم"
+},
+"تذکره": {
+"en": "NIC",
+"ps": "تذکره"
+},
+"تراز آزمایشی": {
+"en": "Trial balance",
+"ps": "آزمایشي بیلانس"
+},
+"تراز آزمایشی به تفکیک ارز": {
+"en": "Trial balance by currency",
+"ps": "آزمایشي بیلانس د کرنسی له مخې"
+},
+"ترازنامه": {
+"en": "Balance sheet",
+"ps": "بیلانس شیت"
+},
+"ترازنامه اسعار": {
+"en": "Currency balance sheet",
+"ps": "د پیسو ترازنامه"
+},
+"ترازنامه بر اساس قیدهای استیتمنت (debit/credit) و جدول‌های سرمایه، بدهی، دارایی و مالیات محاسبه می‌شود. ارزش‌ها با نرخ «نرخ دالر» اسعار به دالر تبدیل شده‌اند.": {
+"en": "The balance sheet is calculated from statement entries (debit/credit) and the capital, liabilities, assets and tax tables. Values are converted to USD using each currency's USD rate.",
+"ps": "بیلانس شیت د سټیټمنټ قیدونو (debit/credit) او د سرمایه، تادیات، شتمنیو او مالیې جدولونو له مخې محاسبه کېږي. ارزښتونه د هرې کرنسی د ډالر نرخ له مخې ډالر ته اړول شوي."
+},
+"ترازنامه و سود و زیان": {
+"en": "Balance sheet & profit/loss",
+"ps": "بیلانس شیت او ګټه/تاوان"
+},
+"ترازنامه، صورت حساب و کمیشن‌ها": {
+"en": "Balance sheet, statement and commissions",
+"ps": "ترازنامه، استیټمنټ او کمیسیونونه"
+},
+"ترانس #": {
+"en": "Transfer #",
+"ps": "انتقال #"
+},
+"تصویر چک": {
+"en": "Cheque image",
+"ps": "د چیک انځور"
+},
+"تعداد اسناد روز": {
+"en": "Today's document count",
+"ps": "د نن ورځې د اسنادو شمېر"
+},
+"تعداد تبادله": {
+"en": "Exchange count",
+"ps": "د تبادلو شمېر"
+},
+"تعداد ردیف": {
+"en": "Row count",
+"ps": "د قطارونو شمېر"
+},
+"تعداد سهام‌داران": {
+"en": "Number of shareholders",
+"ps": "د سهم لرونکو شمېر"
+},
+"تعداد قید": {
+"en": "Entry count",
+"ps": "د قیدونو شمېر"
+},
+"تعین نرخ گل صبح": {
+"en": "Morning rate setting",
+"ps": "د سهار نرخ ټاکل"
+},
+"تعیین می‌کند روزنامچه به‌صورت پیش‌فرض کدام اسناد را نشان دهد؛ بعداً از خود صفحهٔ روزنامچه نیز قابل تغییر است.": {
+"en": "Determines which documents the daybook shows by default; it can also be changed on the daybook page.",
+"ps": "ټاکي چې ورځپاڼه په ډیفالټ ډول کوم اسناد وښیي؛ وروسته د ورځپاڼې له پاڼې هم بدلېدلی شي."
+},
+"تغییر وضعیت": {
+"en": "Change status",
+"ps": "حالت بدل کړئ"
+},
+"تفاوت دیروز و امروز": {
+"en": "Change from yesterday",
+"ps": "د پرون او نن توپیر"
+},
+"تفصیل": {
+"en": "Description",
+"ps": "جمله"
+},
+"تفصیلات": {
+"en": "Details",
+"ps": "تفصیلات"
+},
+"تقسیم (÷)": {
+"en": "Divide (÷)",
+"ps": "تقسیم (÷)"
+},
+"تقویم": {
+"en": "Calendar",
+"ps": "تقویم"
+},
+"تقویم با موفقیت به روز شد": {
+"en": "Calendar updated successfully",
+"ps": "تقویم په بریالیتوب سره تازه شو"
+},
+"تلاش دوباره": {
+"en": "Try again",
+"ps": "بیا هڅه وکړئ"
+},
+"تلیفون": {
+"en": "Phone",
+"ps": "تلیفون"
+},
+"تلیفون دفتر": {
+"en": "Office phone",
+"ps": "د دفتر تلیفون"
+},
+"تلیفون ۱": {
+"en": "Phone 1",
+"ps": "تلیفون ۱"
+},
+"تلیفون ۲": {
+"en": "Phone 2",
+"ps": "تلیفون ۲"
+},
+"تلیفون ۳": {
+"en": "Phone 3",
+"ps": "تلیفون ۳"
+},
+"تنظیم سایز فونت و رنگ": {
+"en": "Font size & color settings",
+"ps": "د فونټ اندازې او رنګ تنظیم"
+},
+"تنظیم فونت": {
+"en": "Font settings",
+"ps": "د فونټ تنظیم"
+},
+"تنظیم فونت سیستم": {
+"en": "System font settings",
+"ps": "د سیسټم د فونټ تنظیم"
+},
+"تنظیمات": {
+"en": "Settings",
+"ps": "تنظیمات"
+},
+"تنظیمات تقویم سیستم": {
+"en": "System calendar settings",
+"ps": "د سیسټم د تقویم تنظیمات"
+},
+"تنظیمات عمومی": {
+"en": "General settings",
+"ps": "عمومي تنظیمات"
+},
+"تنظیمات عمومی ذخیره شد": {
+"en": "General settings saved",
+"ps": "عمومي تنظیمات خوندي شول"
+},
+"تنظیمات و بکاپ": {
+"en": "Settings & backup",
+"ps": "تنظیمات او بیکاپ"
+},
+"تنظیمات › حساب هزینه": {
+"en": "Settings › expense account",
+"ps": "تنظیمات › د لګښت حساب"
+},
+"تنظیمات › هماهنگ سازی": {
+"en": "Settings › synchronization",
+"ps": "تنظیمات › همغږي"
+},
+"توتل بنام مشتری": {
+"en": "Debit Total",
+"ps": "د پیرودونکي ټول ډیبیټ"
+},
+"توتل بنام مشتری:": {
+"en": "Debit Total",
+"ps": "د پیرودونکي ټول ډیبیټ:"
+},
+"توتل جمع مشتری": {
+"en": "Credit Total",
+"ps": "د پیرودونکي ټول کریډیټ"
+},
+"توتل جمع مشتری:": {
+"en": "Credit Total",
+"ps": "د پیرودونکي ټول کریډیټ:"
+},
+"توتل طلب مردم": {
+"en": "Total Credits",
+"ps": "ټول طلب"
+},
+"توتل قرض بر مردم": {
+"en": "Total Debits",
+"ps": "ټول پور"
+},
+"توسط": {
+"en": "By",
+"ps": "لخوا"
+},
+"توصیه می‌شود اول از داده‌های فعلی یک بکاپ بگیرید. حالت «جایگزینی کامل» همهٔ داده‌های فعلی را پاک می‌کند؛ حالت «ادغام» ردیف‌های هم‌شناسه (id) را به‌روزرسانی می‌کند.": {
+"en": "It is recommended to back up current data first. \"Full replace\" clears all current data; \"Merge\" updates rows with matching IDs.",
+"ps": "غوره ده لومړی د اوسنیو معلوماتو بیکاپ واخلئ. «بشپړ بدلون» ټول اوسني معلومات پاکوي؛ «یوځای کول» هممهاله (id) قطارونه تازه کوي."
+},
+"ثابت": {
+"en": "Fixed",
+"ps": "ثابت"
+},
+"ثانیه": {
+"en": "seconds",
+"ps": "ثانیې"
+},
+"ثبت {{0}}": {
+"en": "Save {{0}}",
+"ps": "{{0}} ثبت کړئ"
+},
+"ثبت انتقالات حساب ها": {
+"en": "Record account transfers",
+"ps": "د حسابونو انتقالات ثبت کړئ"
+},
+"ثبت تبادله": {
+"en": "Record exchange",
+"ps": "تبادله ثبت کړئ"
+},
+"ثبت جدید": {
+"en": "New entry",
+"ps": "نوی ثبت"
+},
+"ثبت حواله ارسالی": {
+"en": "Record sent hawala",
+"ps": "لېږل شوې حواله ثبت کړئ"
+},
+"ثبت حواله دریافتی": {
+"en": "Record received hawala",
+"ps": "راغلې حواله ثبت کړئ"
+},
+"ثبت رسیدگی و بردگی حساب‌ها — دفتر ژورنال": {
+"en": "Record account debits/credits — journal ledger",
+"ps": "د حسابونو رسید/برد ثبت — ژورنال دفتر"
+},
+"ثبت زبان جدید": {
+"en": "Add new language",
+"ps": "نوې ژبه ثبت کړئ"
+},
+"ثبت سند": {
+"en": "Save document",
+"ps": "سند ثبت کړئ"
+},
+"ثبت سهم دار جدید": {
+"en": "Add new shareholder",
+"ps": "نوی ونډه لرونکی ثبت"
+},
+"ثبت شد": {
+"en": "Saved successfully",
+"ps": "په بریالیتوب سره ثبت شو"
+},
+"ثبت شده است.": {
+"en": "has been recorded.",
+"ps": "ثبت شوی دی."
+},
+"ثبت مصرف": {
+"en": "Record expense",
+"ps": "لګښت ثبت کړئ"
+},
+"ثبت معاملات": {
+"en": "Record transactions",
+"ps": "معاملې ثبت کړئ"
+},
+"ثبت و پیگیری چک‌های دریافتنی و پرداختنی": {
+"en": "Record and track receivables/payables cheques",
+"ps": "د ترلاسه کېدونکو/ورکړل کېدونکو چیکونو ثبت او تعقیب"
+},
+"ثبت چک": {
+"en": "Record cheque",
+"ps": "چیک ثبت کړئ"
+},
+"ثبت کارمند جدید": {
+"en": "Add new employee",
+"ps": "نوی کارمند ثبت"
+},
+"ثبت کنین": {
+"en": "Save",
+"ps": "ثبت کړئ"
+},
+"ثبت‌کننده": {
+"en": "Created by",
+"ps": "ثبت کوونکی"
+},
+"جاری": {
+"en": "Current",
+"ps": "روان"
+},
+"جایگزینی کامل": {
+"en": "Full replace",
+"ps": "بشپړ بدلون"
+},
+"جدول": {
+"en": "Table",
+"ps": "جدول"
+},
+"جدول ·": {
+"en": "Table ·",
+"ps": "جدول ·"
+},
+"جدول دارای داده": {
+"en": "Tables with data",
+"ps": "د معلوماتو لرونکي جدولونه"
+},
+"جدول‌های تازه:": {
+"en": "New tables:",
+"ps": "نوي جدولونه:"
+},
+"جدول‌های سیستمی": {
+"en": "System tables",
+"ps": "سیسټمي جدولونه"
+},
+"جدول‌های پایگاه‌داده": {
+"en": "Database tables",
+"ps": "د ډیټابیس جدولونه"
+},
+"جزئیات": {
+"en": "Details",
+"ps": "تفصیلات"
+},
+"جزئیات تبادله": {
+"en": "Exchange details",
+"ps": "د تبادلې تفصیلات"
+},
+"جزئیات حوالهٔ ارسالی": {
+"en": "Sent hawala details",
+"ps": "د لېږل شوې حوالې تفصیلات"
+},
+"جزئیات حوالهٔ دریافتی": {
+"en": "Received hawala details",
+"ps": "د راغلې حوالې تفصیلات"
+},
+"جزئیات سند ژورنال": {
+"en": "Journal document details",
+"ps": "د ژورنال سند تفصیلات"
+},
+"جستجو در روزنامچه…": {
+"en": "Search the daybook…",
+"ps": "په ورځپاڼه کې لټون…"
+},
+"جستجو در شرح یا حساب‌ها…": {
+"en": "Search description or accounts…",
+"ps": "په تشریح یا حسابونو کې لټون…"
+},
+"جستجو در شرح، کاربر یا عملیات…": {
+"en": "Search description, user or action…",
+"ps": "په تشریح، کارن یا عمل کې لټون…"
+},
+"جستجو را تغییر دهید یا مشتری جدید بسازید": {
+"en": "Change the search or create a new customer",
+"ps": "لټون بدل کړئ یا نوی پیرودونکی جوړ کړئ"
+},
+"جستجوی عبارت یا کلید…": {
+"en": "Search phrase or key…",
+"ps": "د عبارت یا کیلي لټون…"
+},
+"جستجوی مشتری — انتخاب مشتری بیلانس او را باز می‌کند": {
+"en": "Search customer — selecting one opens their balance",
+"ps": "د پیرودونکي لټون — ټاکل یې بیلانس پرانیزي"
+},
+"جستجوی مشتری…": {
+"en": "Search customer…",
+"ps": "مشتری لټول…"
+},
+"جستجوی نمبر حواله، فرستنده یا گیرنده…": {
+"en": "Search hawala #, sender or receiver…",
+"ps": "د حوالې #، لېږونکي یا ترلاسه کوونکي لټون…"
+},
+"جستجوی نمبر، فرستنده، گیرنده…": {
+"en": "Search number, sender, receiver…",
+"ps": "د شمېرې، لېږونکي، ترلاسه کوونکي لټون…"
+},
+"جستجو…": {
+"en": "Search…",
+"ps": "لټون…"
+},
+"جمع": {
+"en": "Credit",
+"ps": "کریډیټ"
+},
+"جمع   حساب": {
+"en": "Credit   account",
+"ps": "کریډیټ   حساب"
+},
+"جمع (USD)": {
+"en": "Credit (USD)",
+"ps": "کریډیټ (USD)"
+},
+"جمع (credit)": {
+"en": "Credit (credit)",
+"ps": "کریډیټ (credit)"
+},
+"جمع (بستانکار)": {
+"en": "Credit (creditor)",
+"ps": "کریډیټ (کریديټ)"
+},
+"جمع (رسیدگی)": {
+"en": "Credit (receipt)",
+"ps": "کریډیټ (رسید)"
+},
+"جمع بدهی و سرمایه": {
+"en": "Total liabilities & capital",
+"ps": "د تادیاتو او سرمایه ټول"
+},
+"جمع بستانکار": {
+"en": "Total credit",
+"ps": "ټول کریډیټ"
+},
+"جمع بنام (بدهکار)": {
+"en": "Total debit (debtor)",
+"ps": "ټول ډیبیټ (پوروړی)"
+},
+"جمع بنام و جمع اقلام": {
+"en": "Total debit and credit",
+"ps": "ټول بنام او ټول جمع"
+},
+"جمع به حساب مشتری": {
+"en": "Credit Account",
+"ps": "د پیرودونکي حساب ته کریډیټ"
+},
+"جمع بیلانس": {
+"en": "Balance total",
+"ps": "د بیلانس ټول"
+},
+"جمع جمع": {
+"en": "Grand total",
+"ps": "لوی ټول"
+},
+"جمع حساب": {
+"en": "Cr.Account",
+"ps": "کریډیټ حساب"
+},
+"جمع خالص (معادل دالر)": {
+"en": "Net total (USD equivalent)",
+"ps": "خالص ټول (د ډالر معادل)"
+},
+"جمع دارایی‌ها": {
+"en": "Total assets",
+"ps": "د شتمنیو ټول"
+},
+"جمع و بنام": {
+"en": "Credit & debit",
+"ps": "کریډیټ او ډیبیټ"
+},
+"جمع و بنام هر حساب": {
+"en": "Debit and credit per account",
+"ps": "د هر حساب جمع او بنام"
+},
+"جمع کل (معادل دالر)": {
+"en": "Grand total (USD equivalent)",
+"ps": "لوی ټول (د ډالر معادل)"
+},
+"جمع — قابل پرداخت": {
+"en": "Credit — payable",
+"ps": "کریډیټ — د ورکړې وړ"
+},
+"حالت اجرا": {
+"en": "Execution status",
+"ps": "د اجرا حالت"
+},
+"حجم فایل محدود نیست؛ بکاپ‌های چند گیگابایتی به‌صورت جریانی خوانده می‌شوند و کل فایل در حافظه بار نمی‌شود.": {
+"en": "File size is unlimited; multi-gigabyte backups are streamed and never loaded entirely into memory.",
+"ps": "د فایل اندازه محدوده نه ده؛ څو ګیګابایټه بیکاپونه په جریان کې لوستل کېږي او ټول فایل په حافظه کې نه پورته کېږي."
+},
+"حجم پایگاه‌داده": {
+"en": "Database size",
+"ps": "د ډیټابیس اندازه"
+},
+"حداقل یک حواله را به لیست اضافه کنید": {
+"en": "Add at least one hawala to the list",
+"ps": "لږ تر لږه یوه حواله لیست ته اضافه کړئ"
+},
+"حداقل یک قلم را به لیست اضافه کنید": {
+"en": "Add at least one item to the list",
+"ps": "لږ تر لږه یو قلم لیست ته اضافه کړئ"
+},
+"حداقل یک معامله را به لیست اضافه کنید": {
+"en": "Add at least one transaction to the list",
+"ps": "لږ تر لږه یوه معامله لیست ته اضافه کړئ"
+},
+"حداکثر حد": {
+"en": "Maximum limit",
+"ps": "اعظمي حد"
+},
+"حذف ردیف": {
+"en": "Delete row",
+"ps": "قطار ړنګ کړئ"
+},
+"حذف سند": {
+"en": "Delete document",
+"ps": "سند ړنګ کړئ"
+},
+"حذف شد": {
+"en": "Deleted",
+"ps": "ړنګ شو"
+},
+"حذف شود؟": {
+"en": "Delete?",
+"ps": "ړنګ شي؟"
+},
+"حذف کن": {
+"en": "Delete",
+"ps": "ړنګ کړه"
+},
+"حساب با موفقیت انتخاب شد!": {
+"en": "Account selected successfully!",
+"ps": "حساب په بریالیتوب سره وټاکل شو!"
+},
+"حساب بنام": {
+"en": "Db.Account",
+"ps": "ډیبیټ حساب"
+},
+"حساب بنام و جمع را انتخاب کنید": {
+"en": "Select the debit and credit accounts",
+"ps": "ډیبیټ او کریډیټ حسابونه وټاکئ"
+},
+"حساب بنام و جمع نباید یکی باشد": {
+"en": "Debit and credit accounts must differ",
+"ps": "ډیبیټ او کریډیټ حسابونه باید توپیر ولري"
+},
+"حساب جمع": {
+"en": "Cr.Account",
+"ps": "کریډیټ حساب"
+},
+"حساب خرج": {
+"en": "Expense account",
+"ps": "د لګښت حساب"
+},
+"حساب خرید": {
+"en": "Pur/Account",
+"ps": "د پیرود حساب"
+},
+"حساب خرید و فروش را انتخاب کنید": {
+"en": "Select purchase and sale accounts",
+"ps": "د خرید او پلور حسابونه وټاکئ"
+},
+"حساب خودتان را حذف نمی‌توانید": {
+"en": "You cannot delete your own account",
+"ps": "خپل حساب نشئ ړنګولی"
+},
+"حساب را انتخاب کنید": {
+"en": "Select an account",
+"ps": "حساب وټاکئ"
+},
+"حساب سیستمی": {
+"en": "System account",
+"ps": "سیسټمي حساب"
+},
+"حساب شرکت": {
+"en": "Company account",
+"ps": "د شرکت حساب"
+},
+"حساب فروش": {
+"en": "Sale/Account",
+"ps": "د پلور حساب"
+},
+"حساب مبدأ را انتخاب کنید": {
+"en": "Select the source account",
+"ps": "د سرچینې حساب وټاکئ"
+},
+"حساب مبدأ و مقصد باید متفاوت باشند": {
+"en": "Source and destination accounts must be different",
+"ps": "د سرچینې او مقصد حسابونه باید توپیر ولري"
+},
+"حساب مبدأ و مقصد نباید یکی باشد": {
+"en": "Source and destination accounts must differ",
+"ps": "د سرچینې او مقصد حسابونه باید یو شان نه وي"
+},
+"حساب مبدأ، مقصد یا شرح…": {
+"en": "Source account, destination or description…",
+"ps": "سرچینه حساب، مقصد یا تشریح…"
+},
+"حساب مصرف": {
+"en": "Expense account",
+"ps": "د لګښت حساب"
+},
+"حساب هزینه": {
+"en": "Expense account",
+"ps": "د لګښت حساب"
+},
+"حساب و مبلغ ضروری است": {
+"en": "Account and amount are required",
+"ps": "حساب او مبلغ اړین دي"
+},
+"حساب/نقد؟": {
+"en": "Exchange Type",
+"ps": "حساب/نغدي؟"
+},
+"حسابی": {
+"en": "Account",
+"ps": "حسابي"
+},
+"حساب‌ها و استیتمنت": {
+"en": "Accounts and statements",
+"ps": "حسابونه او استیټمنټونه"
+},
+"حساب‌های بنام": {
+"en": "Debit accounts",
+"ps": "ډیبیټ حسابونه"
+},
+"حقوقی": {
+"en": "Legal entity",
+"ps": "حقوقي"
+},
+"حقیقی": {
+"en": "Individual",
+"ps": "فزیکي"
+},
+"حقیقی / حقوقی": {
+"en": "Individual / legal entity",
+"ps": "فزیکي / حقوقي"
+},
+"حقیقی/حقوقی": {
+"en": "Individual/legal entity",
+"ps": "فزیکي/حقوقي"
+},
+"حواله": {
+"en": "Hawala",
+"ps": "حواله"
+},
+"حواله به حساب پاس شد": {
+"en": "Hawala passed to account",
+"ps": "حواله حساب ته پاس شوه"
+},
+"حواله حذف شد": {
+"en": "Hawala deleted",
+"ps": "حواله ړنګه شوه"
+},
+"حواله را به مرکز ارسال کنید": {
+"en": "Send Hawala # to Center",
+"ps": "حواله مرکز ته ولېږئ"
+},
+"حواله لغو شد": {
+"en": "Hawala cancelled",
+"ps": "حواله لغوه شوه"
+},
+"حواله لغو شده است": {
+"en": "The hawala has been cancelled",
+"ps": "حواله لغوه شوې ده"
+},
+"حواله های لغوه شده": {
+"en": "Cancelled hawalas",
+"ps": "لغوه شوې حوالې"
+},
+"حواله های نا اجراٰ": {
+"en": "Pending hawalas",
+"ps": "نیمګړې حوالې"
+},
+"حواله پیدا نشد": {
+"en": "Hawala not found",
+"ps": "حواله ونه موندل شوه"
+},
+"حواله#": {
+"en": "Hawala #",
+"ps": "حواله #"
+},
+"حوالهٔ": {
+"en": "Hawala",
+"ps": "حواله"
+},
+"حوالهٔ {{0}} — {{1}} {{2}}": {
+"en": "Hawala {{0}} — {{1}} {{2}}",
+"ps": "حواله {{0}} — {{1}} {{2}}"
+},
+"حوالهٔ ارسالی": {
+"en": "Sent hawala",
+"ps": "لېږل شوې حواله"
+},
+"حوالهٔ جدید": {
+"en": "New hawala",
+"ps": "نوې حواله"
+},
+"حوالهٔ دریافتی": {
+"en": "Received hawala",
+"ps": "راغلې حواله"
+},
+"حوالهٔ نمبر": {
+"en": "Hawala number",
+"ps": "د حوالې شمېره"
+},
+"حوالهٔ وارده": {
+"en": "Incoming hawala",
+"ps": "راغلې حواله"
+},
+"حواله‌ای در این بازه نیست": {
+"en": "No hawala in this range",
+"ps": "په دې موده کې حواله نشته"
+},
+"حواله‌ای پیدا نشد": {
+"en": "No hawala found",
+"ps": "حواله ونه موندل شوه"
+},
+"حواله‌های صادره": {
+"en": "Outgoing hawalas",
+"ps": "صادرې شوې حوالې"
+},
+"حواله‌های صادره از صندوق یا حساب مشتریان": {
+"en": "Sent hawalas from cash or customer accounts",
+"ps": "له صندوق یا پیرودونکو حسابونو لېږل شوې حوالې"
+},
+"حواله‌های وارده": {
+"en": "Incoming hawalas",
+"ps": "راغلې حوالې"
+},
+"حواله‌های وارده از نمایندگی‌ها و اجرای آن‌ها": {
+"en": "Incoming hawalas from agents and their execution",
+"ps": "له نمایندګیو راغلې حوالې او اجرا یې"
+},
+"خروجی": {
+"en": "Export",
+"ps": "صادرات"
+},
+"خروجی CSV ذخیره شد": {
+"en": "CSV export saved",
+"ps": "CSV صادرات خوندي شول"
+},
+"خروجی JSON (تبادل داده)": {
+"en": "JSON export (data exchange)",
+"ps": "JSON صادرات (د معلوماتو تبادله)"
+},
+"خروجی JSON ذخیره شد": {
+"en": "JSON export saved",
+"ps": "JSON صادرات خوندي شول"
+},
+"خروجی کامل SQL (MySQL)": {
+"en": "Full SQL export (MySQL)",
+"ps": "بشپړ SQL صادرات (MySQL)"
+},
+"خروجی کامل و قابل بازیابی": {
+"en": "Full restorable export",
+"ps": "بشپړ او بحالېدونکی صادرات"
+},
+"خرید": {
+"en": "Purchase",
+"ps": "پیرود"
+},
+"خرید ارز": {
+"en": "Purchase",
+"ps": "کرنسی پیرود"
+},
+"خرید ازحساب": {
+"en": "Purchase Account Balance",
+"ps": "له حساب پیرود"
+},
+"خرید حساب": {
+"en": "Pur.Account",
+"ps": "د پیرود حساب"
+},
+"خرید و فروش اسعار": {
+"en": "Currency exchange",
+"ps": "د پیسو خرید او پلور"
+},
+"خرید و فروش اسعار — نقدی، از حساب یا مشتری به مشتری": {
+"en": "Currency buy/sell — cash, account, or customer to customer",
+"ps": "د کرنسیو پیرود/پلور — نغدي، له حساب یا پیرودونکي څخه پیرودونکي ته"
+},
+"خطا در بارگیری داده‌ها": {
+"en": "Error loading data",
+"ps": "د معلوماتو په بارولو کې تېروتنه"
+},
+"خطر": {
+"en": "Risk",
+"ps": "خطر"
+},
+"خواندن بکاپ نسخهٔ قدیمی…": {
+"en": "Reading legacy backup…",
+"ps": "زوړ بیک اپ لوستل…"
+},
+"خوش آمدید": {
+"en": "Welcome",
+"ps": "ښه راغلاست"
+},
+"خیر": {
+"en": "No",
+"ps": "نه"
+},
+"دائمی": {
+"en": "Permanent",
+"ps": "دایمي"
+},
+"داده ها را از پایگاه داده محلی خود با پایگاه داده زنده همگام سازی کنید": {
+"en": "Sync Data from your Local Database to Live Database",
+"ps": "خپل محلي ډیټابیس د ژوندي ډیټابیس سره همغږي کړئ"
+},
+"داده‌ای برای نمایندگی‌ها نیست": {
+"en": "No data for agents",
+"ps": "د نمایندګیو لپاره معلومات نشته"
+},
+"داده‌ها": {
+"en": "Data",
+"ps": "معلومات"
+},
+"داده‌های فعلی با محتوای این فایل جایگزین شود؟": {
+"en": "Replace current data with this file?",
+"ps": "اوسني معلومات د دې فایل منځپانګې سره بدل شي؟"
+},
+"داده‌های نمونه": {
+"en": "Sample data",
+"ps": "نمونه معلومات"
+},
+"داده‌های واقعی": {
+"en": "Real data",
+"ps": "اصلي معلومات"
+},
+"دارایی‌های ثابت": {
+"en": "Non Current Assets",
+"ps": "ثابتې شتمنۍ"
+},
+"دارد": {
+"en": "has",
+"ps": "لري"
+},
+"داشبورد": {
+"en": "Dashboard",
+"ps": "ډشبورډ"
+},
+"دالر": {
+"en": "Usd",
+"ps": "ډالر"
+},
+"دامپ نسخهٔ قدیمی هیچ ردیف داده‌ای نداشت": {
+"en": "The legacy dump had no data rows",
+"ps": "زوړ ډمپ هیڅ د معلوماتو قطار نه درلود"
+},
+"دخل امروز": {
+"en": "Today's inflow",
+"ps": "د نن عاید"
+},
+"دخل دیروز": {
+"en": "Yesterday's inflow",
+"ps": "د پرون عاید"
+},
+"دخل/کیش": {
+"en": "Inflow/cash",
+"ps": "عاید/نغدي"
+},
+"در": {
+"en": "in",
+"ps": "په"
+},
+"در انتظار": {
+"en": "Pending",
+"ps": "په تمه"
+},
+"در این روز سندی ثبت نشده": {
+"en": "No document recorded on this day",
+"ps": "په دې ورځ هیڅ سند ثبت نه دی"
+},
+"در بکاپ هیچ مشتری‌ای پیدا نشد؛ فایل بکاپ ناقص است": {
+"en": "No customers were found in the backup; the backup file is incomplete",
+"ps": "په بیک اپ کې هیڅ مشتری ونه موندل شو؛ د بیک اپ فایل نیمګړی دی"
+},
+"در تبادله، ارز برد و ارز رسید نباید یکی باشد": {
+"en": "In an exchange, paid and received currencies must differ",
+"ps": "په تبادله کې، د ورکړې او ترلاسه کېدنې پیسې باید یو شان نه وي"
+},
+"در جریان": {
+"en": "In progress",
+"ps": "په جریان کې"
+},
+"در حال بارگیری…": {
+"en": "Loading…",
+"ps": "بارېږي…"
+},
+"در حال محاسبهٔ آمار…": {
+"en": "Calculating statistics…",
+"ps": "احصایې محاسبه کول…"
+},
+"در حال محاسبهٔ بیلانس…": {
+"en": "Calculating balance…",
+"ps": "بیلانس محاسبه کول…"
+},
+"در حال محاسبهٔ گزارش…": {
+"en": "Calculating report…",
+"ps": "راپور محاسبه کول…"
+},
+"در حوالهٔ تبادله‌ای، ارز ارسال و دریافت نباید یکی باشد": {
+"en": "In an exchange hawala, send and receive currencies must differ",
+"ps": "په تبادلې حواله کې، د لېږلو او ترلاسه کولو پیسې باید یو شان نه وي"
+},
+"در زیر لیست زبان ها آمده است": {
+"en": "Below is the language list",
+"ps": "لاندې د ژبو لیست دی"
+},
+"در صورت ناقص بودن معلومات هشدار داده می‌شود": {
+"en": "A warning is shown if information is incomplete",
+"ps": "که معلومات نیمګړي وي خبرداری ورکول کېږي"
+},
+"در لیست تحریم": {
+"en": "On sanction list",
+"ps": "د بندیزونو په لیست کې"
+},
+"در لیست تعزیرات است؟": {
+"en": "Is on the sanction list?",
+"ps": "د بندیزونو په لیست کې دی؟"
+},
+"در نسخهٔ نصبی، بکاپ .sql یا .db را از بخش تنظیمات بازیابی کنید": {
+"en": "In the installed version, restore a .sql or .db backup from Settings",
+"ps": "په نصب شوې نسخه کې، د .sql یا .db بیک اپ د تنظیماتو له برخې بحال کړئ"
+},
+"در نسخهٔ نصبی، فایل SQLite را از مسیر برنامه بردارید": {
+"en": "In the installed version, take the SQLite file from the app folder",
+"ps": "په نصب شوې نسخه کې، د SQLite فایل د اپ له مسیر واخلئ"
+},
+"درج معلومات مشتری": {
+"en": "Enter customer information",
+"ps": "د پیرودونکي معلومات ولیکئ"
+},
+"درجهٔ خطر": {
+"en": "Risk grade",
+"ps": "د خطر درجه"
+},
+"دری": {
+"en": "Dari",
+"ps": "دري"
+},
+"دریافتی": {
+"en": "Received",
+"ps": "ترلاسه شوی"
+},
+"دسترسی استیتمنت": {
+"en": "Statement access",
+"ps": "د سټیټمنټ لاسرسی"
+},
+"دسترسی به استیتمنت آنلاین": {
+"en": "Online statement access",
+"ps": "آنلاین سټیټمنټ لاسرسی"
+},
+"دسترسی به حساب خود میدهید؟": {
+"en": "Grant access to your account?",
+"ps": "خپل حساب ته لاسرسی ورکوئ؟"
+},
+"دسترسی سریع": {
+"en": "Quick access",
+"ps": "چټک لاسرسی"
+},
+"دسترسی محدود": {
+"en": "Limited access",
+"ps": "محدود لاسرسی"
+},
+"دسترسی ندارید": {
+"en": "You do not have access",
+"ps": "تاسو لاسرسی نه لرئ"
+},
+"دسترسی‌ها": {
+"en": "Permissions",
+"ps": "لاسرسی"
+},
+"دسته بندی": {
+"en": "Category",
+"ps": "کتګوري"
+},
+"دستور نادیده گرفته شد": {
+"en": "Statement ignored",
+"ps": "حکم نادیده وګڼل شو"
+},
+"دسکتاپ/موبایل (Tauri)": {
+"en": "Desktop/mobile (Tauri)",
+"ps": "ډیسکټاپ/موبایل (Tauri)"
+},
+"دفتر روزانه معاملات": {
+"en": "Daily transaction ledger",
+"ps": "د ورځنیو معاملو دفتر"
+},
+"دفتر روزانه — {{0}}": {
+"en": "Daybook — {{0}}",
+"ps": "ورځپاڼه — {{0}}"
+},
+"دیتا از انلاین به افلاین انتقال شود": {
+"en": "Transfer data from online to offline",
+"ps": "معلومات له آنلاین څخه آفلاین ته انتقال کړئ"
+},
+"دیتا وارد شد — {{0}} ردیف": {
+"en": "Data imported — {{0}} rows",
+"ps": "معلومات وارد شول — {{0}} قطارونه"
+},
+"دیتابیس خالی شد — برنامه بازنشانی می‌شود": {
+"en": "Database cleared — the app will reload",
+"ps": "ډیټابیس خالي شو — اپ بیا پیلېږي"
+},
+"دیروز": {
+"en": "Yesterday",
+"ps": "پرون"
+},
+"ذخیره": {
+"en": "Save",
+"ps": "خوندي کول"
+},
+"ذخیرهٔ تنظیمات": {
+"en": "Save settings",
+"ps": "تنظیمات خوندي کړئ"
+},
+"ذخیرهٔ مشتری": {
+"en": "Save customer",
+"ps": "پیرودونکی خوندي کړئ"
+},
+"ذخیرهٔ نرخ‌ها": {
+"en": "Save rates",
+"ps": "نرخونه خوندي کړئ"
+},
+"ذخیره‌سازی": {
+"en": "Storage",
+"ps": "ذخیره"
+},
+"رابط کاربری از این پس با موتور ترجمهٔ داخلی و بدون وابستگی به جدول زبان‌های قدیمی کار می‌کند. متن دری مرجع است و هر عبارت به‌صورت خودکار به پشتو و انگلیسی ترجمه می‌شود. تغییر زبان فوری است، جهت صفحه (RTL/LTR) خودکار عوض می‌شود و انتخاب شما روی همین دستگاه ذخیره می‌ماند.": {
+"en": "The interface now uses the built-in translation engine and no longer depends on the legacy languages table. Dari is the source text and every phrase is automatically available in Pashto and English. Switching is instant, page direction (RTL/LTR) changes automatically, and your choice is saved on this device.",
+"ps": "کارن انټرفیس له دې وروسته د داخلي ژباړې انجن کاروي او نور زوړ د ژبو جدول ته اړتیا نه لري. دري سرچینه ده او هر عبارت په اتوماتیک ډول پښتو او انګلیسي کې شته. ژبه سمدلاسه بدلېږي، د پاڼې لوری (RTL/LTR) په اتوماتیک ډول بدلېږي او ستاسو انتخاب په همدې وسیله خوندي کېږي."
+},
+"راست به چپ (RTL)": {
+"en": "Right to left (RTL)",
+"ps": "ښي څخه کیڼ (RTL)"
+},
+"راه‌اندازی ناموفق بود": {
+"en": "Startup failed",
+"ps": "پیل ناکام شو"
+},
+"ردیف": {
+"en": "Row",
+"ps": "قطار"
+},
+"ردیف ثبت شد": {
+"en": "Row saved",
+"ps": "قطار ثبت شو"
+},
+"ردیف جدید": {
+"en": "New row",
+"ps": "نوی قطار"
+},
+"ردیف حذف شد": {
+"en": "Row deleted",
+"ps": "قطار ړنګ شو"
+},
+"ردیف خوانده‌شده از فایل": {
+"en": "Rows read from file",
+"ps": "له فایل لوستل شوي قطارونه"
+},
+"ردیف در": {
+"en": "rows in",
+"ps": "قطارونه په"
+},
+"ردیفی ثبت نشده": {
+"en": "No row recorded",
+"ps": "هیڅ قطار ثبت نه دی"
+},
+"رسید": {
+"en": "Credit",
+"ps": "رسید"
+},
+"رسید/برد": {
+"en": "Credit/debit",
+"ps": "رسید/برد"
+},
+"رسیدگی": {
+"en": "Credit (receipt)",
+"ps": "رسیدګي"
+},
+"رفتن به پایین صفحه": {
+"en": "Go to page bottom",
+"ps": "د پاڼې لاندې ته لاړ شئ"
+},
+"رمز عبور باید حداقل ۶ حرف باشد": {
+"en": "Password must be at least 6 characters",
+"ps": "پاسورډ باید لږ تر لږه ۶ توري وي"
+},
+"رمز عبور باید حداقل ۶ حرف باشد. نقش «بیننده» فقط اجازهٔ مشاهده دارد.": {
+"en": "Password must be at least 6 characters. The Viewer role can only read.",
+"ps": "پټنوم باید لږ تر لږه ۶ توري ولري. د «کتونکي» رول یوازې لوستل کولی شي."
+},
+"رمز عبور نادرست است": {
+"en": "Incorrect password",
+"ps": "پاسورډ سم نه دی"
+},
+"رنگ مبلغ بلانس": {
+"en": "Balance amount color",
+"ps": "د بیلانس د مقدار رنګ"
+},
+"رنگ مبلغ بلانس مثبت": {
+"en": "Positive balance color",
+"ps": "د مثبت بیلانس رنګ"
+},
+"رنگ مبلغ بلانس منفی": {
+"en": "Negative balance color",
+"ps": "د منفي بیلانس رنګ"
+},
+"رنگ مبلغ طلب/جمع": {
+"en": "Receivable/credit amount color",
+"ps": "د طلب/جمع د مقدار رنګ"
+},
+"رنگ مبلغ قرض/بنام": {
+"en": "Payable/debit amount color",
+"ps": "د قرض/بنام د مقدار رنګ"
+},
+"روز نرخ": {
+"en": "Rate day",
+"ps": "د نرخ ورځ"
+},
+"روزنامچه 3": {
+"en": "Daybook 3",
+"ps": "ورځپاڼه ۳"
+},
+"روزنامچه ۲ — یک ارز": {
+"en": "Daybook 2 — single currency",
+"ps": "ورځپاڼه ۲ — یوه کرنسی"
+},
+"روزنامچه ۳ — معاملات روزانه": {
+"en": "Daybook 3 — daily transactions",
+"ps": "ورځپاڼه ۳ — ورځنۍ معاملې"
+},
+"ریکارد": {
+"en": "record",
+"ps": "ریکارډ"
+},
+"ریکاردی وجود ندارد": {
+"en": "No records found",
+"ps": "هیڅ ریکارډ نشته"
+},
+"زبان": {
+"en": "Language",
+"ps": "ژبه"
+},
+"زبان اصلی": {
+"en": "Primary language",
+"ps": "اصلي ژبه"
+},
+"زبان سیستم": {
+"en": "System language",
+"ps": "د سیسټم ژبه"
+},
+"زبان ها": {
+"en": "Languages",
+"ps": "ژبې"
+},
+"زخامت فونت تیبل ها": {
+"en": "Table font weight",
+"ps": "د جدول د فونټ وزن"
+},
+"زخامت فونت مینو": {
+"en": "Menu font weight",
+"ps": "د مینو د فونټ وزن"
+},
+"زمان": {
+"en": "Time",
+"ps": "وخت"
+},
+"زیان دوره": {
+"en": "Period loss",
+"ps": "د دورې زیان"
+},
+"ساخت ایندکس‌ها برای سرعت میلیونی…": {
+"en": "Building indexes for large datasets…",
+"ps": "د لویو معلوماتو لپاره ایندیکسونه جوړول…"
+},
+"ساخت ساختار جدول‌ها…": {
+"en": "Creating table structure…",
+"ps": "د جدولونو جوړښت جوړول…"
+},
+"ساخت کاربر": {
+"en": "Create user",
+"ps": "کارن جوړ کړئ"
+},
+"ساختار داده": {
+"en": "Data structure",
+"ps": "د معلوماتو جوړښت"
+},
+"ساده/تبادله؟": {
+"en": "Type",
+"ps": "ساده/تبادله؟"
+},
+"سازگار با دامپ MySQL / Mastersoft": {
+"en": "Compatible with MySQL / MasterSoft dumps",
+"ps": "د MySQL / MasterSoft ډمپ سره سم"
+},
+"ساعت": {
+"en": "hour",
+"ps": "ساعت"
+},
+"سرمایه + سود − مالیه": {
+"en": "Capital + profit − tax",
+"ps": "سرمایه + ګټه − مالیه"
+},
+"سرمایه و اندوخته": {
+"en": "Capital & reserves",
+"ps": "سرمایه او زیرمه"
+},
+"سرمایه و دارایی": {
+"en": "Capital & assets",
+"ps": "سرمایه او شتمنۍ"
+},
+"سرمایه، بدهی، دارایی و مالیه": {
+"en": "Capital, liabilities, assets & tax",
+"ps": "سرمایه، تادیات، شتمنۍ او مالیه"
+},
+"سمت": {
+"en": "Direction",
+"ps": "لوری"
+},
+"سمت زبان": {
+"en": "Language direction",
+"ps": "د ژبې لوری"
+},
+"سند": {
+"en": "Document",
+"ps": "سند"
+},
+"سند {{0}}": {
+"en": "Document {{0}}",
+"ps": "سند {{0}}"
+},
+"سند جدید": {
+"en": "New document",
+"ps": "نوی سند"
+},
+"سند مالی": {
+"en": "Financial entry",
+"ps": "مالي سند"
+},
+"سند پیدا نشد": {
+"en": "Record not found",
+"ps": "سند ونه موندل شو"
+},
+"سند ژورنال حذف شد": {
+"en": "Journal document deleted",
+"ps": "ژورنال سند ړنګ شو"
+},
+"سندی مطابق فلتر پیدا نشد": {
+"en": "No document matches the filter",
+"ps": "د فلټر سره سم سند ونه موندل شو"
+},
+"سهام‌داران": {
+"en": "Shareholders",
+"ps": "سهم لرونکي"
+},
+"سهم به فیصدی": {
+"en": "Share%",
+"ps": "سهم په فیصدي"
+},
+"سهم داران": {
+"en": "Share Holders",
+"ps": "سهم لرونکي"
+},
+"سود / زیان خالص": {
+"en": "Net profit / loss",
+"ps": "خالصه ګټه / زیان"
+},
+"سود / نقص": {
+"en": "Profit / loss",
+"ps": "ګټه / زیان"
+},
+"سود انباشته": {
+"en": "Retained earnings",
+"ps": "جمع شوې ګټه"
+},
+"سود انباشتهٔ دوره": {
+"en": "Period retained earnings",
+"ps": "د دورې انباشته ګټه"
+},
+"سود خالص": {
+"en": "Net profit",
+"ps": "خالصه ګټه"
+},
+"سود دوره": {
+"en": "Period profit",
+"ps": "د دورې ګټه"
+},
+"سود و زیان": {
+"en": "Profit & loss",
+"ps": "ګټه او زیان"
+},
+"سیستم": {
+"en": "System",
+"ps": "سیسټم"
+},
+"سیستم جامع مدیریت صرافی · آفلاین و آنلاین": {
+"en": "Complete exchange management system · offline & online",
+"ps": "د صرافي بشپړ مدیریت سیسټم · آفلاین او آنلاین"
+},
+"شاخه": {
+"en": "Category",
+"ps": "کتګوري"
+},
+"شاخه اضافه شد": {
+"en": "Category added",
+"ps": "کتګوري اضافه شوه"
+},
+"شاخه‌ها": {
+"en": "Categories",
+"ps": "کتګورۍ"
+},
+"شاخه‌های {{0}}": {
+"en": "{{0}} categories",
+"ps": "د {{0}} کتګورۍ"
+},
+"شخص سیاسی (PEP)": {
+"en": "Politically exposed person (PEP)",
+"ps": "سیاسي شخص (PEP)"
+},
+"شروع راه‌اندازی…": {
+"en": "Starting…",
+"ps": "پیل کېدل…"
+},
+"شرکا": {
+"en": "Partners",
+"ps": "شریکان"
+},
+"شعبات": {
+"en": "Branches",
+"ps": "څانګې"
+},
+"شعبه": {
+"en": "Branch",
+"ps": "څانګه"
+},
+"شعبه ذخیره شد": {
+"en": "Branch saved",
+"ps": "څانګه خوندي شوه"
+},
+"شعبه را انتخاب کنید": {
+"en": "Select a branch",
+"ps": "څانګه وټاکئ"
+},
+"شعبهٔ جدید": {
+"en": "New branch",
+"ps": "نوې څانګه"
+},
+"شعبه‌ای ایجاد نشده": {
+"en": "No branch created",
+"ps": "هیڅ څانګه نه ده جوړه شوې"
+},
+"شماره": {
+"en": "#",
+"ps": "شمېره"
+},
+"شماره TIN": {
+"en": "TIN#",
+"ps": "د TIN شمېره"
+},
+"شماره تماس": {
+"en": "Contact",
+"ps": "د اړیکې شمېره"
+},
+"شماره جواز": {
+"en": "Business License#",
+"ps": "د جواز شمېره"
+},
+"شماره جواز تجارت": {
+"en": "Business license number",
+"ps": "د سوداګرۍ د جواز شمېره"
+},
+"شماره حساب": {
+"en": "Account number",
+"ps": "د حساب شمېره"
+},
+"شماره دفتر": {
+"en": "Office number",
+"ps": "د دفتر شمېره"
+},
+"شماره کارت": {
+"en": "Card number",
+"ps": "د کارت شمېره"
+},
+"شماره کارت هویت": {
+"en": "Identity card number",
+"ps": "د هویت کارت شمېره"
+},
+"صرافی": {
+"en": "Sarafy",
+"ps": "صرافي"
+},
+"صرافی سلطانی": {
+"en": "Sarafi Soltani",
+"ps": "صرافي سلطاني"
+},
+"صرافی سلطانی — نسخهٔ ۱.۰": {
+"en": "Sarafi Soltani — version 1.0",
+"ps": "صرافي سلطاني — نسخه ۱.۰"
+},
+"صفر": {
+"en": "Zero",
+"ps": "صفر"
+},
+"صندوق": {
+"en": "Cash box",
+"ps": "صندوق"
+},
+"صندوق شرکت": {
+"en": "Company cash",
+"ps": "د شرکت صندوق"
+},
+"صورت حساب سود و زیان": {
+"en": "Profit and loss statement",
+"ps": "د ګټې او زیان صورت حساب"
+},
+"صورت حساب چینل": {
+"en": "Channel account",
+"ps": "د چینل حساب"
+},
+"صورت سود و زیان": {
+"en": "Profit & loss statement",
+"ps": "د ګټې او زیان راپور"
+},
+"ضرب (×)": {
+"en": "Multiply (×)",
+"ps": "ضرب (×)"
+},
+"طلب از مشتریان": {
+"en": "Receivable from customers",
+"ps": "له پیرودونکو طلب"
+},
+"طلب از مشتریان (بنام)": {
+"en": "Receivable from customers (debit)",
+"ps": "له پیرودونکو طلب (ډیبیټ)"
+},
+"عادی": {
+"en": "Simple",
+"ps": "عادي"
+},
+"عاید ماهانه": {
+"en": "Monthly Income",
+"ps": "میاشتنی عاید"
+},
+"عبارات": {
+"en": "Phrases",
+"ps": "عبارتونه"
+},
+"عبارات زبان ذخیره شد": {
+"en": "Language phrases saved",
+"ps": "د ژبې عبارتونه خوندي شول"
+},
+"عبارت": {
+"en": "Phrase",
+"ps": "عبارت"
+},
+"علامت": {
+"en": "Symbol",
+"ps": "نښه"
+},
+"عمل": {
+"en": "Action",
+"ps": "عمل"
+},
+"عملیات": {
+"en": "Actions",
+"ps": "عملیات"
+},
+"عملیه": {
+"en": "Action",
+"ps": "عملیه"
+},
+"عنوان": {
+"en": "Title",
+"ps": "سرلیک"
+},
+"عنوان، شاخه یا شرح…": {
+"en": "Title, category or description…",
+"ps": "سرلیک، کتګوري یا تشریح…"
+},
+"عواید کمیشن": {
+"en": "Commission income",
+"ps": "د کمیسیون عاید"
+},
+"عواید، مصارف و مفاد": {
+"en": "Income, expenses and profit",
+"ps": "عاید، لګښتونه او ګټه"
+},
+"عکس": {
+"en": "Image",
+"ps": "انځور"
+},
+"عکس مشتری": {
+"en": "Customer photo",
+"ps": "د مشتری عکس"
+},
+"غیرفعال": {
+"en": "Inactive",
+"ps": "غیر فعال"
+},
+"فارمول": {
+"en": "Formula",
+"ps": "فورمول"
+},
+"فایل SQLite محلی": {
+"en": "Local SQLite file",
+"ps": "محلي SQLite فایل"
+},
+"فایل بکاپ خالی یا ناخوانا است": {
+"en": "The backup file is empty or unreadable",
+"ps": "د بیک اپ فایل خالي یا نالوستل کېدونکی دی"
+},
+"فایل خروجی ذخیره شد": {
+"en": "Export file saved",
+"ps": "د صادرات فایل خوندي شو"
+},
+"فایل دیتابیس SQLite": {
+"en": "SQLite database file",
+"ps": "د SQLite ډیټابیس فایل"
+},
+"فایل دیتابیس ذخیره شد": {
+"en": "Database file saved",
+"ps": "د ډیټابیس فایل خوندي شو"
+},
+"فرستنده": {
+"en": "Sender",
+"ps": "لېږونکی"
+},
+"فروش": {
+"en": "Sale",
+"ps": "پلور"
+},
+"فروش بحساب": {
+"en": "Sale Account Balance",
+"ps": "پلور په حساب"
+},
+"فروش حساب": {
+"en": "Sale/Account",
+"ps": "د پلور حساب"
+},
+"فعال": {
+"en": "Active",
+"ps": "فعال"
+},
+"فعالیت": {
+"en": "Activity",
+"ps": "فعالیت"
+},
+"فعالیت ها": {
+"en": "Activities",
+"ps": "فعالیتونه"
+},
+"فعالیتی ثبت نشده": {
+"en": "No activity recorded",
+"ps": "هیڅ فعالیت ثبت نه دی"
+},
+"فعالیت‌ها": {
+"en": "Activities",
+"ps": "فعالیتونه"
+},
+"فعالیت‌های سیستم": {
+"en": "System activities",
+"ps": "د سیسټم فعالیتونه"
+},
+"فقط مدیر سیستم می‌تواند بکاپ وارد کند": {
+"en": "Only a system administrator can import a backup",
+"ps": "یوازې سیسټم مدیر بیکاپ واردولی شي"
+},
+"فقط مدیر سیستم می‌تواند کاربران را مدیریت کند": {
+"en": "Only a system administrator can manage users",
+"ps": "یوازې سیسټم مدیر کارنان مدیریتولی شي"
+},
+"فقط نقد (cash)": {
+"en": "Cash only",
+"ps": "یوازې نغدي"
+},
+"فلترها را تغییر دهید یا سند جدید ثبت کنید": {
+"en": "Change filters or record a new document",
+"ps": "فلټرونه بدل کړئ یا نوی سند ثبت کړئ"
+},
+"فهرست حواله‌های ارسالی و دریافتی": {
+"en": "List of sent and received hawalas",
+"ps": "د لېږل شوو او راغلو حوالو لیست"
+},
+"فهرست مشتریان": {
+"en": "Customers Listing",
+"ps": "د پیرودونکو لیست"
+},
+"فهرست نمایندگان": {
+"en": "Agents Listing",
+"ps": "د نمایندګانو لیست"
+},
+"فهرست کمیشن‌ها": {
+"en": "Commission list",
+"ps": "د کمیسیونونو لیست"
+},
+"قبل از وارد کردن": {
+"en": "Before importing",
+"ps": "د واردولو دمخه"
+},
+"قرارداد نرخ: ارزهای «بالاتر از دالر» (مثل یورو) — نرخ = ارزش یک واحد به دالر و در محاسبه ضرب می‌شود. ارزهای پایین‌تر (افغانی، کلدار) — نرخ = تعداد واحد در یک دالر و تقسیم می‌شود. نرخ ترازنامه برای محاسبهٔ ارزش دفتری استفاده می‌گردد.": {
+"en": "Rate convention: currencies \"higher than USD\" (e.g. euro) — rate = value of one unit in USD, multiplied in calculations. Lower currencies (afghani, kaldar) — rate = units per USD, divided. The balance-sheet rate is used for book value.",
+"ps": "د نرخ تړون: «له ډالر لوړې» کرنسیانې (لکه یورو) — نرخ = د یوې واحدې ارزښت په ډالر، په حساب کې ضربېږي. ټیټې کرنسیانې (افغاني، کلدار) — نرخ = په یو ډالر کې واحدونه، تقسیمېږي. د بیلانس شیت نرخ د کتابي ارزښت لپاره کارېږي."
+},
+"قرض + حساب‌های جمع": {
+"en": "Debit + credit accounts",
+"ps": "پور + کریډیټ حسابونه"
+},
+"قرض و بدهی‌ها": {
+"en": "Debts & liabilities",
+"ps": "پورونه او تادیات"
+},
+"قید مصرف": {
+"en": "Expense entry",
+"ps": "د لګښت قید"
+},
+"لطفا معلومات مشتری را درج کنین! برای درج کردن معلومات مشتری تکمه بالا ( درج معلومات مشتری ) را فشار بدهین!": {
+"en": "Please enter customer information! Press the button above (Enter customer information) to continue.",
+"ps": "مهرباني وکړئ د پیرودونکي معلومات ولیکئ! د معلوماتو د لیکلو لپاره پورتنۍ تڼۍ (د پیرودونکي معلومات) فشار کړئ!"
+},
+"لغو": {
+"en": "Cancel",
+"ps": "لغوه"
+},
+"لغو حواله": {
+"en": "Cancel hawala",
+"ps": "حواله لغوه کړئ"
+},
+"لغو حوالهٔ دریافتی": {
+"en": "Cancel received hawala",
+"ps": "راغلې حواله لغوه کړئ"
+},
+"لغو شود؟ قیدهای استیتمنت آن برداشته می‌شوند اما سابقهٔ حواله باقی می‌ماند.": {
+"en": "Cancel? Its statement entries are removed but the hawala record remains.",
+"ps": "لغوه شي؟ د هغې سټیټمنټ قیدونه لرې کېږي خو د حوالې سابقه پاتې کېږي."
+},
+"لغوشده": {
+"en": "Cancelled",
+"ps": "لغوه شوی"
+},
+"لغوه": {
+"en": "Cancel",
+"ps": "لغوه"
+},
+"لیست حواله های ارسالی": {
+"en": "List",
+"ps": "د لېږل شوو حوالو لیست"
+},
+"لیست حواله های دریافتی": {
+"en": "Recieved Hawala Listing",
+"ps": "د راغلو حوالو لیست"
+},
+"لیست سفید": {
+"en": "White list",
+"ps": "سپین لیست"
+},
+"لیست سهم داران": {
+"en": "List",
+"ps": "د سهم لرونکو لیست"
+},
+"لیست سیاه / همه": {
+"en": "Black list / all",
+"ps": "تور لیست / ټول"
+},
+"لیست شرکا": {
+"en": "Partners List",
+"ps": "د شریکانو لیست"
+},
+"لیست چینل های حوالجات": {
+"en": "List",
+"ps": "د حوالجاتو د چینلونو لیست"
+},
+"لیست کارمندان": {
+"en": "List",
+"ps": "د کارکوونکو لیست"
+},
+"لینک استتمنت": {
+"en": "Statement Link",
+"ps": "د سټیټمنټ لینک"
+},
+"مالیه": {
+"en": "Tax",
+"ps": "مالیه"
+},
+"مانده": {
+"en": "Balance",
+"ps": "بیلانس"
+},
+"مانده (USD)": {
+"en": "Balance (USD)",
+"ps": "بیلانس (USD)"
+},
+"مانده حساب": {
+"en": "Balance",
+"ps": "د حساب بیلانس"
+},
+"مانده حسابی": {
+"en": "Account balance",
+"ps": "د حساب بیلانس"
+},
+"مانده خالص (معادل دالر)": {
+"en": "Net balance (USD equivalent)",
+"ps": "خالص بیلانس (د ډالر معادل)"
+},
+"مانده هر نمایندگی به تفکیک ارز": {
+"en": "Branch balances by currency",
+"ps": "د هرې نمایندګۍ بیلانس د پیسو له مخې"
+},
+"ماندهٔ افتتاحیه": {
+"en": "Opening balance",
+"ps": "افتتاحیه بیلانس"
+},
+"ماندهٔ افتتاحیه ذخیره شد": {
+"en": "Opening balance saved",
+"ps": "افتتاحیه بیلانس خوندي شو"
+},
+"ماندهٔ افتتاحیه مشتری": {
+"en": "Customer opening balance",
+"ps": "د پیرودونکي افتتاحیه بیلانس"
+},
+"ماندهٔ افتتاحیهٔ قبلی این مشتری جایگزین می‌شود و قید قبلی آن در استیتمنت حذف می‌گردد.": {
+"en": "This customer's previous opening balance is replaced and its old statement entry is removed.",
+"ps": "د دې پیرودونکي پخوانی افتتاحیه بیلانس بدلېږي او زوړ سټیټمنټ قید یې ړنګېږي."
+},
+"ماندهٔ همهٔ ارزها": {
+"en": "Balance of all currencies",
+"ps": "د ټولو کرنسیو بیلانس"
+},
+"مانده‌ای برای این ارز نیست": {
+"en": "No balance for this currency",
+"ps": "دې کرنسی لپاره بیلانس نشته"
+},
+"مانده‌ای وجود ندارد": {
+"en": "No balance available",
+"ps": "هیڅ بیلانس نشته"
+},
+"مانده‌ها به دالر معادل‌سازی شده‌اند": {
+"en": "Balances are converted to USD",
+"ps": "بیلانسونه ډالر ته اړول شوي"
+},
+"ماه جاری": {
+"en": "Current month",
+"ps": "روانه میاشت"
+},
+"ماژول": {
+"en": "Module",
+"ps": "ماډل"
+},
+"مبادله": {
+"en": "Exchange",
+"ps": "تبادله"
+},
+"مبلغ (USD)": {
+"en": "Amount (USD)",
+"ps": "مبلغ (USD)"
+},
+"مبلغ ارسالی را وارد کنید": {
+"en": "Enter the send amount",
+"ps": "د لېږلو مبلغ ولیکئ"
+},
+"مبلغ برد": {
+"en": "Debit amount",
+"ps": "د ډیبیټ مبلغ"
+},
+"مبلغ بنام": {
+"en": "Debit amount",
+"ps": "د ډیبیټ مبلغ"
+},
+"مبلغ به حساب انتخاب‌شده «جمع» خواهد شد. برای حساب شرکت، قید مخفی ثبت می‌شود.": {
+"en": "The amount will be credited to the selected account. For the company account, a hidden entry is recorded.",
+"ps": "مبلغ ټاکل شوي حساب ته «کریډیټ» کېږي. د شرکت حساب لپاره پټ قید ثبتېږي."
+},
+"مبلغ به دالر": {
+"en": "Amount In USD",
+"ps": "مبلغ په ډالر"
+},
+"مبلغ تبادله شده برای اجرا نمودن": {
+"en": "Exchanged amount to execute",
+"ps": "د اجرا لپاره تبادله شوی مبلغ"
+},
+"مبلغ جمع": {
+"en": "Credit amount",
+"ps": "د کریډیټ مبلغ"
+},
+"مبلغ خرید": {
+"en": "Pur/Amount",
+"ps": "د پیرود مبلغ"
+},
+"مبلغ دریافتی را وارد کنید": {
+"en": "Enter the received amount",
+"ps": "ترلاسه شوی مبلغ ولیکئ"
+},
+"مبلغ را وارد کنید": {
+"en": "Enter the amount",
+"ps": "مبلغ ولیکئ"
+},
+"مبلغ رسید": {
+"en": "Credit amount",
+"ps": "د کریډیټ مبلغ"
+},
+"مبلغ فروش": {
+"en": "Sale/Amount",
+"ps": "د پلور مبلغ"
+},
+"مبلغ گرفته شده از مشتری برای حواله کردن": {
+"en": "Received From Client",
+"ps": "له پیرودونکي د حوالې لپاره اخیستل شوی مبلغ"
+},
+"متوسط": {
+"en": "Medium",
+"ps": "منځنی"
+},
+"مثلاً انگلیسی": {
+"en": "e.g. English",
+"ps": "لکه انګلیسي"
+},
+"مثلاً لیر ترکیه": {
+"en": "e.g. Turkish lira",
+"ps": "لکه ترکي لیره"
+},
+"مثلاً کرایهٔ ماه": {
+"en": "e.g. monthly rent",
+"ps": "لکه میاشتنی کرایه"
+},
+"مجموع بنام": {
+"en": "Total Debits",
+"ps": "ټول ډیبیټ"
+},
+"مجموع جمع": {
+"en": "Total Credits",
+"ps": "ټول کریډیټ"
+},
+"محل": {
+"en": "Location",
+"ps": "محل"
+},
+"مدل جدید ترجمه": {
+"en": "New translation model",
+"ps": "نوی ژباړې ماډل"
+},
+"مدیر سیستم": {
+"en": "System administrator",
+"ps": "سیسټم مدیر"
+},
+"مدیر — ثبت و ویرایش": {
+"en": "Manager — create & edit",
+"ps": "مدیر — ثبت او سمون"
+},
+"مدیریت": {
+"en": "Management",
+"ps": "مدیریت"
+},
+"مدیریت اجزای ترازنامه": {
+"en": "Balance sheet components",
+"ps": "د بیلانس شیت اجزا"
+},
+"مدیریت ارزها": {
+"en": "Currency management",
+"ps": "د پیسو مدیریت"
+},
+"مدیریت حساب‌ها، اطلاعات هویتی و مانده‌ها": {
+"en": "Manage accounts, identity data and balances",
+"ps": "حسابونه، هویت معلومات او بیلانسونه مدیریت کړئ"
+},
+"مدیریت شعبات و حساب‌های شرکت": {
+"en": "Manage branches and company accounts",
+"ps": "څانګې او د شرکت حسابونه مدیریت کړئ"
+},
+"مدیریت کاربران سیستم": {
+"en": "Manage system users",
+"ps": "د سیسټم کارنان مدیریت کړئ"
+},
+"مرورگر (sql.js + IndexedDB)": {
+"en": "Browser (sql.js + IndexedDB)",
+"ps": "براوزر (sql.js + IndexedDB)"
+},
+"مرکزی": {
+"en": "Central",
+"ps": "مرکزي"
+},
+"مشاهده": {
+"en": "View",
+"ps": "کتل"
+},
+"مشتری": {
+"en": "Customer",
+"ps": "مشتری"
+},
+"مشتری «{{0}}» ساخته شد": {
+"en": "Customer \"{{0}}\" created",
+"ps": "پیرودونکی «{{0}}» جوړ شو"
+},
+"مشتری «{{0}}» ویرایش شد": {
+"en": "Customer \"{{0}}\" updated",
+"ps": "پیرودونکی «{{0}}» سم شو"
+},
+"مشتری با موفقیت اضافه شد": {
+"en": "Customer added successfully",
+"ps": "پیرودونکی په بریالیتوب سره اضافه شو"
+},
+"مشتری به مشتری": {
+"en": "Customer to customer",
+"ps": "پیرودونکي څخه پیرودونکي ته"
+},
+"مشتری جدید": {
+"en": "New customer",
+"ps": "نوی پیرودونکی"
+},
+"مشتری حقیقی": {
+"en": "Individual customer",
+"ps": "فزیکي پیرودونکی"
+},
+"مشتری حکمی": {
+"en": "Legal-entity customer",
+"ps": "حقوقي پیرودونکی"
+},
+"مشتری عادی": {
+"en": "Regular customer",
+"ps": "عادي مشتری"
+},
+"مشتری پیدا نشد": {
+"en": "No customer found",
+"ps": "پیرودونکی ونه موندل شو"
+},
+"مشتریان": {
+"en": "Customers",
+"ps": "پیرودونکي"
+},
+"مشتریان › ثبت مشتری جدید": {
+"en": "Customers › new customer",
+"ps": "پیرودونکي › نوی پیرودونکی"
+},
+"مشکوک": {
+"en": "Suspicious",
+"ps": "مشکوک"
+},
+"مصارف عملیاتی": {
+"en": "Operating expenses",
+"ps": "عملیاتي لګښتونه"
+},
+"مصرف": {
+"en": "Expense",
+"ps": "لګښت"
+},
+"مصرف «": {
+"en": "Expense \"",
+"ps": "لګښت «"
+},
+"مصرف ثبت شد": {
+"en": "Expense saved",
+"ps": "لګښت ثبت شو"
+},
+"مصرف جدید": {
+"en": "Expenses New",
+"ps": "نوی لګښت"
+},
+"مصرف حذف شد": {
+"en": "Expense deleted",
+"ps": "لګښت ړنګ شو"
+},
+"مصرفی ثبت نشده": {
+"en": "No expense recorded",
+"ps": "هیڅ لګښت ثبت نه دی"
+},
+"مطلب ثبت شده در روزنامه، فلم روزنامه، دفتر روزنامه": {
+"en": "Entry recorded in the journal, journal film, and daybook",
+"ps": "په ورځپاڼه، د ورځپاڼې فلم او ژورنال کې ثبت شوی مطلب"
+},
+"مطمئن هستید؟": {
+"en": "Are you sure?",
+"ps": "ډاډه یاست؟"
+},
+"مطمئن هستید؟ قیدهای استیتمنت مرتبط نیز حذف می‌شوند.": {
+"en": "Are you sure? Related statement entries will also be deleted.",
+"ps": "ډاډه یاست؟ اړوند سټیټمنټ قیدونه هم ړنګېږي."
+},
+"معادل دالر": {
+"en": "USD equivalent",
+"ps": "د ډالر معادل"
+},
+"معاش": {
+"en": "Salary",
+"ps": "معاش"
+},
+"معاش ماهانه": {
+"en": "Salary",
+"ps": "میاشتنی معاش"
+},
+"معاملات": {
+"en": "Transactions",
+"ps": "معاملې"
+},
+"معاملات تا اجرا": {
+"en": "Transactions to execute",
+"ps": "د اجرا وړ معاملې"
+},
+"معاملات علامت‌گذاری‌شده": {
+"en": "Flagged transactions",
+"ps": "نښه شوې معاملې"
+},
+"معاملات مشکوک": {
+"en": "Suspicious transactions",
+"ps": "مشکوکې معاملې"
+},
+"معامله": {
+"en": "Transaction",
+"ps": "معامله"
+},
+"معامله #": {
+"en": "Transaction #",
+"ps": "معامله #"
+},
+"معاملهٔ مشکوکی ثبت نشده": {
+"en": "No suspicious transaction recorded",
+"ps": "هیڅ مشکوکه معامله ثبت نه ده"
+},
+"معلومات بانکی و دسترسی": {
+"en": "Banking & access information",
+"ps": "بانکي معلومات او لاسرسی"
+},
+"معلومات تجارت": {
+"en": "Business information",
+"ps": "د سوداګرۍ معلومات"
+},
+"معلومات تماس": {
+"en": "Contact information",
+"ps": "د اړیکې معلومات"
+},
+"معلومات فرستنده": {
+"en": "Sender information",
+"ps": "د لېږونکي معلومات"
+},
+"معلومات مشتری": {
+"en": "Customer information",
+"ps": "د پیرودونکي معلومات"
+},
+"معلومات مشتری به‌روز شد": {
+"en": "Customer information updated",
+"ps": "د پیرودونکي معلومات تازه شول"
+},
+"معلومات گیرنده": {
+"en": "Receiver information",
+"ps": "د ترلاسه کوونکي معلومات"
+},
+"مفاد / نقص": {
+"en": "Profit / loss",
+"ps": "ګټه / زیان"
+},
+"مفاد / نقص تبادله": {
+"en": "Exchange profit / loss",
+"ps": "د تبادلې ګټه / زیان"
+},
+"مفاد خالص": {
+"en": "Net profit",
+"ps": "خالصه ګټه"
+},
+"مفاد و نقص روزانه تبادله": {
+"en": "Daily exchange profit/loss",
+"ps": "ورځنی د تبادلې ګټه/زیان"
+},
+"ملاحظه شد": {
+"en": "Check",
+"ps": "کتل شو"
+},
+"ملاحظہ شد": {
+"en": "Checked",
+"ps": "کتل شوی"
+},
+"منبع": {
+"en": "Source",
+"ps": "سرچینه"
+},
+"منبع عاید": {
+"en": "Source of Income",
+"ps": "د عاید سرچینه"
+},
+"منوی ثبت سریع": {
+"en": "Quick entry menu",
+"ps": "چټک ثبت مینو"
+},
+"موبایل:": {
+"en": "Mob",
+"ps": "موبایل:"
+},
+"موتور": {
+"en": "Engine",
+"ps": "انجن"
+},
+"موجودی حساب انتقال شده": {
+"en": "Transferred account balance",
+"ps": "د انتقال شوي حساب بیلانس"
+},
+"موجودی حساب رسید": {
+"en": "Credit account balance",
+"ps": "د کریډیټ حساب بیلانس"
+},
+"موجودی حساب ها": {
+"en": "Accounts Balances",
+"ps": "د حسابونو بیلانسونه"
+},
+"موجودی قبلی برای انتقال حساب ها از کتاب به کامپیوتر": {
+"en": "Opening Balance",
+"ps": "پخوانی بیلانس د کتاب څخه کمپیوټر ته د حسابونو د انتقال لپاره"
+},
+"موجودی مشتریان بر اساس دالر": {
+"en": "Customer balances in USD",
+"ps": "د مشتریانو موجودي په ډالر"
+},
+"موجودی نقدی / صندوق": {
+"en": "Cash / vault balance",
+"ps": "نغدي / صندوق بیلانس"
+},
+"موردی یافت نشد": {
+"en": "No results found",
+"ps": "هیڅ نتیجه ونه موندل شوه"
+},
+"موقت": {
+"en": "Temporary",
+"ps": "لنډمهاله"
+},
+"نام ارز": {
+"en": "Currency name",
+"ps": "د کرنسی نوم"
+},
+"نام ارز را وارد کنید": {
+"en": "Enter the currency name",
+"ps": "د کرنسی نوم ولیکئ"
+},
+"نام تجاری / شرکت": {
+"en": "Trade name / company",
+"ps": "سوداګریز نوم / شرکت"
+},
+"نام خانوادگی": {
+"en": "Last Name",
+"ps": "کورنی نوم"
+},
+"نام دارایی": {
+"en": "Name",
+"ps": "د شتمنۍ نوم"
+},
+"نام را وارد کنید": {
+"en": "Enter the name",
+"ps": "نوم ولیکئ"
+},
+"نام زبان": {
+"en": "Language name",
+"ps": "د ژبې نوم"
+},
+"نام زبان را وارد کنید": {
+"en": "Enter the language name",
+"ps": "د ژبې نوم ولیکئ"
+},
+"نام شاخه": {
+"en": "Name",
+"ps": "د کتګورۍ نوم"
+},
+"نام شاخهٔ جدید": {
+"en": "New category name",
+"ps": "د نوې کتګورۍ نوم"
+},
+"نام شعبه": {
+"en": "Branch name",
+"ps": "د څانګې نوم"
+},
+"نام شعبه ضروری است": {
+"en": "Branch name is required",
+"ps": "د څانګې نوم اړین دی"
+},
+"نام فرستنده": {
+"en": "Sender name",
+"ps": "د لېږونکي نوم"
+},
+"نام فرستنده و گیرنده ضروری است": {
+"en": "Sender and receiver names are required",
+"ps": "د لېږونکي او ترلاسه کوونکي نومونه اړین دي"
+},
+"نام مشتری را وارد کنید": {
+"en": "Enter the customer name",
+"ps": "د پیرودونکي نوم ولیکئ"
+},
+"نام مصرف": {
+"en": "Expense Name",
+"ps": "د لګښت نوم"
+},
+"نام چینل": {
+"en": "Name",
+"ps": "د چینل نوم"
+},
+"نام کاربری ضروری است": {
+"en": "Username is required",
+"ps": "کارن نوم اړین دی"
+},
+"نام کاربری و رمز عبور را وارد کنید": {
+"en": "Enter username and password",
+"ps": "کارن نوم او پاسورډ ولیکئ"
+},
+"نام کامل": {
+"en": "Full name",
+"ps": "بشپړ نوم"
+},
+"نام گیرنده": {
+"en": "Receiver name",
+"ps": "د ترلاسه کوونکي نوم"
+},
+"نام، شماره حساب، تلیفون یا کد مشتری…": {
+"en": "Name, account number, phone or customer code…",
+"ps": "نوم، حساب شمېره، تلیفون یا د پیرودونکي کوډ…"
+},
+"نامشهود": {
+"en": "Unknown",
+"ps": "نامعلوم"
+},
+"ناموجود": {
+"en": "Not available",
+"ps": "نه لیدل کېږي"
+},
+"نرخ": {
+"en": "Rate",
+"ps": "نرخ"
+},
+"نرخ به دالر": {
+"en": "Rate to USD",
+"ps": "ډالر ته نرخ"
+},
+"نرخ ترازنامه": {
+"en": "Balance sheet rate",
+"ps": "د بیلانس شیت نرخ"
+},
+"نرخ دالر": {
+"en": "Usd Rate",
+"ps": "د ډالر نرخ"
+},
+"نرخ دفتر": {
+"en": "Book rate",
+"ps": "د کتاب نرخ"
+},
+"نرخ هر ارز در برابر دالر و نرخ‌های ترازنامه": {
+"en": "Each currency's rate against USD and balance-sheet rates",
+"ps": "د هرې کرنسی نرخ د ډالر په وړاندې او د بیلانس شیت نرخونه"
+},
+"نرخ هر واحد پول در برابر دالر": {
+"en": "Rate of each currency unit against USD",
+"ps": "د هرې کرنسی واحد نرخ د ډالر په وړاندې"
+},
+"نرخ پیش‌فرض": {
+"en": "Default rate",
+"ps": "ډیفالټ نرخ"
+},
+"نرخ‌ها ذخیره شدند": {
+"en": "Rates saved",
+"ps": "نرخونه خوندي شول"
+},
+"نسخهٔ نصبی (آفلاین)": {
+"en": "Installed version (offline)",
+"ps": "نصب شوې نسخه (آفلاین)"
+},
+"نسخهٔ وب (PWA)": {
+"en": "Web version (PWA)",
+"ps": "ویب نسخه (PWA)"
+},
+"نقدهٔ صندوق": {
+"en": "Cash in vault",
+"ps": "په صندوق کې نغدي"
+},
+"نقش": {
+"en": "Role",
+"ps": "رول"
+},
+"نمای کلی صرافی": {
+"en": "Exchange overview",
+"ps": "د صرافي عمومي کتنه"
+},
+"نمایش": {
+"en": "Show",
+"ps": "ښودل"
+},
+"نمایش پیش‌فرض روزنامچه": {
+"en": "Default daybook view",
+"ps": "د ورځپاڼې ډیفالټ ښودنه"
+},
+"نماینده گان": {
+"en": "Agents",
+"ps": "نمایندګان"
+},
+"نمایندگی": {
+"en": "Channel",
+"ps": "نمایندګي"
+},
+"نمایندگی حوالجات": {
+"en": "Branch (For Hawala)",
+"ps": "د حوالجاتو نمایندګي"
+},
+"نمایندگی حواله‌جات": {
+"en": "Hawala agent",
+"ps": "د حوالو نمایندګي"
+},
+"نمبر تذکره": {
+"en": "NIC number",
+"ps": "د تذکرې شمېره"
+},
+"نمبر حواله": {
+"en": "Hawala#",
+"ps": "د حوالې شمېره"
+},
+"نمبر حواله باید عدد باشد": {
+"en": "Hawala number must be numeric",
+"ps": "د حوالې نمبر باید عدد وي"
+},
+"نمبر حواله ضروری است": {
+"en": "Hawala number is required",
+"ps": "د حوالې شمېره اړینه ده"
+},
+"نمبر وتساپ": {
+"en": "WhatsApp number",
+"ps": "د واټساپ شمېره"
+},
+"نمبر چک": {
+"en": "Cheque number",
+"ps": "د چیک شمېره"
+},
+"نمبر چک، حساب یا شرح…": {
+"en": "Cheque number, account or description…",
+"ps": "د چیک شمېره، حساب یا تشریح…"
+},
+"نمبرحواله": {
+"en": "SH#",
+"ps": "د حوالې شمېره"
+},
+"نه": {
+"en": "No",
+"ps": "نه"
+},
+"نهایی‌سازی و بازسازی ایندکس‌ها…": {
+"en": "Finalizing and rebuilding indexes…",
+"ps": "پای ته رسول او ایندیکسونو بیا جوړول…"
+},
+"نوع": {
+"en": "Type",
+"ps": "ډول"
+},
+"نوع سند": {
+"en": "Document type",
+"ps": "د سند ډول"
+},
+"نوع کاربر": {
+"en": "User type",
+"ps": "د کارن ډول"
+},
+"نوعیت": {
+"en": "Type",
+"ps": "ډول"
+},
+"نوعیت حساب": {
+"en": "Account type",
+"ps": "د حساب ډول"
+},
+"نوعیت دائمی / موقت": {
+"en": "Permanent / temporary",
+"ps": "دایمي / لنډمهاله"
+},
+"نوعیت فعالیت": {
+"en": "Type of Activity",
+"ps": "د فعالیت ډول"
+},
+"نوعیت مشتری": {
+"en": "Customer type",
+"ps": "د پیرودونکي ډول"
+},
+"نوعیت معامله": {
+"en": "Transaction Type",
+"ps": "د معاملې ډول"
+},
+"نوعیت کارت": {
+"en": "Type of Card",
+"ps": "د کارت ډول"
+},
+"نوعیت کارت هویت": {
+"en": "Identity Card Type",
+"ps": "د هویت کارت ډول"
+},
+"نکته: داده‌های شما فقط روی همین دستگاه ذخیره می‌شود؛ برای انتقال به دستگاه دیگر از بکاپ استفاده کنید.": {
+"en": "Note: your data is stored only on this device; use a backup to move it to another device.",
+"ps": "یادونه: ستاسو معلومات یوازې په همدې وسیله خوندي کېږي؛ بل وسیلې ته د انتقال لپاره بیکاپ وکاروئ."
+},
+"نگهداری": {
+"en": "Maintenance",
+"ps": "ساتنه"
+},
+"هجری شمسی": {
+"en": "Hijri Shamsi",
+"ps": "هجري شمسي"
+},
+"هدف از حساب": {
+"en": "Purpose of account",
+"ps": "د حساب هدف"
+},
+"هدف تبادله": {
+"en": "Goal of Exchange",
+"ps": "د تبادلې هدف"
+},
+"هدف حساب": {
+"en": "Goal of Account",
+"ps": "د حساب هدف"
+},
+"هزینه از صندوق شرکت": {
+"en": "Paid from company cash",
+"ps": "له شرکت صندوق څخه لګښت"
+},
+"هزینه‌های صرافی": {
+"en": "Exchange expenses",
+"ps": "د صرافي لګښتونه"
+},
+"هزینه‌های عملیاتی صرافی": {
+"en": "Exchange operating expenses",
+"ps": "د صرافي عملیاتي لګښتونه"
+},
+"هماهنگ سازی": {
+"en": "Synchronization",
+"ps": "همغږي"
+},
+"همه": {
+"en": "All",
+"ps": "ټول"
+},
+"همه ارزها": {
+"en": "All",
+"ps": "ټولې کرنسیانې"
+},
+"همه انواع": {
+"en": "All types",
+"ps": "ټول ډولونه"
+},
+"همه انواع حساب": {
+"en": "All account types",
+"ps": "ټول حساب ډولونه"
+},
+"همه زمان‌ها": {
+"en": "All times",
+"ps": "ټول وختونه"
+},
+"همه ماژول‌ها": {
+"en": "All modules",
+"ps": "ټول ماډلونه"
+},
+"همه وضعیت‌ها": {
+"en": "All statuses",
+"ps": "ټول حالتونه"
+},
+"همهٔ اسناد (all)": {
+"en": "All documents (all)",
+"ps": "ټول اسناد (all)"
+},
+"همهٔ اسناد، مشتریان و کاربران حذف می‌شوند و فقط حساب‌های سیستمی (شرکت، امانت شعبه، مصارف، تفاوت حساب‌ها) و کاربران پیش‌فرض باقی می‌مانند. این عمل برگشت‌پذیر نیست.": {
+"en": "All documents, customers and users will be deleted; only system accounts (company, branch trust, expenses, account differences) and default users remain. This cannot be undone.",
+"ps": "ټول اسناد، پیرودونکي او کارنان ړنګېږي؛ یوازې سیسټمي حسابونه (شرکت، د څانګې امانت، لګښتونه، د حسابونو توپیر) او ډیفالټ کارنان پاتې کېږي. دا عمل بېرته نه شي کېدلی."
+},
+"همگام سازی کنید": {
+"en": "Synchronize",
+"ps": "همغږي کړئ"
+},
+"هم‌ساختار با Mastersoft": {
+"en": "MasterSoft-compatible schema",
+"ps": "د MasterSoft سره سم جوړښت"
+},
+"هنوز حواله‌ای به لیست اضافه نشده است": {
+"en": "No hawala has been added to the list yet",
+"ps": "تر اوسه هیڅ حواله لیست ته نه ده اضافه شوې"
+},
+"هنوز فعالیتی ثبت نشده است.": {
+"en": "No activity has been recorded yet.",
+"ps": "تر اوسه هیڅ فعالیت ثبت نه دی."
+},
+"هنوز قلمی به لیست اضافه نشده است": {
+"en": "No item has been added to the list yet",
+"ps": "تر اوسه هیڅ قلم لیست ته نه دی اضافه شوی"
+},
+"هنوز معامله‌ای به لیست اضافه نشده است": {
+"en": "No transaction has been added to the list yet",
+"ps": "تر اوسه هیڅ معامله لیست ته نه ده اضافه شوې"
+},
+"هیچ مشتری‌ای از فایل خوانده نشد": {
+"en": "No customers were read from the file",
+"ps": "له فایل څخه هیڅ مشتری ونه لوستل شو"
+},
+"هیچ مشتری‌ای وارد نشد — فایل بکاپ با ساختار برنامه سازگار نبود": {
+"en": "No customers were imported — the backup file is not compatible with this app",
+"ps": "هیڅ مشتری وارد نه شو — د بیک اپ فایل د اپ سره سمون نه لري"
+},
+"و فایل README استفاده کنید.": {
+"en": "and the README file.",
+"ps": "او README فایل وکاروئ."
+},
+"و همهٔ قیدهای استیتمنت آن حذف شود؟": {
+"en": "and delete all its statement entries?",
+"ps": "او ټول سټیټمنټ قیدونه یې ړنګ شي؟"
+},
+"واتس‌اپ": {
+"en": "WhatsApp",
+"ps": "واټساپ"
+},
+"واحد پول را انتخاب کنید": {
+"en": "Select a currency",
+"ps": "کرنسی وټاکئ"
+},
+"وارد کردن بکاپ (.sql)": {
+"en": "Import backup (.sql)",
+"ps": "بیکاپ واردول (.sql)"
+},
+"وارد کنید": {
+"en": "Enter",
+"ps": "وارد کړئ"
+},
+"وارد‌سازی کامل شد": {
+"en": "Import completed",
+"ps": "واردات بشپړ شو"
+},
+"وب/PWA": {
+"en": "Web/PWA",
+"ps": "ویب/PWA"
+},
+"ورود معامله": {
+"en": "Transaction Entry",
+"ps": "د معاملې ورود"
+},
+"ورود ناموفق": {
+"en": "Login failed",
+"ps": "ننوتل ناکام شو"
+},
+"ورود و خروج داده، پایگاه‌داده و اطلاعات سیستم": {
+"en": "Data import/export, database and system information",
+"ps": "د معلوماتو واردات/صادرات، ډیټابیس او د سیسټم معلومات"
+},
+"ورودی تبادل": {
+"en": "Exchange Entry",
+"ps": "د تبادلې ورود"
+},
+"ورودی حواله های ارسالی": {
+"en": "Sent hawala entry",
+"ps": "د لېږل شوو حوالو ورود"
+},
+"ورودی حواله های دریافتی": {
+"en": "Recieved Hawala Entry",
+"ps": "د راغلو حوالو ورود"
+},
+"وضعیت": {
+"en": "Status",
+"ps": "حالت"
+},
+"وضعیت به‌روز شد": {
+"en": "Status updated",
+"ps": "حالت تازه شو"
+},
+"وضعیت حساب": {
+"en": "Account status",
+"ps": "د حساب حالت"
+},
+"وضعیت داده": {
+"en": "Data status",
+"ps": "د معلوماتو حالت"
+},
+"وضعیت چک به‌روز شد": {
+"en": "Cheque status updated",
+"ps": "د چیک حالت تازه شو"
+},
+"وضعیت کاربر تغییر کرد": {
+"en": "User status changed",
+"ps": "د کارن حالت بدل شو"
+},
+"وظیفه": {
+"en": "Position",
+"ps": "دنده"
+},
+"وظیفه / سمت": {
+"en": "Position / title",
+"ps": "دنده / بست"
+},
+"ولایت": {
+"en": "Province",
+"ps": "ولایت"
+},
+"ووچر": {
+"en": "Voucher",
+"ps": "ووچر"
+},
+"ویرایش زبان": {
+"en": "Edit Language",
+"ps": "ژبه سمول"
+},
+"ویرایش شعبه": {
+"en": "Edit branch",
+"ps": "څانګه سمول"
+},
+"ویرایش عبارات — {{0}}": {
+"en": "Edit phrases — {{0}}",
+"ps": "عبارتونه سمول — {{0}}"
+},
+"ویرایش مشتری": {
+"en": "Edit customer",
+"ps": "پیرودونکی سمول"
+},
+"ویرایش معلومات مشتری": {
+"en": "Edit customer information",
+"ps": "د پیرودونکي معلومات سمول"
+},
+"ویرایش — {{0}}": {
+"en": "Edit — {{0}}",
+"ps": "سمون — {{0}}"
+},
+"ویژه": {
+"en": "Special",
+"ps": "ځانګړی"
+},
+"٪": {
+"en": "%",
+"ps": "%"
+},
+"پاس به حساب": {
+"en": "Pass to account",
+"ps": "حساب ته پاس"
+},
+"پاس شد": {
+"en": "Passed",
+"ps": "پاس شو"
+},
+"پاس کردن حواله به حساب": {
+"en": "Pass hawala to account",
+"ps": "حواله حساب ته پاس کړئ"
+},
+"پاسورد": {
+"en": "Password",
+"ps": "پټنوم"
+},
+"پاسپورت": {
+"en": "Passport",
+"ps": "پاسپورټ"
+},
+"پاس‌شده": {
+"en": "Passed",
+"ps": "پاس شوی"
+},
+"پاک کردن": {
+"en": "Clear",
+"ps": "پاکول"
+},
+"پاک‌سازی داده‌های فعلی…": {
+"en": "Clearing current data…",
+"ps": "اوسني معلومات پاکول…"
+},
+"پاک‌سازی کامل داده‌ها و شروع خالی": {
+"en": "Clear all data and start empty",
+"ps": "ټول معلومات پاک او خالي پیل کړئ"
+},
+"پایگاه‌داده هنوز آماده نیست": {
+"en": "Database is not ready yet",
+"ps": "ډیټابیس لا تر اوسه چمتو نه دی"
+},
+"پایگاه‌داده و سیستم": {
+"en": "Database and system",
+"ps": "ډیټابیس او سیسټم"
+},
+"پروفایل": {
+"en": "Profile",
+"ps": "پروفایل"
+},
+"پروفایل مشتری": {
+"en": "Customer profile",
+"ps": "د پیرودونکي پروفایل"
+},
+"پروفایل و استیتمنت": {
+"en": "Profile & statement",
+"ps": "پروفایل او سټیټمنټ"
+},
+"پنهان": {
+"en": "Hide",
+"ps": "پټ"
+},
+"چپ به راست (LTR)": {
+"en": "Left to right (LTR)",
+"ps": "کیڼ څخه ښي (LTR)"
+},
+"چک": {
+"en": "Cheque",
+"ps": "چیک"
+},
+"چک ثبت شد": {
+"en": "Cheque saved",
+"ps": "چیک ثبت شو"
+},
+"چک جدید": {
+"en": "New cheque",
+"ps": "نوی چیک"
+},
+"چک حذف شد": {
+"en": "Cheque deleted",
+"ps": "چیک ړنګ شو"
+},
+"چک دریافتنی/پرداختنی": {
+"en": "Receivable/payable cheque",
+"ps": "ترلاسه کېدونکی/ورکړل کېدونکی چیک"
+},
+"چک های تا اجرا": {
+"en": "Cheques to execute",
+"ps": "د اجرا وړ چیکونه"
+},
+"چکی ثبت نشده": {
+"en": "No cheque recorded",
+"ps": "هیڅ چیک ثبت نه دی"
+},
+"چک‌های دریافتنی و پرداختنی": {
+"en": "Receivable and payable cheques",
+"ps": "د ترلاسه کېدونکو او ورکړل شوو چکونو"
+},
+"ژورنال": {
+"en": "Journal",
+"ps": "ژورنال"
+},
+"ژورنال روزنامچه": {
+"en": "Daybook journal",
+"ps": "د ورځني دفتر ژورنال"
+},
+"کابل یا دیگر": {
+"en": "Kabul or other",
+"ps": "کابل یا بل"
+},
+"کاربر": {
+"en": "User",
+"ps": "کارن"
+},
+"کاربر جدید": {
+"en": "New user",
+"ps": "نوی کارن"
+},
+"کاربر حذف شد": {
+"en": "User deleted",
+"ps": "کارن ړنګ شو"
+},
+"کاربر ساخته شد": {
+"en": "User created",
+"ps": "کارن جوړ شو"
+},
+"کاربر عادی — ثبت و ویرایش": {
+"en": "Standard user — create & edit",
+"ps": "عادي کارن — ثبت او سمون"
+},
+"کاربر پیدا نشد": {
+"en": "User not found",
+"ps": "کارن ونه موندل شو"
+},
+"کاربران": {
+"en": "Users",
+"ps": "کارنان"
+},
+"کاربران و دسترسی‌ها": {
+"en": "Users & permissions",
+"ps": "کارنان او لاسرسی"
+},
+"کاربری وجود ندارد": {
+"en": "No users found",
+"ps": "هیڅ کارن نشته"
+},
+"کارمند": {
+"en": "Employee",
+"ps": "کارمند"
+},
+"کارمندان": {
+"en": "Employees",
+"ps": "کارکوونکي"
+},
+"کارکرد": {
+"en": "Performance",
+"ps": "کارکرد"
+},
+"کاملاً آفلاین — بدون وابستگی به اینترنت": {
+"en": "Fully offline — no internet dependency",
+"ps": "بشپړ آفلاین — له انټرنیټ بې تړاوه"
+},
+"کتگوری خطر": {
+"en": "Risk category",
+"ps": "د خطر کټګوري"
+},
+"کرنسی برای معاش": {
+"en": "Currency",
+"ps": "د معاش کرنسی"
+},
+"کل ردیف‌ها": {
+"en": "Total rows",
+"ps": "ټول قطارونه"
+},
+"کلید": {
+"en": "Key",
+"ps": "کیلي"
+},
+"کم": {
+"en": "Small",
+"ps": "کم"
+},
+"کمیشن": {
+"en": "Commission",
+"ps": "کمیسیون"
+},
+"کمیشن برد": {
+"en": "Db.Commission",
+"ps": "ډیبیټ کمیسیون"
+},
+"کمیشن حساب بید": {
+"en": "Debit account commission",
+"ps": "د ډیبیټ حساب کمیسیون"
+},
+"کمیشن حساب رسید": {
+"en": "Cr.Account Commission",
+"ps": "د کریډیټ حساب کمیسیون"
+},
+"کمیشن حواله و تبادله": {
+"en": "Hawala and exchange commissions",
+"ps": "د حوالې او تبادلې کمیسیون"
+},
+"کمیشن حواله‌ها و انتقالات": {
+"en": "Hawala & transfer commissions",
+"ps": "د حوالو او انتقالاتو کمیسیون"
+},
+"کمیشن رسید": {
+"en": "Cr.Commission",
+"ps": "کریډیټ کمیسیون"
+},
+"کمیشن شعبه": {
+"en": "Branch commission",
+"ps": "د څانګې کمیسیون"
+},
+"کمیشن پاس": {
+"en": "Pass commission",
+"ps": "د پاس کمیسیون"
+},
+"کمیشن کانال": {
+"en": "Channel commission",
+"ps": "د کانال کمیسیون"
+},
+"کمیشنی ثبت نشده": {
+"en": "No commission recorded",
+"ps": "هیڅ کمیسیون ثبت نه دی"
+},
+"کمیشن‌ها": {
+"en": "Commissions",
+"ps": "کمیسیونونه"
+},
+"کپی اسکن شده": {
+"en": "Scanned Copy",
+"ps": "سکن شوې کاپي"
+},
+"کپی امضا": {
+"en": "Signature copy",
+"ps": "د لاسلیک کاپي"
+},
+"کپی تذکره": {
+"en": "ID copy",
+"ps": "د تذکرې کاپي"
+},
+"گردش حسابی وجود ندارد": {
+"en": "No account activity",
+"ps": "هیڅ حسابي ګردش نشته"
+},
+"گرفتن بکاپ": {
+"en": "Take backup",
+"ps": "بیکاپ اخیستل"
+},
+"گرند بیلانس": {
+"en": "Grand balance",
+"ps": "لوی بیلانس"
+},
+"گرند بیلانس — ماندهٔ همهٔ حساب‌ها به تفکیک ارز": {
+"en": "Grand balance — all account balances by currency",
+"ps": "لوی بیلانس — د ټولو حسابونو بیلانس د کرنسی له مخې"
+},
+"گزارش": {
+"en": "Report",
+"ps": "راپور"
+},
+"گزارش  EDIT و DELET معلومات": {
+"en": "Activity report (edit/delete)",
+"ps": "د معلوماتو د سمون او ړنګولو راپور"
+},
+"گزارش  مفاد و ضرر ( انکم استیتمنت)": {
+"en": "Profit and loss report (income statement)",
+"ps": "د ګټې او زیان راپور (عاید سټیټمنټ)"
+},
+"گزارش سرمایه به اساس روز نرخ": {
+"en": "Capital report by daily rate",
+"ps": "د سرمایې راپور د ورځني نرخ له مخې"
+},
+"گزارش عملیات کاربران": {
+"en": "User activity report",
+"ps": "د کاروونکو د فعالیت راپور"
+},
+"گزارش معاملات مشکوک": {
+"en": "Suspicious transactions report",
+"ps": "د مشکوکو معاملو راپور"
+},
+"گزارش کامل عملیات کاربران و تغییرات": {
+"en": "Full user activity and change report",
+"ps": "د کارنانو د عملیاتو او بدلونونو بشپړ راپور"
+},
+"گزارش‌ها": {
+"en": "Reports",
+"ps": "راپورونه"
+},
+"گزارش‌های مالی": {
+"en": "Financial reports",
+"ps": "مالي راپورونه"
+},
+"گیرنده": {
+"en": "Receiver",
+"ps": "ترلاسه کوونکی"
+},
+"یوزر نام": {
+"en": "Username",
+"ps": "کارن نوم"
+},
+"یوزرها": {
+"en": "Users",
+"ps": "کارنان"
+},
+"یک دستور SQL بیش از ۲۵۶ مگابایت است و قابل پردازش نیست": {
+"en": "A single SQL statement exceeds 256 MB and cannot be processed",
+"ps": "یو SQL حکم له ۲۵۶ میګابایټ ډېر دی او پروسس کېدای نه شي"
+},
+"۰": {
+"en": "0",
+"ps": "۰"
+},
+"۱۰۰ — آماده است": {
+"en": "100 — Ready",
+"ps": "۱۰۰ — چمتو دی"
+},
+"۲۵ — آماده‌سازی داده‌های اولیه…": {
+"en": "25 — Preparing initial data…",
+"ps": "۲۵ — لومړني معلومات چمتو کېږي…"
+},
+"— جمع روز": {
+"en": "— daily total",
+"ps": "— ورځنی ټول"
+}
+}

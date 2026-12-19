@@ -5,6 +5,7 @@ import {
   Plus, Printer, ReceiptText, Search, ShieldAlert, Trash2, Wallet,
 } from "lucide-react";
 import { useApp } from "../state/app";
+import { t } from "../i18n/runtime";
 import { useAsync } from "../lib/hooks";
 import { all, first } from "../db/database";
 import { customerBalances } from "../db/queries";
@@ -17,12 +18,15 @@ import { fmt, num, initials, colorFor } from "../lib/format";
 import { toJalali } from "../lib/jalali";
 import { todaySql } from "../db/util";
 
-const TYPE_LABEL: Record<string, string> = {
+function typeLabels(): Record<string, string> {
+  return {
   general: "مشتری عادی", bank: "بانک", sarafi: "صرافی", rep: "نمایندگی حواله‌جات",
   employee: "کارمند", expense: "حساب مصرف",
-};
+  };
+}
 
 export default function CustomerProfile() {
+  const TYPE_LABEL = typeLabels();
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -100,7 +104,7 @@ export default function CustomerProfile() {
           <div style={{ minWidth: 0 }}>
             <h2>{name}</h2>
             <div className="meta">
-              {type} · حساب #{customer.account ?? "—"} · {customer.phone || "بدون تلیفون"}
+              {type} · حساب #{customer.account ?? "—"} · {customer.phone || t("بدون تلیفون")}
             </div>
             <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
               {customer.type_h_k === "k" && <span className="chip gold">حقوقی</span>}
@@ -367,6 +371,7 @@ function OpeningModal({ open, onClose, customerUid, onSaved }: {
 function EditCustomerModal({ open, onClose, customer, onSaved }: {
   open: boolean; onClose: () => void; customer: any; onSaved: () => void;
 }) {
+  const TYPE_LABEL = typeLabels();
   const toast = useToast();
   const [f, setF] = useState<any>(customer || {});
   const [busy, setBusy] = useState(false);

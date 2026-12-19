@@ -152,7 +152,8 @@ export default function Reports() {
     const dailyRows = await all<any>(
       `SELECT exchange_date AS date, COUNT(*) AS cnt,
               SUM(CAST(purchase_amount AS REAL)) AS purchase, SUM(CAST(sale_amount AS REAL)) AS sale,
-              SUM(CAST(profit_loss AS REAL)) AS profit
+              SUM(CASE WHEN profit_status='loss' THEN -CAST(profit_loss AS REAL)
+                       WHEN profit_status='profit' THEN CAST(profit_loss AS REAL) ELSE 0 END) AS profit
        FROM exchange
        ${dateWhere.length ? "WHERE " + dateWhere.map((w) => w.replace("statement_date", "exchange_date")).join(" AND ") : ""}
        GROUP BY exchange_date ORDER BY exchange_date DESC LIMIT 90`,
@@ -162,7 +163,11 @@ export default function Reports() {
     return {
       trial, customerRows, recv, pay, accountRows, grandRows, safeRows,
       capital: sumUSD(capital), liabilities: sumUSD(liabilities),
-      assets: sumUSD(assets, "rate"), taxes: sumUSD(taxes), expenses: sumUSD(expenses, "expense_amount_1"),
+      assets: sumUSD(assets, "rate"), taxes: sumUSD(taxes),
+      expenses: expenses.reduce((sum: number, r: any) => {
+        const isExchange = r.expense_type === "exchange_expense" && r.expense_currency_2;
+        return sum + toUsd(num(isExchange ? r.expense_amount_2 : r.expense_amount_1), cmap.get(String(isExchange ? r.expense_currency_2 : r.expense_currency_1)));
+      }, 0),
       commissionUSD, commissionRows, exPL, cmap, branchRows, mashkokRows, hawalaRows, dailyRows,
       counts: {
         capital: capital.length, liabilities: liabilities.length, assets: assets.length,
@@ -172,6 +177,7 @@ export default function Reports() {
   }, [revision, from, to]);
 
   const netProfit = (data?.commissionUSD || 0) + (data?.exPL || 0) - (data?.expenses || 0);
+  const netProfitAfterTax = netProfit - (data?.taxes || 0);
   const equity = (data?.capital || 0) + netProfit - (data?.taxes || 0);
 
   async function doExport() {
@@ -218,7 +224,7 @@ export default function Reports() {
               { t: "مفاد / نقص تبادله", v: data.exPL },
               { t: "مصارف", v: -data.expenses },
               { t: "مالیه", v: -data.taxes },
-              { t: "سود خالص", v: netProfit },
+              { t: "سود خالص", v: netProfitAfterTax },
             ]
           : [
               { t: "دارایی‌های ثابت", v: data.assets },
@@ -467,7 +473,7 @@ export default function Reports() {
               <div className="grid grid-3" style={{ marginBottom: 16 }}>
                 <div className="stat"><div className="label">عواید کمیشن</div><div className="value" dir="ltr">${fmt(data.commissionUSD)}</div><div className="foot">کمیشن حواله‌ها و انتقالات</div></div>
                 <div className="stat"><div className="label">مصارف</div><div className="value" dir="ltr">${fmt(data.expenses)}</div><div className="foot">{data.counts.expenses} قید مصرف</div></div>
-                <div className="stat hero"><div className="label">سود / زیان خالص</div><div className="value" dir="ltr" style={{ color: netProfit >= 0 ? "#f7e2b0" : "#ffb4a8" }}>${fmt(Math.abs(netProfit))}</div><div className="foot">{netProfit >= 0 ? "سود دوره" : "زیان دوره"}</div></div>
+                <div className="stat hero"><div className="label">سود / زیان خالص</div><div className="value" dir="ltr" style={{ color: netProfitAfterTax >= 0 ? "#f7e2b0" : "#ffb4a8" }}>${fmt(Math.abs(netProfitAfterTax))}</div><div className="foot">{netProfitAfterTax >= 0 ? "سود دوره" : "زیان دوره"}</div></div>
               </div>
               <div className="card">
                 <div className="card-head"><h3>صورت سود و زیان</h3></div>
@@ -479,7 +485,7 @@ export default function Reports() {
                       <tr><td>مصارف عملیاتی</td><td className="ltr" style={{ textAlign: "left", color: "var(--red)" }}>(${fmt(data.expenses)})</td></tr>
                       <tr><td>مالیات</td><td className="ltr" style={{ textAlign: "left", color: "var(--red)" }}>(${fmt(data.taxes)})</td></tr>
                     </tbody>
-                    <tfoot><tr><td>سود خالص</td><td className="ltr" style={{ textAlign: "left" }}>${fmt(netProfit)}</td></tr></tfoot>
+                    <tfoot><tr><td>سود خالص</td><td className="ltr" style={{ textAlign: "left" }}>${fmt(netProfitAfterTax)}</td></tr></tfoot>
                   </table>
                 </div>
               </div>

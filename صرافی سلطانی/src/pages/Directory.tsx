@@ -13,7 +13,8 @@ type Cfg = {
   fields: { key: string; label: string; type?: "customer" | "currency" | "file"; ltr?: boolean }[];
 };
 
-const CONFIGS: Record<string, Cfg> = {
+function configs(): Record<string, Cfg> {
+  return {
   employees: {
     table: "employees", title: "لیست کارمندان", addTitle: "ثبت کارمند جدید", prefix: "EMP",
     columns: [
@@ -62,11 +63,13 @@ const CONFIGS: Record<string, Cfg> = {
     columns: [{ key: "name", label: "نام" }],
     fields: [{ key: "name", label: "نام" }],
   },
-};
+  };
+}
 
 export default function Directory() {
   const { pathname } = useLocation();
   const slug = pathname.replace(/^\//, "").split("/")[0];
+  const CONFIGS = configs();
   const cfg = CONFIGS[slug];
   const toast = useToast();
   const { currencies, revision, refresh, company, user } = useApp();

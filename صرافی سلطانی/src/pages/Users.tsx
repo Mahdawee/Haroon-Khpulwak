@@ -8,6 +8,7 @@ import { updateRow } from "../db/util";
 import { DateText, Empty, Field, Modal, PageHead, useToast, UserCell } from "../components/ui";
 import { getSession } from "../state/session";
 import { isAdmin } from "../state/session";
+import { LANGS } from "../i18n/runtime";
 
 export default function Users() {
   const { revision, refresh } = useApp();
@@ -17,12 +18,11 @@ export default function Users() {
   const [f, setF] = useState({ name: "", username: "", password: "", role: "manager", branch_id: "", language: "fa", list_type: "black_list", status: "active" });
   const sess = getSession();
   const { data, reload } = useAsync(async () => {
-    const [rows, branches, languages] = await Promise.all([
+    const [rows, branches] = await Promise.all([
       all<any>(`SELECT u.*, (SELECT name FROM branches b WHERE b.uid = u.branch_id) AS branch_name FROM users u ORDER BY u.id`),
       all<any>(`SELECT uid, name FROM branches ORDER BY name`),
-      all<any>(`SELECT uid, name FROM languages ORDER BY id`),
     ]);
-    return { rows, branches, languages };
+    return { rows, branches };
   }, [revision]);
   const rows = data?.rows || [];
 
@@ -101,8 +101,7 @@ export default function Users() {
         <div className="grid grid-2" style={{ marginBottom: 12 }}>
           <Field label="رمز عبور" req><input className="input ltr" type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
           <Field label="زبان"><select className="select" value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })}>
-            <option value="fa">دری</option>
-            {data?.languages.filter((l: any) => l.uid !== "fa" && l.name !== "دری").map((l: any) => <option key={l.uid} value={l.uid}>{l.name}</option>)}
+            {LANGS.map((l) => <option key={l.id} value={l.id}>{l.native}{l.id === "en" ? "" : ` — ${l.english}`}</option>)}
           </select></Field>
         </div>
         <div className="grid grid-2" style={{ marginBottom: 12 }}>

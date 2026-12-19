@@ -35,7 +35,7 @@ export default function Expenses() {
     const w = where.join(" AND ");
     const n = Number(await scalar<number>(`SELECT COUNT(*) FROM expenses e WHERE ${w}`, p) ?? 0);
     const rows = await all<any>(
-      `SELECT e.*, c.name AS ccy, c.symbol AS sym FROM expenses e LEFT JOIN currencies c ON c.uid=e.expense_currency_1
+      `SELECT e.*, c.name AS ccy, c.symbol AS sym, c2.name AS ccy2, c2.symbol AS sym2 FROM expenses e LEFT JOIN currencies c ON c.uid=e.expense_currency_1 LEFT JOIN currencies c2 ON c2.uid=e.expense_currency_2
        WHERE ${w} ORDER BY e.expense_date DESC, e.id DESC LIMIT 25 OFFSET ?`, [...p, (page - 1) * 25]);
     return { rows, total: n, pages: Math.max(1, Math.ceil(n / 25)) };
   }, [dq, page, revision]);
@@ -78,7 +78,11 @@ export default function Expenses() {
                         <td>{(page - 1) * 25 + i + 1}</td>
                         <td><DateText value={e.expense_date} /></td>
                         <td style={{ fontWeight: 700, fontSize: 11 }}>{e.expense_title || "—"}</td>
-                        <td className="ltr money">{fmt(e.expense_amount_1)} <span style={{ fontSize: 9, color: "var(--muted-2)" }}>{e.ccy || e.expense_currency_name_1}</span></td>
+                        <td className="ltr money">
+                          {e.expense_type === "exchange_expense" && e.expense_amount_2
+                            ? <>{fmt(e.expense_amount_2)} <span style={{ fontSize: 9, color: "var(--muted-2)" }}>{e.ccy2 || e.expense_currency_name_2}</span></>
+                            : <>{fmt(e.expense_amount_1)} <span style={{ fontSize: 9, color: "var(--muted-2)" }}>{e.ccy || e.expense_currency_name_1}</span></>}
+                        </td>
                         <td><span className="chip amber">{e.expense_category_name || e.expense_category || "—"}</span></td>
                         <td style={{ maxWidth: 260, fontSize: 10.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={e.description || ""}>{e.description || "—"}</td>
                         <td style={{ fontSize: 10.5, color: "var(--muted)" }}>{e.user_name || "—"}</td>

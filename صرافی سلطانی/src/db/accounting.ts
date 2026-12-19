@@ -8,7 +8,7 @@
  * هر سند تجاری علاوه بر حساب مشتری، طرف حساب شرکت را هم (در صورت لزوم، مخفی)
  * ثبت می‌کند تا مجموع دفتر در هر ارز متوازن بماند.
  */
-import { all, first, run, scalar, transaction } from "./database";
+import { all, first, getMeta, run, scalar, transaction } from "./database";
 import { getSession } from "../state/session";
 import {
   insertRow, isYes, logActivity, nowSql, toNum, todaySql, uid, updateRow,
@@ -839,6 +839,18 @@ export async function createTransactions(rows: TransactionInput[]): Promise<numb
         transaction_to_account_name: await customerName(r.toAccount),
         transaction_from_commission: toNum(r.fromCommission),
         transaction_to_commission: toNum(r.toCommission),
+        transaction_debit_account: r.fromAccount,
+        transaction_debit_account_name: await customerName(r.fromAccount),
+        transaction_debit_currency: r.currency,
+        transaction_debit_currency_symbol: cur?.symbol,
+        transaction_debit_currency_name: cur?.name,
+        transaction_debit_amount: String(round2(toNum(r.amount) + toNum(r.fromCommission))),
+        transaction_credit_account: r.toAccount,
+        transaction_credit_account_name: await customerName(r.toAccount),
+        transaction_credit_currency: r.currency,
+        transaction_credit_currency_symbol: cur?.symbol,
+        transaction_credit_currency_name: cur?.name,
+        transaction_credit_amount: String(round2(toNum(r.amount) + toNum(r.toCommission))),
         description: r.description || "",
         status,
         is_channel: "no",
@@ -883,10 +895,52 @@ export async function createTransactions(rows: TransactionInput[]): Promise<numb
   return count;
 }
 
+async function postTransactionStatements(row: any): Promise<void> {
+  const company = await getCompany();
+  const amount = toNum(row.transaction_amount);
+  const fromCommission = toNum(row.transaction_from_commission);
+  const toCommission = toNum(row.transaction_to_commission);
+  const entries: StatementInput[] = [{
+    date: row.transaction_date, customer: row.transaction_from_account, currency: row.transaction_currency,
+    debit: amount + fromCommission, moduleUid: row.uid,
+    moduleName: "Transaction", link: `transactions/edit/${row.uid}`,
+    description: row.description || "", crossCheck: `transaction_from_debit_${row.uid}`,
+  }, {
+    date: row.transaction_date, customer: row.transaction_to_account, currency: row.transaction_currency,
+    credit: amount + toCommission, moduleUid: row.uid,
+    moduleName: "Transaction", link: `transactions/edit/${row.uid}`,
+    description: row.description || "", crossCheck: `transaction_to_credit_${row.uid}`,
+  }];
+  if (fromCommission > 0) {
+    entries.push({
+      date: row.transaction_date, customer: company.uid, currency: row.transaction_currency, credit: fromCommission,
+      moduleUid: row.uid, moduleName: "Transaction", isCommission: true, hide: true,
+      link: `transactions/edit/${row.uid}`, crossCheck: `transaction_company_from_comm_${row.uid}`,
+    });
+  }
+  if (toCommission > 0) {
+    entries.push({
+      date: row.transaction_date, customer: company.uid, currency: row.transaction_currency, debit: toCommission,
+      moduleUid: row.uid, moduleName: "Transaction", isCommission: true, hide: true,
+      link: `transactions/edit/${row.uid}`, crossCheck: `transaction_company_to_comm_${row.uid}`,
+    });
+  }
+  await postStatements(entries);
+}
+
 export async function setTransactionStatus(txUid: string, status: string): Promise<void> {
   const row = await first<any>(`SELECT * FROM transactions WHERE uid=?`, [txUid]);
   if (!row) return;
-  await updateRow("transactions", row.id, { status });
+  const wasCancelled = String(row.status || "") === "cancelled";
+  await transaction(async () => {
+    await updateRow("transactions", row.id, { status });
+    // لغو باید اثر خود را از استیتمنت برگرداند؛ بازگردانی وضعیت باید دوباره قید کند.
+    if (status === "cancelled" && !wasCancelled) {
+      await run(`DELETE FROM statement WHERE module_uid=?`, [txUid]);
+    } else if (status !== "cancelled" && wasCancelled) {
+      await postTransactionStatements(row);
+    }
+  });
   await logActivity("Transaction", "Status", txUid, `وضعیت: ${status}`, getSession() || {});
 }
 
@@ -932,6 +986,14 @@ export async function createCheque(input: {
   return 1;
 }
 
+/** حساب مصرف: انتخاب فرم، سپس تنظیمات، سپس جدول expense_account */
+async function expenseAccountUid(): Promise<string> {
+  const meta = await getMeta("expense_account");
+  if (meta) return meta;
+  const row = await first<any>(`SELECT account FROM expense_account WHERE COALESCE(account,'')<>'' ORDER BY id LIMIT 1`);
+  return String(row?.account || "");
+}
+
 export async function createExpense(input: {
   date: string; category: string; account?: string; currency: string; amount: number;
   description?: string; recipient?: string; expenseType?: string;
@@ -941,6 +1003,11 @@ export async function createExpense(input: {
   const company = await getCompany();
   const cmap = await currencyMap();
   const eUid = uid("EXP");
+  // در مصرف تبادله‌ای، مبلغ/ارز دوم همان ارزش واقعی مصرف است و باید قید شود.
+  const isExchangeExpense = input.expenseType === "exchange_expense";
+  const postCurrency = isExchangeExpense && input.currency2 && toNum(input.amount2) > 0 ? input.currency2 : input.currency;
+  const postAmount = isExchangeExpense && input.currency2 && toNum(input.amount2) > 0 ? toNum(input.amount2) : toNum(input.amount);
+  const postAccount = input.account || await expenseAccountUid();
   const cur = cmap.get(input.currency);
   await insertRow("expenses", {
     uid: eUid,
@@ -968,13 +1035,13 @@ export async function createExpense(input: {
     import_query: "no",
   });
   const entries: StatementInput[] = [
-    { date: input.date, customer: company.uid, currency: input.currency, credit: input.amount, hide: true, moduleUid: eUid, moduleName: "Expense", link: `expenses/edit/${eUid}`, description: input.description || "", crossCheck: `expense_company_${eUid}` },
+    { date: input.date, customer: company.uid, currency: postCurrency, credit: postAmount, hide: true, moduleUid: eUid, moduleName: "Expense", link: `expenses/edit/${eUid}`, description: input.description || "", crossCheck: `expense_company_${eUid}` },
   ];
-  if (input.account) {
-    entries.push({ date: input.date, customer: input.account, currency: input.currency, debit: input.amount, moduleUid: eUid, moduleName: "Expense", link: `expenses/edit/${eUid}`, description: input.description || "", crossCheck: `expense_account_${eUid}` });
+  if (postAccount) {
+    entries.push({ date: input.date, customer: postAccount, currency: postCurrency, debit: postAmount, moduleUid: eUid, moduleName: "Expense", link: `expenses/edit/${eUid}`, description: input.description || "", crossCheck: `expense_account_${eUid}` });
   }
   await postStatements(entries);
-  await logActivity("Expense", "New", eUid, `مصرف ${input.amount}`, sess || {});
+  await logActivity("Expense", "New", eUid, `مصرف ${postAmount}`, sess || {});
   return 1;
 }
 

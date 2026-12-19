@@ -14,7 +14,8 @@
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
     "tauri:android": "tauri android build",
-    "tauri:ios": "tauri ios build"
+    "tauri:ios": "tauri ios build",
+    "i18n:check": "node scripts/check_i18n.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.9.0",

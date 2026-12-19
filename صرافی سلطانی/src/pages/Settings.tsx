@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Database, Download, FileJson, HardDriveDownload, Info, Loader2, RefreshCw,
-  ShieldAlert, Sparkles, Upload, CheckCircle2, AlertTriangle, Trash2, Plus, Pencil,
+  ShieldAlert, Sparkles, Upload, CheckCircle2, AlertTriangle, Trash2,
 } from "lucide-react";
 import { useApp } from "../state/app";
 import { useAsync } from "../lib/hooks";
@@ -14,11 +14,12 @@ import { importAppDbBytes, importLegacyDbBytes } from "../db/legacy";
 import { buildJsonDump, buildSqlDump, databaseStats, saveBlob } from "../db/export";
 import { ensureDefaultAdmin, ensureImportAccess } from "../db/auth";
 import { clearCompanyCache, clearCurrencyCache } from "../db/accounting";
-import { CustomerPicker, Field, Modal, Notice, PageHead, useToast } from "../components/ui";
+import { CustomerPicker, Notice, PageHead, useToast } from "../components/ui";
 import { fmt } from "../lib/format";
 import { clearSession, isAdmin } from "../state/session";
 import { TABLES } from "../db/schema.generated";
-import { insertRow, nowSql, uid, updateRow } from "../db/util";
+import { LANGS, translationStats, useI18n } from "../i18n/runtime";
+import { updateRow } from "../db/util";
 
 export default function Settings() {
   const { revision, refresh, setUser } = useApp();
@@ -385,7 +386,8 @@ export default function Settings() {
 /* ------------------------------------------------------------------ */
 /* تنظیم فونت — مطابق font_styling/view.php                            */
 /* ------------------------------------------------------------------ */
-const FONT_FIELDS: Array<[string, string, string]> = [
+function fontFields(): Array<[string, string, string]> {
+  return [
   ["sidebar_font_size", "اندازه فونت مینو", "10 - 50"],
   ["sidebar_font_weight", "زخامت فونت مینو", "100 - 900"],
   ["table_head_font_size", "انداز فونت تیبل ها", "10 - 50"],
@@ -397,9 +399,10 @@ const FONT_FIELDS: Array<[string, string, string]> = [
   ["balance_color", "رنگ مبلغ بلانس", ""],
   ["negative_balance_color", "رنگ مبلغ بلانس منفی", ""],
   ["positive_balance_color", "رنگ مبلغ بلانس مثبت", ""],
-];
+  ];}
 
 function FontSettings() {
+  const FONT_FIELDS = fontFields();
   const toast = useToast();
   const [row, setRow] = useState<any>({});
   const [saving, setSaving] = useState(false);
@@ -493,111 +496,43 @@ function CalendarSettings() {
 /* زبان ها — مطابق languages/view.php                                  */
 /* ------------------------------------------------------------------ */
 function LanguagesSettings() {
-  const toast = useToast();
-  const { data, reload } = useAsync(() => all<any>(`SELECT * FROM languages ORDER BY id`), []);
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<any>(null);
-  const [f, setF] = useState({ name: "", direction: "rtl" });
-  const [phrases, setPhrases] = useState<any>(null);
-  const [phraseSearch, setPhraseSearch] = useState("");
-
-  function startPhrases(row: any) {
-    let details: any = {};
-    try { details = typeof row.details === "string" ? JSON.parse(row.details || "{}") : (row.details || {}); } catch { details = {}; }
-    setPhrases({ row, details: { ...details } });
-    setPhraseSearch("");
-  }
-  async function savePhrases() {
-    if (!phrases) return;
-    try {
-      await updateRow("languages", phrases.row.id, { details: JSON.stringify(phrases.details) });
-      toast.push("عبارات زبان ذخیره شد");
-      setPhrases(null); reload();
-    } catch (e: any) { toast.push(String(e?.message || e), "error"); }
-  }
-
-  function startAdd() { setEditing(null); setF({ name: "", direction: "rtl" }); setOpen(true); }
-  function startEdit(row: any) { setEditing(row); setF({ name: String(row.name || ""), direction: String(row.direction || "rtl") }); setOpen(true); }
-  async function save() {
-    if (!f.name.trim()) { toast.push("نام زبان را وارد کنید", "error"); return; }
-    try {
-      if (editing) await updateRow("languages", editing.id, { name: f.name.trim(), direction: f.direction });
-      else await insertRow("languages", {
-        uid: uid("LNG"), name: f.name.trim(), direction: f.direction, details: "{}",
-        user_id: "", user_name: "", created_at: nowSql(), import_query: "no",
-      });
-      toast.push(editing ? "زبان ویرایش شد" : "زبان ثبت شد");
-      setOpen(false); reload();
-    } catch (e: any) { toast.push(String(e?.message || e), "error"); }
-  }
-
+  const { lang, setLang } = useI18n();
+  const stats = translationStats();
+  const pct = (n: number) => Math.round((n / Math.max(1, stats.total)) * 100);
   return (
     <>
-      <PageHead title="زبان" desc="در زیر لیست زبان ها آمده است"
-        actions={<button className="btn btn-dark" onClick={startAdd}><Plus size={15} /> ثبت زبان جدید</button>} />
-      <div className="card">
-        <div className="card-head"><h3>زبان ها</h3></div>
-        <div className="card-body" style={{ padding: 0 }}>
-          <table className="table">
-            <thead><tr><th style={{ width: 50 }}>#</th><th>نام</th><th>سمت</th><th>توسط</th><th style={{ width: 130 }}>عمل</th></tr></thead>
-            <tbody>
-              {(data || []).map((l: any, i: number) => (
-                <tr key={l.uid || l.id}>
-                  <td>{i + 1}</td>
-                  <td style={{ fontWeight: 700 }}>{l.name}</td>
-                  <td><span className="chip gray">{l.direction}</span></td>
-                  <td>{l.user_name || "—"}</td>
-                  <td>
-                    <div className="tbl-act">
-                      <button className="act" title="ویرایش" onClick={() => startEdit(l)}><Pencil size={11} /></button>
-                      <button className="btn btn-sm" onClick={() => startPhrases(l)}>عبارات</button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {!data?.length && <tr><td colSpan={5} style={{ textAlign: "center", color: "var(--muted-2)" }}>موردی یافت نشد</td></tr>}
-            </tbody>
-          </table>
+      <PageHead title="زبان سیستم" desc="انتخاب زبان رابط کاربری — بدون نیاز به راه‌اندازی مجدد" />
+      <div className="lang-cards">
+        {LANGS.map((l) => (
+          <div className={`lang-card ${l.id === lang ? "active" : ""}`} key={l.id}>
+            <div className="lang-card-top">
+              <span className="lang-orb">{l.id.toUpperCase()}</span>
+              <div>
+                <b>{l.native}</b>
+                <small>{l.english}</small>
+              </div>
+              <span className={`chip ${l.id === lang ? "green" : "gray"}`}>{l.dir.toUpperCase()}</span>
+            </div>
+            <div className="lang-progress"><i style={{ width: `${l.id === "fa" ? 100 : pct(l.id === "en" ? stats.en : stats.ps)}%` }} /></div>
+            <div className="lang-card-meta">
+              <span>{l.id === "fa" ? "زبان اصلی" : `${pct(l.id === "en" ? stats.en : stats.ps)}٪ ترجمه`}</span>
+              {l.id === lang
+                ? <span className="chip green">فعال</span>
+                : <button className="btn btn-sm btn-primary" onClick={() => setLang(l.id)}>انتخاب زبان</button>}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="card" style={{ marginTop: 14 }}>
+        <div className="card-body">
+          <h3 className="ms-section-title">مدل جدید ترجمه</h3>
+          <p style={{ color: "var(--muted)", fontSize: 11.5, lineHeight: 2, margin: 0 }}>
+            رابط کاربری از این پس با موتور ترجمهٔ داخلی و بدون وابستگی به جدول زبان‌های قدیمی کار می‌کند.
+            متن دری مرجع است و هر عبارت به‌صورت خودکار به پشتو و انگلیسی ترجمه می‌شود. تغییر زبان فوری است،
+            جهت صفحه (RTL/LTR) خودکار عوض می‌شود و انتخاب شما روی همین دستگاه ذخیره می‌ماند.
+          </p>
         </div>
       </div>
-
-      <Modal open={open} onClose={() => setOpen(false)} title={editing ? "ویرایش زبان" : "ثبت زبان جدید"}
-        footer={<><button className="btn btn-success" onClick={save}>{editing ? "ذخیره" : "ثبت"}</button><button className="btn btn-danger" onClick={() => setOpen(false)}>لغو</button></>}>
-        <Field label="نام زبان" req style={{ marginBottom: 12 }}>
-          <input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="مثلاً انگلیسی" />
-        </Field>
-        <Field label="سمت زبان">
-          <div className="radio-row">
-            <label className="radio"><input type="radio" name="lang-dir" checked={f.direction === "rtl"} onChange={() => setF({ ...f, direction: "rtl" })} /><span /> راست به چپ (RTL)</label>
-            <label className="radio"><input type="radio" name="lang-dir" checked={f.direction === "ltr"} onChange={() => setF({ ...f, direction: "ltr" })} /><span /> چپ به راست (LTR)</label>
-          </div>
-        </Field>
-      </Modal>
-
-      <Modal open={!!phrases} onClose={() => setPhrases(null)} title={`ویرایش عبارات — ${phrases?.row?.name || ""}`} size="lg"
-        footer={<><button className="btn btn-success" onClick={savePhrases}>به‌روزرسانی</button><button className="btn btn-danger" onClick={() => setPhrases(null)}>بازگشت</button></>}>
-        <div className="field" style={{ marginBottom: 10 }}>
-          <input className="input" placeholder="جستجوی عبارت یا کلید…" value={phraseSearch} onChange={(e) => setPhraseSearch(e.target.value)} />
-        </div>
-        <div style={{ maxHeight: "58vh", overflow: "auto", border: "1px solid var(--line)", borderRadius: 8 }}>
-          <table className="table" style={{ margin: 0 }}>
-            <thead><tr><th style={{ width: "42%" }}>کلید</th><th>عبارت</th></tr></thead>
-            <tbody>
-              {Object.keys(phrases?.details || {})
-                .filter((k) => !phraseSearch || k.toLowerCase().includes(phraseSearch.toLowerCase()) || String(phrases.details[k]).toLowerCase().includes(phraseSearch.toLowerCase()))
-                .map((k) => (
-                  <tr key={k}>
-                    <td style={{ fontSize: 10, direction: "ltr", textAlign: "left", color: "var(--muted)" }}>{k}</td>
-                    <td>
-                      <input className="input" style={{ height: 30 }} value={phrases.details[k] ?? ""}
-                        onChange={(e) => setPhrases((p: any) => ({ ...p, details: { ...p.details, [k]: e.target.value } }))} />
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-      </Modal>
     </>
   );
 }

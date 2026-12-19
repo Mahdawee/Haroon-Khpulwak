@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { login } from "../db/auth";
 import { useApp } from "../state/app";
 import { getMeta } from "../db/database";
+import { LanguageSwitch } from "../components/LanguageSwitch";
+import { useI18n, t } from "../i18n/runtime";
 
 export default function Login() {
   const [username, setUsername] = useState("");
@@ -12,6 +14,7 @@ export default function Login() {
   const [demo, setDemo] = useState(false);
   const { setUser } = useApp();
   const navigate = useNavigate();
+  useI18n();
 
   useEffect(() => { getMeta("demo_seeded").then((v) => setDemo(v === "1")); }, []);
 
@@ -36,6 +39,7 @@ export default function Login() {
     <div className="ms-login">
       <aside className="ms-login-aside" style={{ backgroundImage: "url(/banner_login.jpg)" }} />
       <section className="ms-login-content">
+        <div className="ms-login-lang"><LanguageSwitch variant="inline" /></div>
         <div className="ms-login-form">
           <a href="#" onClick={(e) => e.preventDefault()} className="ms-login-logo">
             <img src="/loginlogo.png" alt="SarafMaster" />
@@ -43,7 +47,7 @@ export default function Login() {
           <h3>Welcom to SarafMaster</h3>
           <p className="ms-login-sub">Sarafy &amp; MSP Advenced ERP Software</p>
 
-          {error && <div className="ms-login-error">{error}</div>}
+          {error && <div className="ms-login-error">{t(error)}</div>}
 
           <form onSubmit={submit} className="ms-login-body">
             <div className="form-group">

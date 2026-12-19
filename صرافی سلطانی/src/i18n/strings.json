@@ -1,0 +1,1398 @@
+{
+"---انتخاب---": {
+"en": "-Select-",
+"ps": "انتخاب"
+},
+"--انتخاب کنید--": {
+"en": "-Select-",
+"ps": "انتخاب"
+},
+"--انتخاب-": {
+"en": "-Select-",
+"ps": "انتخاب"
+},
+"--انتخاب--": {
+"en": "-Select-",
+"ps": "انتخاب"
+},
+"آدرس": {
+"en": "Address",
+"ps": "پته"
+},
+"آیا مطمئن هستید؟": {
+"en": "Are you sure?",
+"ps": "تاسو مطمین یاست؟"
+},
+"اجرا شده": {
+"en": "Passed",
+"ps": "اجراء"
+},
+"احمدالله": {
+"en": "John Doe",
+"ps": "John Doe"
+},
+"ادرس": {
+"en": "Address",
+"ps": "پته"
+},
+"ادرس مشتری": {
+"en": "Address",
+"ps": "Address"
+},
+"ادرس نمایندگی": {
+"en": "Branch Address",
+"ps": "Branch Address"
+},
+"ادرس ۱": {
+"en": "Address",
+"ps": "Address"
+},
+"ادمین": {
+"en": "Admin",
+"ps": "ادمین"
+},
+"ارز": {
+"en": "Currency",
+"ps": "کرنسی"
+},
+"ارز تبادله": {
+"en": "Recieved Currency",
+"ps": "کرنسی تبادله"
+},
+"ارز جدید": {
+"en": "Currency New",
+"ps": "Currency New"
+},
+"ارز فروش": {
+"en": "Sale Currency",
+"ps": "Sale Currency"
+},
+"ارز مبادله ای": {
+"en": "Exchange Currency",
+"ps": "Exchange Currency"
+},
+"ارسال حواله": {
+"en": "Sent Hawala",
+"ps": "حواله استول"
+},
+"ارسال حواله از مرکز": {
+"en": "Send Hawala # From Center",
+"ps": "Send Hawala # From Center"
+},
+"از تاریخ": {
+"en": "From Date",
+"ps": "له تاریخ"
+},
+"از حساب": {
+"en": "From Account",
+"ps": "From Account"
+},
+"از نمایندگی": {
+"en": "Channel",
+"ps": "Channel"
+},
+"از کجا": {
+"en": "From Account",
+"ps": "له حساب څخه"
+},
+"ازحساب": {
+"en": "Account",
+"ps": "حساب"
+},
+"استتمنت": {
+"en": "Statement",
+"ps": "Statement"
+},
+"استیت منت جمع/بنام": {
+"en": "Customers Statement",
+"ps": "د مشتریانو ستیت مینت"
+},
+"استیتت مینت کمیشن": {
+"en": "Commissions Statement",
+"ps": "د کمیشنونو ستیت منیت"
+},
+"استیتمنت": {
+"en": "Statement",
+"ps": "Statement"
+},
+"استیتمنت حواله ها": {
+"en": "Hawala Statement",
+"ps": "د حوالو ستیتمینت"
+},
+"اسعار": {
+"en": "Currencies",
+"ps": "د کرنسی تنظیم"
+},
+"اسناد": {
+"en": "Doc",
+"ps": "Doc"
+},
+"افزودن": {
+"en": "Add",
+"ps": "Add"
+},
+"افزودن به لیست": {
+"en": "Add To List",
+"ps": "لیست ته یې اضافه کړه"
+},
+"الی تاریخ": {
+"en": "To Date",
+"ps": "تر تاریخ"
+},
+"امروز": {
+"en": "Today",
+"ps": "نن"
+},
+"انتخاب": {
+"en": "Select",
+"ps": "انتخاب"
+},
+"انتخاب حساب هزینه": {
+"en": "Expense Account Selection",
+"ps": "Expense Account Selection"
+},
+"انتخاب نوعیت": {
+"en": "--Select--",
+"ps": "--Select--"
+},
+"انتقال شده از حساب انتقال شده": {
+"en": "1000.00",
+"ps": "1000.00"
+},
+"انتقالات": {
+"en": "Transactions",
+"ps": "د پیسو انتقالات"
+},
+"انجام": {
+"en": "Action",
+"ps": "عملیه"
+},
+"انجام دادن": {
+"en": "Action",
+"ps": "Action"
+},
+"انصراف": {
+"en": "Cancel",
+"ps": "لغوه"
+},
+"انگلیسی": {
+"en": "English",
+"ps": "English"
+},
+"ایمیل": {
+"en": "Email",
+"ps": "ایمیل"
+},
+"ایمیل:": {
+"en": "Email",
+"ps": "Email"
+},
+"بازگشت": {
+"en": "Back",
+"ps": "Back"
+},
+"بالا": {
+"en": "Big",
+"ps": "Big"
+},
+"بانک": {
+"en": "Bank",
+"ps": "Bank"
+},
+"بدهی‌ها": {
+"en": "Liabilities",
+"ps": "تادیات"
+},
+"بررسی #": {
+"en": "Cheque #",
+"ps": "Cheque #"
+},
+"برگشت": {
+"en": "Back",
+"ps": "بیرته"
+},
+"بست": {
+"en": "Position",
+"ps": "Position"
+},
+"بستن": {
+"en": "Close",
+"ps": "بندول"
+},
+"بلانس": {
+"en": "Db/Cr Balance",
+"ps": "بلانس"
+},
+"بله": {
+"en": "Yes",
+"ps": "هو"
+},
+"بلی": {
+"en": "Yes",
+"ps": "هو"
+},
+"بنام": {
+"en": "Debit",
+"ps": "Debit"
+},
+"بنام از حساب مشتری": {
+"en": "Debit Account",
+"ps": "Debit Account"
+},
+"بنام حساب": {
+"en": "Db.Account",
+"ps": "Db.Account"
+},
+"بنام:": {
+"en": "Debit",
+"ps": "Debit"
+},
+"به حساب": {
+"en": "To Account",
+"ps": "To Account"
+},
+"به ذریعه": {
+"en": "By",
+"ps": "By"
+},
+"به کجا": {
+"en": "To Account",
+"ps": "و نمایندگی ته"
+},
+"تأیید": {
+"en": "Confirm",
+"ps": "تایید"
+},
+"تاریخ": {
+"en": "Date",
+"ps": "نېټه"
+},
+"تاریخ ایجاد شده": {
+"en": "Created Date",
+"ps": "Created Date"
+},
+"تاریخ بعدی KYC": {
+"en": "Expiry",
+"ps": "Expiry"
+},
+"تاریخ صدور جواز": {
+"en": "Business License Issue Date",
+"ps": "Business License Issue Date"
+},
+"تاریخ:": {
+"en": "Date",
+"ps": "تاریخ"
+},
+"تایپ کردن": {
+"en": "Type",
+"ps": "نوعیت"
+},
+"تایپ کنید": {
+"en": "Type",
+"ps": "نوعیت"
+},
+"تبادله": {
+"en": "Exchange",
+"ps": "تبادلات"
+},
+"تبادله ازحساب": {
+"en": "Account",
+"ps": "Account"
+},
+"تبادله اسعار": {
+"en": "Money Exchange",
+"ps": "د اسعارو تبادلات"
+},
+"تبادله/ساده؟": {
+"en": "Transaction Type",
+"ps": "ساده/تبادله؟"
+},
+"تخلص": {
+"en": "Last name",
+"ps": "تخلص"
+},
+"تذکره": {
+"en": "NIC",
+"ps": "NIC"
+},
+"تراز نامه": {
+"en": "Balance Sheets",
+"ps": "بلانس شیت"
+},
+"ترازنامه جمع/بنام": {
+"en": "Credit Debit Balance Sheet",
+"ps": "رسید/برد بلانس شیت"
+},
+"ترازنامه خورد": {
+"en": "Micro Balance Sheet",
+"ps": "مایکرو بلانس شیت"
+},
+"ترازنامه عمومی": {
+"en": "General Balance Sheet",
+"ps": "عمومي بلانس شیت"
+},
+"ترازنامه نمایندگی ها": {
+"en": "Branches Balance Sheet",
+"ps": "د نمایندګیو بلانس شیت"
+},
+"ترانس #": {
+"en": "Trans #",
+"ps": "Trans #"
+},
+"تشکیلات اداری": {
+"en": "HRM",
+"ps": "منابع بشری"
+},
+"تفصیل": {
+"en": "Total",
+"ps": "جمله"
+},
+"تفصیلات": {
+"en": "Details",
+"ps": "Details"
+},
+"تقسیم": {
+"en": "Divide",
+"ps": "تقسیم"
+},
+"تقویم": {
+"en": "Calander",
+"ps": "د تاریخ نوعیت تنظیم"
+},
+"تقویم با موفقیت به روز شد": {
+"en": "Calander Updated Successfully",
+"ps": "Calander Updated Successfully"
+},
+"تلیفون": {
+"en": "Phone",
+"ps": "تلیفون"
+},
+"تنظیمات": {
+"en": "Settings",
+"ps": "Settings"
+},
+"تنظیمات سیستم": {
+"en": "System Settings",
+"ps": "د سیستم تنظیمات"
+},
+"توتل بنام": {
+"en": "Debit Total",
+"ps": "د برد جمله"
+},
+"توتل بنام مشتری": {
+"en": "Debit Total",
+"ps": "Debit Total"
+},
+"توتل بنام مشتری:": {
+"en": "Debit Total",
+"ps": "Debit Total"
+},
+"توتل جمع": {
+"en": "Credit Total",
+"ps": "د رسید جمله"
+},
+"توتل جمع مشتری": {
+"en": "Credit Total",
+"ps": "Credit Total"
+},
+"توتل جمع مشتری:": {
+"en": "Credit Total",
+"ps": "Credit Total"
+},
+"توتل طلب مردم": {
+"en": "Total Credits",
+"ps": "Total Credits"
+},
+"توتل قرض بر مردم": {
+"en": "Total Debits",
+"ps": "Total Debits"
+},
+"توسط": {
+"en": "By",
+"ps": "By"
+},
+"ثبت": {
+"en": "Save",
+"ps": "ثبت"
+},
+"ثبت حواله ارسالی": {
+"en": "New",
+"ps": "New"
+},
+"ثبت حواله دریافتی": {
+"en": "New",
+"ps": "New"
+},
+"ثبت شد": {
+"en": "Saved successfully",
+"ps": "په بریالیتوب سره ثبت شو"
+},
+"ثبت مشتری جدید": {
+"en": "New Customer",
+"ps": "د نوی مشتری راجستر"
+},
+"ثبت و لیست سهم داران": {
+"en": "Share Holders",
+"ps": "سهم داران"
+},
+"ثبت و لیست کارمند ها": {
+"en": "Employees",
+"ps": "کارمندان"
+},
+"ثبت کنین": {
+"en": "Save",
+"ps": "Save"
+},
+"جزئیات": {
+"en": "Details",
+"ps": "Details"
+},
+"جستجو": {
+"en": "Search…",
+"ps": "لټون…"
+},
+"جمع": {
+"en": "Credit",
+"ps": "Credit"
+},
+"جمع / بنام": {
+"en": "Journal",
+"ps": "رسید/برد"
+},
+"جمع /بنام": {
+"en": "Journal",
+"ps": "رسید/برد"
+},
+"جمع بنام": {
+"en": "Journal",
+"ps": "رسید/برد"
+},
+"جمع به حساب مشتری": {
+"en": "Credit Account",
+"ps": "Credit Account"
+},
+"جمع حساب": {
+"en": "Cr.Account",
+"ps": "Cr.Account"
+},
+"جمع/بنام": {
+"en": "Journal",
+"ps": "رسید/برد"
+},
+"جمله": {
+"en": "Total",
+"ps": "جمله"
+},
+"حذف": {
+"en": "Delete",
+"ps": "ړنګول"
+},
+"حذف شد": {
+"en": "Deleted!",
+"ps": "دلیت سول"
+},
+"حساب": {
+"en": "Account",
+"ps": "حساب"
+},
+"حساب با موفقیت انتخاب شد!": {
+"en": "Account Selected Successfully!",
+"ps": "Account Selected Successfully!"
+},
+"حساب بنام": {
+"en": "Db.Account",
+"ps": "Db.Account"
+},
+"حساب جمع": {
+"en": "Cr.Account",
+"ps": "Cr.Account"
+},
+"حساب خرج": {
+"en": "Expense Account",
+"ps": "د مصرف حساب اعیارول"
+},
+"حساب خرید": {
+"en": "Pur/Account",
+"ps": "Pur/Account"
+},
+"حساب فروش": {
+"en": "Sale/Account",
+"ps": "Sale/Account"
+},
+"حساب هزینه": {
+"en": "Expense Account",
+"ps": "Expense Account"
+},
+"حساب/نقد؟": {
+"en": "Exchange Type",
+"ps": "Exchange Type"
+},
+"حساب:": {
+"en": "Account",
+"ps": "حساب"
+},
+"حسابی/نقده؟": {
+"en": "Hawala Type",
+"ps": "حسابی/نقده؟"
+},
+"حقیقی": {
+"en": "Hakiki",
+"ps": "Hakiki"
+},
+"حواله": {
+"en": "Hawala #",
+"ps": "Hawala #"
+},
+"حواله را به مرکز ارسال کنید": {
+"en": "Send Hawala # to Center",
+"ps": "Send Hawala # to Center"
+},
+"حواله های ارسالی": {
+"en": "Sent Hawala",
+"ps": "تللي حوالې"
+},
+"حواله های دریافتی": {
+"en": "Received Hawala",
+"ps": "راغلې حوالې"
+},
+"حواله#": {
+"en": "H#",
+"ps": "H#"
+},
+"خروج": {
+"en": "Logout",
+"ps": "وتل"
+},
+"خرید": {
+"en": "Purchase",
+"ps": "پیرود"
+},
+"خرید ارز": {
+"en": "Purchase",
+"ps": "Purchase"
+},
+"خرید ازحساب": {
+"en": "Purchase Account Balance",
+"ps": "Purchase Account Balance"
+},
+"خرید حساب": {
+"en": "Pur.Account",
+"ps": "Pur.Account"
+},
+"خیر": {
+"en": "No",
+"ps": "نه"
+},
+"داده ها را از پایگاه داده محلی خود با پایگاه داده زنده همگام سازی کنید": {
+"en": "Sync Data from your Local Database to Live Database",
+"ps": "Sync Data from your Local Database to Live Database"
+},
+"دارایی‌ها": {
+"en": "Assets",
+"ps": "شتمینی"
+},
+"دارایی‌های ثابت": {
+"en": "Non Current Assets",
+"ps": "Non Current Assets"
+},
+"داشبورد": {
+"en": "Dashboard",
+"ps": "Dashboard"
+},
+"دالر": {
+"en": "Usd",
+"ps": "Usd"
+},
+"در انتظار": {
+"en": "Pending",
+"ps": "نااجراء"
+},
+"در زیر لیست زبان ها آمده است": {
+"en": "Below is the languages listing",
+"ps": "Below is the languages listing"
+},
+"در لیست تعزیرات است؟": {
+"en": "Sanction List",
+"ps": "Sanction List"
+},
+"درج معلومات مشتری": {
+"en": "Customer Info!",
+"ps": "Customer Info!"
+},
+"دری": {
+"en": "Dari",
+"ps": "دري"
+},
+"دریافت حواله": {
+"en": "Received Hawala",
+"ps": "راغلې حواله"
+},
+"دسترسی به حساب خود میدهید؟": {
+"en": "Statement Access?",
+"ps": "Statement Access?"
+},
+"دسته بندی": {
+"en": "Category",
+"ps": "Category"
+},
+"دیروز": {
+"en": "Yesterday",
+"ps": "پرون"
+},
+"ذخیره": {
+"en": "Save",
+"ps": "خوندي کول"
+},
+"رمز عبور": {
+"en": "Password",
+"ps": "پټنوم"
+},
+"روز نامچه 1": {
+"en": "View 1",
+"ps": "روزنامچه شکل ۱"
+},
+"روزنامه": {
+"en": "Journal",
+"ps": "رسیدات / بردگی"
+},
+"روزنامچه": {
+"en": "Roznamcha",
+"ps": "روزنامچه"
+},
+"روزنامچه 2": {
+"en": "View 2",
+"ps": "روزنامچه شکل ۲"
+},
+"زبان": {
+"en": "Language",
+"ps": "ژبه"
+},
+"زبان ها": {
+"en": "Languages",
+"ps": "Languages"
+},
+"ساده": {
+"en": "Simple",
+"ps": "ساده"
+},
+"ساده/تبادله؟": {
+"en": "Type",
+"ps": "Type"
+},
+"سرمایه": {
+"en": "Capital",
+"ps": "سرمایه"
+},
+"سمت": {
+"en": "Direction",
+"ps": "Direction"
+},
+"سند": {
+"en": "Document",
+"ps": "اسناد"
+},
+"سهم به فیصدی": {
+"en": "Share%",
+"ps": "Share%"
+},
+"سهم داران": {
+"en": "Share Holders",
+"ps": "Share Holders"
+},
+"شاخه": {
+"en": "Category",
+"ps": "Category"
+},
+"شاخه های مصارف": {
+"en": "Categories",
+"ps": "د مصرف کتگوری"
+},
+"شاخه‌های مصارف": {
+"en": "Categories",
+"ps": "د مصرف کتگوری"
+},
+"شرح": {
+"en": "Description",
+"ps": "تشریح"
+},
+"شرکا": {
+"en": "Partners",
+"ps": "Partners"
+},
+"شماره": {
+"en": "#",
+"ps": "#"
+},
+"شماره TIN": {
+"en": "TIN#",
+"ps": "TIN#"
+},
+"شماره تماس": {
+"en": "Contact",
+"ps": "Contact"
+},
+"شماره جواز": {
+"en": "Business License#",
+"ps": "Business License#"
+},
+"شماره کارت": {
+"en": "NIC/Passport#",
+"ps": "NIC/Passport#"
+},
+"شماره کارت هویت": {
+"en": "Card Number",
+"ps": "Card Number"
+},
+"صرافی": {
+"en": "Sarafy",
+"ps": "Sarafy"
+},
+"صورت حساب چینل": {
+"en": "Account",
+"ps": "Account"
+},
+"صورتحساب سود و زیان": {
+"en": "Profit & Loss Statement",
+"ps": "د ګټي او تاوان راپور"
+},
+"ضرب": {
+"en": "Multiply",
+"ps": "ضرب"
+},
+"عادی": {
+"en": "Simple",
+"ps": "Simple"
+},
+"عاید ماهانه": {
+"en": "Monthly Income",
+"ps": "Monthly Income"
+},
+"عبارت": {
+"en": "Phrase",
+"ps": "Phrase"
+},
+"عمل": {
+"en": "Action",
+"ps": "Action"
+},
+"عملیه": {
+"en": "Action",
+"ps": "Action"
+},
+"غیرفعال": {
+"en": "Inactive",
+"ps": "غیر فعال"
+},
+"فارمول": {
+"en": "Formula",
+"ps": "فارمول تبادله"
+},
+"فرستنده": {
+"en": "Sender",
+"ps": "Sender"
+},
+"فروش": {
+"en": "Sale",
+"ps": "پلور"
+},
+"فروش بحساب": {
+"en": "Sale Account Balance",
+"ps": "Sale Account Balance"
+},
+"فروش حساب": {
+"en": "Sale/Account",
+"ps": "Sale/Account"
+},
+"فعال": {
+"en": "Active",
+"ps": "فعال"
+},
+"فعالیت ها": {
+"en": "Activities",
+"ps": "Activities"
+},
+"فعالیت‌ها": {
+"en": "Activities",
+"ps": "Activities"
+},
+"فهرست مشتریان": {
+"en": "Customers Listing",
+"ps": "Customers Listing"
+},
+"فهرست نمایندگان": {
+"en": "Agents Listing",
+"ps": "Agents Listing"
+},
+"فکس": {
+"en": "Channel Hawala Report",
+"ps": "د چینل د حوالو راپور"
+},
+"لطفا معلومات مشتری را درج کنین! برای درج کردن معلومات مشتری تکمه بالا ( درج معلومات مشتری ) را فشار بدهین!": {
+"en": "Text to show for customers information. Please translate from language!",
+"ps": "Text to show for customers information. Please translate from language!"
+},
+"لغو": {
+"en": "Cancel",
+"ps": "Cancel"
+},
+"لغوه": {
+"en": "Cancel",
+"ps": "Cancel"
+},
+"لیست انتقالات": {
+"en": "Accounts Transactions",
+"ps": "د پیسو انتقالات"
+},
+"لیست حساب های بانکی": {
+"en": "Banks",
+"ps": "بانکونه"
+},
+"لیست حساب های صرافی": {
+"en": "Sarafy",
+"ps": "صرافیانی"
+},
+"لیست حواله های ارسالی": {
+"en": "List",
+"ps": "List"
+},
+"لیست حواله های دریافتی": {
+"en": "Recieved Hawala Listing",
+"ps": "Recieved Hawala Listing"
+},
+"لیست سهم داران": {
+"en": "List",
+"ps": "List"
+},
+"لیست شرکا": {
+"en": "Partners List",
+"ps": "Partners List"
+},
+"لیست مشتریان": {
+"en": "Customers Listing",
+"ps": "د مشتریانو لیست"
+},
+"لیست مشتریان موقت": {
+"en": "Mawqat Customers",
+"ps": "موقت مشتریان"
+},
+"لیست چینل های حوالجات": {
+"en": "List",
+"ps": "List"
+},
+"لیست کارمندان": {
+"en": "List",
+"ps": "List"
+},
+"لینک استتمنت": {
+"en": "Statement Link",
+"ps": "Statement Link"
+},
+"مالیات": {
+"en": "Taxes",
+"ps": "مالیات"
+},
+"مانده": {
+"en": "Balance",
+"ps": "بیلانس"
+},
+"مانده حساب": {
+"en": "Balance",
+"ps": "Balance"
+},
+"مبادله": {
+"en": "Exchange",
+"ps": "Exchange"
+},
+"مبلغ": {
+"en": "Amount",
+"ps": "مبلغ"
+},
+"مبلغ ارسالی": {
+"en": "Send Amount",
+"ps": "حواله مبلغ"
+},
+"مبلغ بنام": {
+"en": "Paid Amount Debit",
+"ps": "تبادله مبلغ"
+},
+"مبلغ به دالر": {
+"en": "Amount In USD",
+"ps": "Amount In USD"
+},
+"مبلغ تبادله": {
+"en": "Recieved Amount",
+"ps": "تبادله مبلغ"
+},
+"مبلغ تبادله شده": {
+"en": "Recieved Amount",
+"ps": "مبلغ تبادله"
+},
+"مبلغ جمع": {
+"en": "Recieved Amount",
+"ps": "Recieved Amount"
+},
+"مبلغ خرید": {
+"en": "Pur/Amount",
+"ps": "Pur/Amount"
+},
+"مبلغ دریافتی": {
+"en": "Recieved Amount",
+"ps": "اخیستونکی مبلغ"
+},
+"مبلغ فروش": {
+"en": "Sale/Amount",
+"ps": "Sale/Amount"
+},
+"مبلغ مبادله": {
+"en": "Exchange Amount",
+"ps": "تبادله مبلغ"
+},
+"مبلغ کمیشن برد": {
+"en": "Debit Com Amount",
+"ps": "برد کمیشن مبلغ"
+},
+"مبلغ کمیشن رسید": {
+"en": "Credit Com Amount",
+"ps": "رسید کمیشن مبلغ"
+},
+"مبلغ گرفته شده از مشتری برای حواله کردن": {
+"en": "Received From Client",
+"ps": "Received From Client"
+},
+"متوسط": {
+"en": "Medium",
+"ps": "Medium"
+},
+"مجموع بنام": {
+"en": "Total Debits",
+"ps": "Total Debits"
+},
+"مجموع جمع": {
+"en": "Total Credits",
+"ps": "Total Credits"
+},
+"مدیر": {
+"en": "Manager",
+"ps": "مدیر"
+},
+"مدیریت": {
+"en": "Dashboard",
+"ps": "مدیریت"
+},
+"مدیریت حواله": {
+"en": "Hawala Management",
+"ps": "د حوالو مدیریت"
+},
+"مدیریت شعبات": {
+"en": "Branches",
+"ps": "د نمایندگیو تنظیم"
+},
+"مدیریت مشتریان": {
+"en": "Customers Management",
+"ps": "د مشتریانو مدیریت"
+},
+"مشتری": {
+"en": "Customer",
+"ps": "پیرودونکی"
+},
+"مشتری حقیقی": {
+"en": "Hakiki",
+"ps": "Hakiki"
+},
+"مشتری حکمی": {
+"en": "Hokmy",
+"ps": "Hokmy"
+},
+"مشتریان": {
+"en": "Customers",
+"ps": "پیرودونکي"
+},
+"مصارف": {
+"en": "Expenses",
+"ps": "مصارف"
+},
+"مصرف جدید": {
+"en": "Expenses New",
+"ps": "Expenses New"
+},
+"معاش": {
+"en": "Salary",
+"ps": "Salary"
+},
+"معاش ماهانه": {
+"en": "Salary",
+"ps": "Salary"
+},
+"معاملات": {
+"en": "Transactions",
+"ps": "Transactions"
+},
+"معامله #": {
+"en": "Transaction #",
+"ps": "Transaction #"
+},
+"معلومات سینک کردن": {
+"en": "Synchronization",
+"ps": "انلاین / افلاین سینک"
+},
+"مفاد / نقص": {
+"en": "Company Net Balance USD",
+"ps": "Company Net Balance USD"
+},
+"مفاد خالص": {
+"en": "Net Profit",
+"ps": "Net Profit"
+},
+"ملاحظه شد": {
+"en": "Check",
+"ps": "Check"
+},
+"منبع": {
+"en": "Source",
+"ps": "Source"
+},
+"منبع عاید": {
+"en": "Source of Income",
+"ps": "Source of Income"
+},
+"موبایل": {
+"en": "Mobile",
+"ps": "موبایل"
+},
+"موبایل:": {
+"en": "Mob",
+"ps": "Mob"
+},
+"موجودی بر اساس دالر": {
+"en": "Balance By USD",
+"ps": "بلانس شیت په ډالر کرنسی"
+},
+"موجودی حساب انتقال شده": {
+"en": "1000.00",
+"ps": "1000.00"
+},
+"موجودی حساب بنام": {
+"en": "Debit Account Balance",
+"ps": "د برد حساب اوسنی بلانس"
+},
+"موجودی حساب جمع": {
+"en": "Credit Account Balance",
+"ps": "د رسید حساب اوسنی بلانس"
+},
+"موجودی حساب ها": {
+"en": "Accounts Balances",
+"ps": "Accounts Balances"
+},
+"موجودی قبلی برای انتقال حساب ها از کتاب به کامپیوتر": {
+"en": "Opening Balance",
+"ps": "Opening Balance"
+},
+"موقت": {
+"en": "Temporary",
+"ps": "Temporary"
+},
+"نام": {
+"en": "Name",
+"ps": "نوم"
+},
+"نام خانوادگی": {
+"en": "Last Name",
+"ps": "Last Name"
+},
+"نام دارایی": {
+"en": "Name",
+"ps": "Name"
+},
+"نام شاخه": {
+"en": "Name",
+"ps": "Name"
+},
+"نام فرستنده": {
+"en": "Sender Name",
+"ps": "استونکی"
+},
+"نام مصرف": {
+"en": "Expense Name",
+"ps": "Expense Name"
+},
+"نام پدر": {
+"en": "Father Name",
+"ps": "د پلار نوم"
+},
+"نام چینل": {
+"en": "Name",
+"ps": "Name"
+},
+"نام کاربری": {
+"en": "Username",
+"ps": "کارن نوم"
+},
+"نام گیرنده": {
+"en": "Receiver Name",
+"ps": "اخیستونکی"
+},
+"نرخ": {
+"en": "Rate",
+"ps": "نرخ"
+},
+"نرخ دالر": {
+"en": "Usd Rate",
+"ps": "Usd Rate"
+},
+"نقده": {
+"en": "Cash",
+"ps": "نقده"
+},
+"نمایش": {
+"en": "Show",
+"ps": "Show"
+},
+"نماینده گان": {
+"en": "Agents",
+"ps": "Agents"
+},
+"نمایندگی": {
+"en": "Channel",
+"ps": "Channel"
+},
+"نمایندگی حوالجات": {
+"en": "Branch (For Hawala)",
+"ps": "Branch (For Hawala)"
+},
+"نمبر حواله": {
+"en": "Hawala#",
+"ps": "Hawala#"
+},
+"نمبرحواله": {
+"en": "SH#",
+"ps": "SH#"
+},
+"نه": {
+"en": "No",
+"ps": "No"
+},
+"نوع": {
+"en": "Type",
+"ps": "Type"
+},
+"نوعیت": {
+"en": "Type",
+"ps": "ډول"
+},
+"نوعیت حساب": {
+"en": "Type",
+"ps": "Type"
+},
+"نوعیت فعالیت": {
+"en": "Type of Activity",
+"ps": "Type of Activity"
+},
+"نوعیت مشتری": {
+"en": "Type",
+"ps": "Type"
+},
+"نوعیت معامله": {
+"en": "Transaction Type",
+"ps": "Transaction Type"
+},
+"نوعیت کارت": {
+"en": "Type of Card",
+"ps": "Type of Card"
+},
+"نوعیت کارت هویت": {
+"en": "Identity Card Type",
+"ps": "Identity Card Type"
+},
+"هجری شمسی": {
+"en": "Hijri Shamsi",
+"ps": "Hijri Shamsi"
+},
+"هدف تبادله": {
+"en": "Goal of Exchange",
+"ps": "Goal of Exchange"
+},
+"هدف حساب": {
+"en": "Goal of Account",
+"ps": "Goal of Account"
+},
+"هماهنگ سازی": {
+"en": "Synchronization",
+"ps": "Synchronization"
+},
+"همه": {
+"en": "All",
+"ps": "ټول"
+},
+"همه ارزها": {
+"en": "All",
+"ps": "All"
+},
+"همگام سازی کنید": {
+"en": "Synchronize",
+"ps": "Synchronize"
+},
+"همین معامله مربوط کمیشن است؟": {
+"en": "Is this related to Comm?",
+"ps": "آیا دغه معامله د کمیشن مربوط ده"
+},
+"همین معامله مشکوک است؟": {
+"en": "Is this transaction Mashkok?",
+"ps": "آیا دغه معامله مشکوک ده؟"
+},
+"واحد پول": {
+"en": "Currency",
+"ps": "کرنسی"
+},
+"واحد پول:": {
+"en": "Currency",
+"ps": "کرنسی"
+},
+"ورود معامله": {
+"en": "Transaction Entry",
+"ps": "Transaction Entry"
+},
+"ورودی تبادل": {
+"en": "Exchange Entry",
+"ps": "Exchange Entry"
+},
+"ورودی حواله های دریافتی": {
+"en": "Recieved Hawala Entry",
+"ps": "Recieved Hawala Entry"
+},
+"وضعیت": {
+"en": "Status",
+"ps": "حالت"
+},
+"ولایت": {
+"en": "Province",
+"ps": "Province"
+},
+"ویرایش": {
+"en": "Edit",
+"ps": "سمون"
+},
+"ویرایش زبان": {
+"en": "Edit Language",
+"ps": "Edit Language"
+},
+"پاسورد": {
+"en": "Password",
+"ps": "Password"
+},
+"پاسپورت": {
+"en": "Passport",
+"ps": "Passport"
+},
+"پاک کردن": {
+"en": "Clear",
+"ps": "فلټر پاک کړه"
+},
+"پشتیبان/Backup": {
+"en": "Backup",
+"ps": "بیکپ نیول"
+},
+"پنهان": {
+"en": "Hide",
+"ps": "Hide"
+},
+"چاپ": {
+"en": "Print",
+"ps": "چاپ کړه"
+},
+"چک ها": {
+"en": "Cheques",
+"ps": "چیک"
+},
+"چک‌ها": {
+"en": "Cheques",
+"ps": "چیک"
+},
+"چینل های حوالجات": {
+"en": "Channels",
+"ps": "د حوالجاتو چینلونه"
+},
+"کابل یا دیگر": {
+"en": "Street # xx...",
+"ps": "Street # xx..."
+},
+"کاربر جدید": {
+"en": "User New",
+"ps": "User New"
+},
+"کاربران": {
+"en": "Users",
+"ps": "Users"
+},
+"کرنسی": {
+"en": "Currency",
+"ps": "کرنسي"
+},
+"کرنسی برای معاش": {
+"en": "Currency",
+"ps": "Currency"
+},
+"کل موجودی دالر": {
+"en": "Total Usd Balance",
+"ps": "جمله بلانس په ډالر"
+},
+"کم": {
+"en": "Small",
+"ps": "Small"
+},
+"کمیشن": {
+"en": "Commission",
+"ps": "کمیسیون"
+},
+"کمیشن برد": {
+"en": "Db.Commission",
+"ps": "Db.Commission"
+},
+"کمیشن حساب رسید": {
+"en": "Cr.Account Commission",
+"ps": "Cr.Account Commission"
+},
+"کمیشن رسید": {
+"en": "Cr.Commission",
+"ps": "Cr.Commission"
+},
+"کپی اسکن شده": {
+"en": "Scanned Copy",
+"ps": "Scanned Copy"
+},
+"گزارش": {
+"en": "Report",
+"ps": "راپور"
+},
+"گزارش EDIT و DELET معلومات": {
+"en": "Activities",
+"ps": "د ریکاردونو دیلیت او تغیر راپور"
+},
+"گزارش مشتریان": {
+"en": "Customers Report",
+"ps": "د مشتریانو راپور"
+},
+"گزارش مفاد و ضرر ( انکم استیتمنت)": {
+"en": "Income Statement",
+"ps": "انکم ستیت مینت"
+},
+"گزارش کمیشن ها": {
+"en": "Commission Report",
+"ps": "د کمیشنونو راپور"
+},
+"گزارشات": {
+"en": "Reports",
+"ps": "راپورونه"
+},
+"گیرنده": {
+"en": "Receiver",
+"ps": "Receiver"
+},
+"یوزر نام": {
+"en": "Username",
+"ps": "Username"
+},
+"یوزرها": {
+"en": "Users",
+"ps": "د یوزرونو تنظیم"
+}
+}

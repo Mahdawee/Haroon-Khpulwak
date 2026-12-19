@@ -180,9 +180,12 @@ export async function hawalaList(kind: "sent" | "rec", opts: {
   const page = opts.page ?? 1;
   const pageSize = opts.pageSize ?? 25;
   // sent_hawala در دامپ MasterSoft ستون cancelled ندارد؛ لغو در ستون status است.
-  const where: string[] = kind === "rec"
-    ? ["COALESCE(h.cancelled,'no') <> 'yes'"]
-    : ["COALESCE(h.status,'') <> 'cancelled'"];
+  // فیلتر «لغوشده» باید لغوها را نشان دهد؛ فیلتر پیش‌فرض آن‌ها را کنار می‌گذارد.
+  const where: string[] = opts.status === "cancelled"
+    ? ["1=1"]
+    : kind === "rec"
+      ? ["COALESCE(h.cancelled,'no') <> 'yes'"]
+      : ["COALESCE(h.status,'') <> 'cancelled'"];
   const params: any[] = [];
   if (opts.q) {
     where.push(`(h.sender_name LIKE ? OR h.reciever_name LIKE ? OR CAST(h.${numCol} AS TEXT) LIKE ? OR h.uid LIKE ?)`);

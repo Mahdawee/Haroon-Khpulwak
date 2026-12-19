@@ -11,6 +11,7 @@ import { first, installAdapter, type RunResult, type SqlAdapter, type SqlValue }
 import { importSqlDump } from "../src/db/sql-import";
 import { ensureDefaultAdmin } from "../src/db/auth";
 import { setSession } from "../src/state/session";
+import { setLang, t } from "../src/i18n/runtime";
 
 class NodeAdapter implements SqlAdapter {
   readonly kind = "browser" as const;
@@ -115,4 +116,40 @@ it("فرم ثبت مشتری جدید فیلدهای صفحهٔ مرجع را د
     "موجودی قبلی برای انتقال حساب ها از کتاب به کامپیوتر", "ادرس نمایندگی"]) {
     expect(txt, label).toContain(label);
   }
+}, 40000);
+
+it("زبان رابط کاربری از نوار بالا به انگلیسی و پشتو عوض می‌شود", async () => {
+  await go("#/");
+  const btn = container.querySelector(".lang-switch-btn") as HTMLElement;
+  expect(btn).toBeTruthy();
+  await act(async () => { btn.click(); });
+  await settle(60);
+  const en = [...container.querySelectorAll(".lang-menu button")].find((b) => (b.textContent || "").includes("EN")) as HTMLElement;
+  expect(en).toBeTruthy();
+  await act(async () => { en.click(); });
+  await settle(500);
+  expect(document.documentElement.dir).toBe("ltr");
+  expect(document.documentElement.dataset.lang).toBe("en");
+  const english = document.body.textContent || "";
+  expect(english).toContain(t("داشبورد"));
+  expect(english).not.toContain("undefined");
+  expect(english).not.toContain("مدیریت حواله");
+  await go("#/reports");
+  expect(document.body.textContent || "").toContain(t("ترازنامه عمومی"));
+  await go("#/settings");
+  expect(document.body.textContent || "").toContain(t("تنظیمات و بکاپ"));
+  await go("#/customers");
+  expect(document.body.textContent || "").toContain(t("لیست مشتریان"));
+
+  await act(async () => { setLang("ps"); });
+  await settle(500);
+  expect(document.documentElement.dir).toBe("rtl");
+  expect(document.documentElement.dataset.lang).toBe("ps");
+  const pashto = document.body.textContent || "";
+  expect(pashto).toContain(t("داشبورد"));
+  expect(pashto).not.toContain("undefined");
+
+  await act(async () => { setLang("fa"); });
+  await settle(300);
+  expect(document.documentElement.dir).toBe("rtl");
 }, 40000);

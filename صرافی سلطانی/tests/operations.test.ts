@@ -3,11 +3,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import initSqlJs from "sql.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { all, first, installAdapter, scalar, type RunResult, type SqlAdapter, type SqlValue } from "../src/db/database";
+import { all, first, installAdapter, scalar, setMeta, type RunResult, type SqlAdapter, type SqlValue } from "../src/db/database";
 import { importSqlDump } from "../src/db/sql-import";
+import { hawalaList } from "../src/db/queries";
 import {
-  createExchange, createReceivedHawala, createSentHawala, createTransactions,
-  currencies, deleteByUid, getCompany, passReceivedHawala, cancelReceivedHawala,
+  createExchange, createReceivedHawala, createSentHawala, createTransactions, createExpense,
+  currencies, deleteByUid, getCompany, passReceivedHawala, cancelReceivedHawala, setTransactionStatus,
 } from "../src/db/accounting";
 
 class NodeAdapter implements SqlAdapter {
@@ -81,6 +82,11 @@ describe("عملیات تجاری", () => {
     await cancelReceivedHawala(h.uid);
     const cancelled = await first<any>(`SELECT cancelled FROM recieved_hawala WHERE uid=?`, [h.uid]);
     expect(String(cancelled.cancelled)).toBe("yes");
+    // فیلتر «لغوشده» باید همان حواله را نشان دهد و لیست پیش‌فرض نه
+    const cancelledList = await hawalaList("rec", { status: "cancelled", pageSize: 200 });
+    expect(cancelledList.rows.some((r: any) => r.uid === h.uid)).toBe(true);
+    const activeList = await hawalaList("rec", { pageSize: 200 });
+    expect(activeList.rows.some((r: any) => r.uid === h.uid)).toBe(false);
   });
 
   it("تبادله دوطرفه قید و سود ثبت می‌کند", async () => {
@@ -108,7 +114,49 @@ describe("عملیات تجاری", () => {
     const tx = await first<any>(`SELECT * FROM transactions ORDER BY id DESC LIMIT 1`);
     const before = Number(await scalar(`SELECT COUNT(*) FROM statement WHERE module_uid=?`, [tx.uid]));
     expect(before).toBeGreaterThan(0);
+    // ستون‌های بنام/جمع باید مانند قید استیتمنت (اصل + کمیشن) پر شوند
+    expect(Number(tx.transaction_debit_amount)).toBe(255);
+    expect(Number(tx.transaction_credit_amount)).toBe(250);
+    // لغو انتقال باید قید آن را برگرداند و تأیید دوباره آن را بازگرداند
+    await setTransactionStatus(tx.uid, "cancelled");
+    expect(Number(await scalar(`SELECT COUNT(*) FROM statement WHERE module_uid=?`, [tx.uid]))).toBe(0);
+    await setTransactionStatus(tx.uid, "approved");
+    expect(Number(await scalar(`SELECT COUNT(*) FROM statement WHERE module_uid=?`, [tx.uid]))).toBe(before);
     await deleteByUid("Transaction", tx.uid);
     expect(Number(await scalar(`SELECT COUNT(*) FROM statement WHERE module_uid=?`, [tx.uid]))).toBe(0);
+  });
+
+  it("گزارش روزانه مفاد و ضرر تبادله علامت درست دارد", async () => {
+    const d = "2027-01-02";
+    await createExchange([
+      { date: d, exchangeType: "cash_exchange", salePurchase: "purchase", purchaseCurrency: usd, saleCurrency: afn, rate: 72, purchaseAmount: 100, saleAmount: 7200, profitLoss: 30, profitStatus: "profit" },
+      { date: d, exchangeType: "cash_exchange", salePurchase: "sale", purchaseCurrency: afn, saleCurrency: usd, rate: 71, purchaseAmount: 7100, saleAmount: 100, profitLoss: 10, profitStatus: "loss" },
+    ]);
+    const row = await first<any>(
+      `SELECT SUM(CASE WHEN profit_status='loss' THEN -CAST(profit_loss AS REAL)
+                       WHEN profit_status='profit' THEN CAST(profit_loss AS REAL) ELSE 0 END) AS profit
+       FROM exchange WHERE exchange_date=?`, [d]
+    );
+    expect(Number(row.profit)).toBe(20);
+  });
+
+  it("مصرف تبادله‌ای با ارز و مبلغ دوم قید می‌شود", async () => {
+    await setMeta("expense_account", accounts[3].uid);
+    const n = await createExpense({
+      date, category: "آزمون", currency: usd, amount: 100,
+      currency2: afn, amount2: 7200, expenseType: "exchange_expense",
+      description: "آزمون مصرف تبادله‌ای",
+    });
+    expect(n).toBe(1);
+    const ex = await first<any>(`SELECT * FROM expenses WHERE description='آزمون مصرف تبادله‌ای' ORDER BY id DESC LIMIT 1`);
+    const st = await all<any>(`SELECT * FROM statement WHERE module_uid=?`, [ex.uid]);
+    expect(st.length).toBeGreaterThan(0);
+    expect(st.every((r) => String(r.currency) === afn)).toBe(true);
+    const credit = st.reduce((sum, r) => sum + Number(r.credit || 0), 0);
+    expect(credit).toBe(7200);
+    // طرف بدهکار باید روی حساب مصرف تنظیم‌شده ثبت شود
+    const debitRow = st.find((r) => String(r.customer) === accounts[3].uid);
+    expect(debitRow).toBeTruthy();
+    expect(Number(debitRow.debit)).toBe(7200);
   });
 });

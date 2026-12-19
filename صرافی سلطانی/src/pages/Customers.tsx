@@ -11,14 +11,17 @@ import {
 } from "../components/ui";
 import { num } from "../lib/format";
 
-const TYPES = [
-  { value: "customer", label: "مشتری" },
-  { value: "sarafy", label: "صرافی" },
-  { value: "bank", label: "بانک" },
-  { value: "branch", label: "شعبه" },
-];
+function customerTypes() {
+  return [
+    { value: "customer", label: "مشتری" },
+    { value: "sarafy", label: "صرافی" },
+    { value: "bank", label: "بانک" },
+    { value: "branch", label: "شعبه" },
+  ];
+}
 
 export default function Customers() {
+  const TYPES = customerTypes();
   const { revision, refresh, company } = useApp();
   const toast = useToast();
   const navigate = useNavigate();
@@ -114,6 +117,7 @@ export default function Customers() {
 export function CustomerModal({ open, onClose, onSaved, branchId, initial }: {
   open: boolean; onClose: () => void; onSaved: () => void; branchId?: string; initial?: any;
 }) {
+  const TYPES = customerTypes();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState<any>({
