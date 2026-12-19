@@ -5,6 +5,19 @@
 
 ---
 
+## دانلود فایل اجرایی ویندوز (EXE)
+
+هر تغییر در این پوشه به‌صورت خودکار توسط **GitHub Actions** ساخته می‌شود و فایل نصبی ویندوز در بخش Releases قرار می‌گیرد:
+
+**دانلود مستقیم:** [Sarafi-Soltani-Setup.exe](https://github.com/Mahdawee/Sarafi/releases/download/windows-preview/Sarafi-Soltani-Setup.exe)
+
+صفحهٔ نسخه‌ها: <https://github.com/Mahdawee/Sarafi/releases/tag/windows-preview>
+
+> فایل نصبی NSIS است و روی ویندوز ۱۰/۱۱ نصب می‌شود. WebView2 در ویندوز ۱۱ از پیش نصب است؛ در ویندوز ۱۰ در صورت نیاز نصب می‌شود.
+> ساخت این فایل روی سرور ویندوز گیت‌هاب انجام می‌شود؛ آخرین وضعیت ساخت در تب **Actions** مخزن قابل مشاهده است.
+
+---
+
 ## ۱. نگاه کلی
 
 | مورد | توضیح |
