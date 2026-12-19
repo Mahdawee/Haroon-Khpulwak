@@ -44,7 +44,7 @@ const yesNo = (v: any): string => {
 };
 const statusOf = (v: any): string => {
   const s = str(v).toLowerCase();
-  if (["done", "passed", "completed", "تکمیل", "انجام"].includes(s)) return "done";
+  if (["done", "passed", "completed", "received", "recieved", "تکمیل", "انجام"].includes(s)) return "done";
   if (["cancel", "cancelled", "canceled", "لغو"].includes(s)) return "cancelled";
   return "pending";
 };
@@ -440,11 +440,12 @@ async function migrateStaged(
   if (!customerRows.some((c) => c.uid === companyLegacyId)) {
     // اطمینان از وجود حساب شرکت
     const companyUid = companyLegacyId || newUid("CUS");
+    const companyAccount = nextAcc("1");
     customerRows.push({
-      uid: companyUid, branch_id: branchUid, firstname: "حساب شرکت", lastname: "", account: nextAcc("1"),
+      uid: companyUid, branch_id: branchUid, firstname: "حساب شرکت", lastname: "", account: companyAccount,
       is_customer: "no", built_in: "yes", status: "active", opening_balance: "0", created_at: nowStamp(), import_query: "legacy",
     });
-    custMap.set(companyUid, { uid: companyUid, name: "حساب شرکت", account: nextAcc("1"), company: true });
+    custMap.set(companyUid, { uid: companyUid, name: "حساب شرکت", account: companyAccount, company: true });
   }
   inserted += await insertRows("customers", customerRows);
   const company = custMap.get(companyLegacyId) || [...custMap.values()].find((c) => c.company)!;
@@ -476,7 +477,7 @@ async function migrateStaged(
       is_customer: "no", created_at: nowStamp(), import_query: "legacy",
     });
   }
-  inserted += await insertRows("users", userRows.length ? userRows : oldUsers);
+  inserted += await insertRows("users", userRows.length ? userRows : oldUsers.map((u) => ({ ...u, branch_id: branchUid })));
 
   /* -------- settings -------- */
   inserted += await insertRows("general_settings", [{

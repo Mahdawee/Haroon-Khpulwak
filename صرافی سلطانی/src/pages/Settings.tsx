@@ -51,6 +51,7 @@ export default function Settings() {
       setProgress({ phase: "parse", percent: 2, rows: 0, totalRows: 0, message: "تجزیهٔ دستورهای SQL…" });
       const res = await importSqlDump(text, { replace: mode === "replace", onProgress: setProgress });
       await setMeta("demo_seeded", "0");
+      await setMeta("blank_start", "1");
       clearCompanyCache(); clearCurrencyCache();
       await ensureDefaultAdmin();
       const c = await verifyCounts();
@@ -130,6 +131,7 @@ export default function Settings() {
         : await importAppDbBytes(bytes, { onProgress: setProgress });
       setResult(res);
       clearCompanyCache(); clearCurrencyCache();
+      await ensureDefaultAdmin();
       const c = await verifyCounts();
       setCounts(c);
       toast.push(`دیتابیس بازیابی شد — ${fmt(c.customers)} مشتری و ${fmt(c.statement)} سند مالی`);
@@ -281,7 +283,8 @@ export default function Settings() {
             {resetConfirm && (
               <div className="notice danger" style={{ marginTop: 10 }}>
                 <div>
-                  <b>آیا مطمئن هستید؟</b> همهٔ اسناد، مشتریان و کاربران حذف می‌شوند. این عمل برگشت‌پذیر نیست.
+                  <b>آیا مطمئن هستید؟</b> همهٔ اسناد، مشتریان و کاربران حذف می‌شوند و فقط حساب‌های سیستمی
+                  (شرکت، امانت شعبه، مصارف، تفاوت حساب‌ها) و کاربران پیش‌فرض باقی می‌مانند. این عمل برگشت‌پذیر نیست.
                   <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
                     <button className="btn btn-sm btn-danger" disabled={busy} onClick={doReset}>بلی، پاک کن</button>
                     <button className="btn btn-sm" onClick={() => setResetConfirm(false)}>انصراف</button>
