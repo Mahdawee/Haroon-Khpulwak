@@ -1,0 +1,101 @@
+name: Build Windows EXE
+
+# هر تغییر در برنامه، به‌صورت خودکار فایل نصبی ویندوز (.exe) می‌سازد
+# و آن را در بخش Releases با برچسب windows-preview قرار می‌دهد.
+
+on:
+  push:
+    branches:
+      - arena/0ffe69f1-sarafi
+    paths:
+      - "صرافی سلطانی/**"
+      - ".github/workflows/windows-exe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-exe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ساخت نصب‌کنندهٔ ویندوز
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: دریافت کد
+        uses: actions/checkout@v4
+
+      - name: نصب Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: "صرافی سلطانی/package-lock.json"
+
+      - name: نصب Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: کش Cargo
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "صرافی سلطانی/src-tauri -> target"
+
+      - name: نصب وابستگی‌ها
+        shell: bash
+        run: |
+          cd "صرافی سلطانی"
+          npm ci --no-audit --no-fund
+
+      - name: بررسی نوع‌ها و آزمون‌ها
+        shell: bash
+        run: |
+          cd "صرافی سلطانی"
+          npm run typecheck
+          npm test
+
+      - name: ساخت فرانت‌اند
+        shell: bash
+        run: |
+          cd "صرافی سلطانی"
+          npm run build
+
+      - name: ساخت فایل اجرایی Tauri (NSIS)
+        shell: bash
+        run: |
+          cd "صرافی سلطانی"
+          npm run tauri:build -- --bundles nsis
+
+      - name: آماده‌سازی فایل خروجی
+        shell: bash
+        run: |
+          mkdir -p out
+          src=$(find "صرافی سلطانی/src-tauri/target/release/bundle/nsis" -maxdepth 1 -iname "*.exe" | head -n 1)
+          if [ -z "$src" ]; then
+            echo "فایل .exe ساخته نشد"; exit 1
+          fi
+          cp "$src" out/Sarafi-Soltani-Setup.exe
+          ls -lh out
+
+      - name: بارگذاری آرتیفکت
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sarafi-Soltani-Windows
+          path: out/Sarafi-Soltani-Setup.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: انتشار در Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="آخرین نسخهٔ آزمایشی ویندوز — ساخته‌شده از کامیت ${GITHUB_SHA:0:7}"
+          gh release view windows-preview >/dev/null 2>&1 || \
+            gh release create windows-preview --prerelease --title "صرافی سلطانی — نسخهٔ آزمایشی ویندوز" --notes "$NOTES"
+          gh release edit windows-preview --notes "$NOTES"
+          gh release upload windows-preview out/Sarafi-Soltani-Setup.exe --clobber
+          echo "دانلود: https://github.com/${{ github.repository }}/releases/tag/windows-preview"
