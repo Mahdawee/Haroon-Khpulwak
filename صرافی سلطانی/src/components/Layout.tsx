@@ -136,6 +136,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
     try {
       const rows = await balancesByCurrency({ customer: uid });
       setBalanceRows(rows);
+    } catch {
+      setBalanceRows([]);
     } finally {
       setBalanceLoading(false);
     }
@@ -221,7 +223,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
         <button className="topbar-scroll" title="رفتن به پایین صفحه"
           onClick={() => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" })}>
-          To Bottom <ArrowDown size={13} />
+          To Bottom 1 <ArrowDown size={13} />
         </button>
         <div className="topbar-icons">
           <button className="icon-btn" title="داشبورد" onClick={() => navigate("/")}><LayoutDashboard /></button>

@@ -776,3 +776,5 @@ table.tbl tbody tr.row-credit td { background-color: #eaf6ff !important; }
   text-align: center; transition: .12s;
 }
 .quick-menu-item:hover { background: var(--ms-teal); color: #fff; }
+.nav-item svg { order: 2; }
+.nav-item { justify-content: flex-start; }
