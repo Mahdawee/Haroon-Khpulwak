@@ -1,7 +1,7 @@
 /* صرافی سلطانی — سرویس‌ورکر آفلاین
    استراتژی: پوستهٔ برنامه و دارایی‌های ساخته‌شده پس از اولین بازدید کش می‌شوند. */
-const VERSION = "soltani-v2";
-const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./favicon.svg"];
+const VERSION = "soltani-v3";
+const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./favicon.svg", "./fonts/droid-arabic-kufi.ttf"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
@@ -49,7 +49,7 @@ self.addEventListener("fetch", (event) => {
     }
     try {
       const res = await fetch(req);
-      if (res.ok && (url.pathname.includes("/assets/") || /\.(?:png|svg|woff2?|css|js|wasm)$/.test(url.pathname))) {
+      if (res.ok && (url.pathname.includes("/assets/") || /\.(?:png|svg|woff2?|ttf|otf|css|js|wasm)$/.test(url.pathname))) {
         cache.put(req, res.clone());
       }
       return res;

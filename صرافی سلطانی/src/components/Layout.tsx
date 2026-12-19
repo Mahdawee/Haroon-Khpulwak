@@ -116,7 +116,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <Logo size={39} />
           <div>
             <b>صرافی سلطانی</b>
-            <span>SARAFI SOLTANI · FINANCE SUITE</span>
+            <span>سیستم مدیریت صرافی · MASTERSOFT STYLE</span>
           </div>
           <button className="icon-btn sidebar-close" onClick={() => setOpen(false)} aria-label="بستن منو"><X size={16} /></button>
         </div>
@@ -145,7 +145,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <b>{user?.name || "کاربر"}</b>
               <span>{user?.role === "admin" ? "مدیر سیستم" : user?.role === "viewer" ? "بیننده" : "مدیر"}</span>
             </div>
-            <button className="icon-btn" style={{ width: 30, height: 30, marginRight: "auto", background: "transparent", borderColor: "rgba(255,255,255,.08)", color: "#b7c8c2" }}
+            <button className="icon-btn" style={{ width: 30, height: 30, marginRight: "auto", background: "transparent", borderColor: "#ebedf3", color: "#7e8299" }}
               title="خروج" onClick={() => { logout(); setUser(null); }}>
               <LogOut size={14} />
             </button>
@@ -171,6 +171,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <Bell /><span className="ping" />
           </button>
           <button className="icon-btn" title="تنظیمات" onClick={() => navigate("/settings")}><SlidersHorizontal /></button>
+          <button className="topbar-user" title="پروفایل و خروج" onClick={() => navigate("/settings")}>
+            <span className="avatar">{initials(user?.name || "م")}</span>
+            <span style={{ textAlign: "right", minWidth: 0 }}>
+              <b>{user?.name || "کاربر"}</b>
+              <span>{user?.role === "admin" ? "مدیر سیستم" : user?.role === "viewer" ? "بیننده" : "مدیر"} · {branchName}</span>
+            </span>
+          </button>
         </header>
         <main className="page">{children}</main>
       </div>

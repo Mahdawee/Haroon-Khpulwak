@@ -43,27 +43,27 @@ export default function Branches() {
     <>
       <PageHead title="شعبات" desc="مدیریت شعبات و حساب‌های شرکت"
         actions={<button className="btn btn-primary" onClick={() => { setEditing(null); setOpen(true); }}><Plus size={16} /> شعبهٔ جدید</button>} />
-      <div className="grid grid-3">
-        {(data || []).map((b) => (
-          <div className="card" key={b.uid}>
-            <div className="card-body">
-              <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 12 }}>
-                <span style={{ width: 40, height: 40, borderRadius: 11, background: "var(--gold-soft)", color: "#7c5f21", display: "grid", placeItems: "center" }}><Building2 size={19} /></span>
-                <div>
-                  <div style={{ fontWeight: 900, fontSize: 13.5 }}>{b.name}</div>
-                  <div style={{ fontSize: 10, color: "var(--muted-2)" }}>{b.central === "yes" ? "شعبهٔ مرکزی" : "شعبه"}</div>
-                </div>
-                <button className="icon-x" style={{ marginRight: "auto" }} onClick={() => { setEditing(b); setOpen(true); }}><Pencil size={14} /></button>
-              </div>
-              <div className="kv">
-                <dt>آدرس</dt><dd style={{ fontWeight: 400 }}>{b.address || "—"}</dd>
-                <dt>تلیفون</dt><dd dir="ltr" style={{ fontWeight: 400 }}>{b.phone_1 || "—"} {b.phone_2 ? ` / ${b.phone_2}` : ""}</dd>
-                <dt>تاریخ ایجاد</dt><dd><DateText value={b.created_at} long /></dd>
-              </div>
-            </div>
-          </div>
-        ))}
-        {!data?.length && <Empty title="شعبه‌ای ایجاد نشده" />}
+      <div className="card">
+        <div className="table-wrap">
+          {(data || []).length ? (
+            <table className="tbl">
+              <thead><tr><th style={{ width: 55 }}>شماره</th><th>نام شعبه</th><th>حساب شرکت</th><th>آدرس</th><th>تلیفون</th><th>ثبت‌کننده</th><th style={{ width: 58 }}>عملیات</th></tr></thead>
+              <tbody>
+                {(data || []).map((b: any, i: number) => (
+                  <tr key={b.uid}>
+                    <td>{i + 1}</td>
+                    <td style={{ fontWeight: 700 }}>{b.name} {b.central === "yes" && <span className="chip green">مرکزی</span>}</td>
+                    <td><span className="chip gray" dir="ltr">{b.company_account || "—"}</span></td>
+                    <td style={{ maxWidth: 280, fontSize: 10.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={b.address || ""}>{b.address || "—"}</td>
+                    <td dir="ltr" style={{ textAlign: "right", fontSize: 10.5 }}>{b.phone_1 || "—"}</td>
+                    <td style={{ fontSize: 10.5, color: "var(--muted)" }}>{b.user_name || "—"}</td>
+                    <td><button className="act" title="ویرایش" onClick={() => { setEditing(b); setOpen(true); }}><Pencil /></button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <Empty title="شعبه‌ای ایجاد نشده" />}
+        </div>
       </div>
 
       <Modal open={open} onClose={() => { setOpen(false); setEditing(null); }} title={editing ? "ویرایش شعبه" : "شعبهٔ جدید"}

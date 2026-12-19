@@ -59,6 +59,41 @@ export async function currentUser(): Promise<SessionUser | null> {
   return getSession();
 }
 
+/** ساخت شیء نشست از ردیف کاربر */
+function toSession(row: any): SessionUser {
+  return {
+    id: Number(row.id),
+    uid: String(row.uid || ""),
+    name: String(row.name || row.username || ""),
+    username: String(row.username || row.name || ""),
+    role: String(row.role || "manager"),
+    branch_id: String(row.branch_id || ""),
+    permissions: String(row.user_access || ""),
+  };
+}
+
+/**
+ * پس از وارد کردن بکاپ، کاربر نباید از برنامه بیرون بیفتد.
+ * یک مدیرِ فعال از خودِ بکاپ را انتخاب می‌کند و نشست را روی او می‌گذارد؛
+ * اگر هیچ کاربری در بکاپ نبود، مدیر پیش‌فرض ساخته می‌شود.
+ */
+export async function ensureImportAccess(): Promise<SessionUser | null> {
+  const active = `COALESCE(status,'active') IN ('active','فعال','1')`;
+  let row = await first<any>(
+    `SELECT * FROM users WHERE ${active} AND LOWER(COALESCE(role,''))='admin' ORDER BY id LIMIT 1`
+  );
+  if (!row) row = await first<any>(`SELECT * FROM users WHERE LOWER(COALESCE(role,''))='admin' ORDER BY id LIMIT 1`);
+  if (!row) row = await first<any>(`SELECT * FROM users WHERE ${active} ORDER BY id LIMIT 1`);
+  if (!row) {
+    await ensureDefaultAdmin();
+    row = await first<any>(`SELECT * FROM users ORDER BY id LIMIT 1`);
+  }
+  if (!row) return null;
+  const user = toSession(row);
+  setSession(user);
+  return user;
+}
+
 export async function ensureDefaultAdmin(): Promise<void> {
   const n = Number((await first<any>(`SELECT COUNT(*) AS n FROM users`))?.n ?? 0);
   if (n > 0) return;

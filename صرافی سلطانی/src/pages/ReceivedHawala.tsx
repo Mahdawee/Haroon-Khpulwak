@@ -76,33 +76,67 @@ export default function ReceivedHawala() {
                 <table className="tbl">
                   <thead>
                     <tr>
-                      <th>تاریخ</th><th>نمبر</th><th>فرستنده → گیرنده</th><th>از نمایندگی</th><th>به حساب</th>
-                      <th className="ltr">مبلغ</th><th className="ltr">کمیشن</th><th>وضعیت</th><th style={{ width: 110 }}>عملیات</th>
+                      <th style={{ width: 42 }}>#</th>
+                      <th>تاریخ</th>
+                      <th>تاریخ پاس</th>
+                      <th>نمبر حواله</th>
+                      <th>فرستنده</th>
+                      <th>گیرنده</th>
+                      <th>از کانال</th>
+                      <th>به کانال</th>
+                      <th>ولایت</th>
+                      <th className="ltr">مبلغ</th>
+                      <th className="ltr">نرخ</th>
+                      <th className="ltr">مبلغ تبادله</th>
+                      <th>تذکره</th>
+                      <th>موبایل</th>
+                      <th>سند</th>
+                      <th>حوالهٔ ارسالی</th>
+                      <th>وضعیت</th>
+                      <th>انتقال</th>
+                      <th>به حساب</th>
+                      <th className="ltr">کمیشن کانال</th>
+                      <th className="ltr">کمیشن شعبه</th>
+                      <th className="ltr">کمیشن پاس</th>
+                      <th>ثبت‌کننده</th>
+                      <th style={{ width: 86 }}>عملیات</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {data.rows.map((h) => (
+                    {data.rows.map((h, i) => (
                       <tr key={h.uid}>
+                        <td>{(page - 1) * 25 + i + 1}</td>
                         <td><DateText value={h.rec_hawala_date} /></td>
-                        <td><span className="chip gray" dir="ltr">{h.rec_hawala_num}</span></td>
-                        <td>
-                          <div style={{ fontSize: 11.5, fontWeight: 700 }}>{h.sender_name || "—"}</div>
-                          <div style={{ fontSize: 10, color: "var(--muted-2)" }}>← {h.reciever_name || "—"}</div>
-                        </td>
-                        <td style={{ fontSize: 11 }}>{h.from_account_name || "—"}</td>
-                        <td style={{ fontSize: 11 }}>{h.to_account_name || <span style={{ color: "var(--muted-2)" }}>پاس نشده</span>}</td>
+                        <td><DateText value={h.status_date} /></td>
+                        <td><span className="chip gray" dir="ltr">{h.rec_hawala_num || h.hawala_num_manual || "—"}</span></td>
+                        <td style={{ fontWeight: 700 }}>{h.sender_name || "—"}</td>
+                        <td>{h.reciever_name || "—"}</td>
+                        <td style={{ fontSize: 10.5 }}>{h.from_account_name || "—"}</td>
+                        <td style={{ fontSize: 10.5 }}>{h.to_account_name || h.user_name_channel || "—"}</td>
+                        <td>{h.province || "—"}</td>
                         <td className="ltr money">{fmt(h.rec_amount)} <span style={{ fontSize: 9, color: "var(--muted-2)" }}>{h.rec_ccy}</span></td>
-                        <td className="ltr" style={{ color: "var(--gold)" }}>{fmt(h.com)}</td>
+                        <td className="ltr">{h.rate ? fmt(h.rate, 4) : "—"}</td>
+                        <td className="ltr">{fmt(h.send_amount)} <span style={{ fontSize: 9, color: "var(--muted-2)" }}>{h.send_ccy}</span></td>
+                        <td dir="ltr" style={{ fontSize: 10 }}>{h.nic || "—"}</td>
+                        <td dir="ltr" style={{ fontSize: 10 }}>{h.mobile || "—"}</td>
+                        <td>{h.hawala_doc ? <span className="chip blue">دارد</span> : "—"}</td>
+                        <td dir="ltr" style={{ fontSize: 10 }}>{h.sent_hawala_ref || "—"}</td>
                         <td>
                           {h.cancelled === "yes" || h.status === "cancelled" ? <span className="chip red">لغو</span>
                             : h.status === "pending" ? <span className="chip amber">در انتظار</span>
                               : <span className="chip green">پاس‌شده</span>}
                         </td>
+                        <td style={{ maxWidth: 130, fontSize: 10, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={h.transfer_details || ""}>{h.transfer_details || "—"}</td>
+                        <td style={{ fontSize: 10.5 }}>{h.to_account_name || "—"}</td>
+                        <td className="ltr">{fmt(h.credit_commission)}</td>
+                        <td className="ltr">{fmt(h.debit_commission)}</td>
+                        <td className="ltr">{fmt(h.pass_commission)}</td>
+                        <td style={{ fontSize: 10.5, color: "var(--muted)" }}>{h.user_name || "—"}</td>
                         <td>
-                          <div style={{ display: "flex", gap: 3 }}>
-                            <button className="icon-x" title="جزئیات" onClick={() => setSelected(h)}><Eye size={14} /></button>
-                            {h.status === "pending" && h.cancelled !== "yes" && <button className="icon-x" title="پاس به حساب" onClick={() => setPassing(h)}><CheckCircle2 size={14} /></button>}
-                            <button className="icon-x" title="حذف" onClick={() => setDeleting(h)}><Trash2 size={14} /></button>
+                          <div className="tbl-act">
+                            <button className="act" title="جزئیات" onClick={() => setSelected(h)}><Eye /></button>
+                            {h.status === "pending" && h.cancelled !== "yes" && <button className="act" title="پاس به حساب" onClick={() => setPassing(h)}><CheckCircle2 /></button>}
+                            <button className="act danger" title="حذف" onClick={() => setDeleting(h)}><Trash2 /></button>
                           </div>
                         </td>
                       </tr>

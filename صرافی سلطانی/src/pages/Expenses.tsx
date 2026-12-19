@@ -55,17 +55,29 @@ export default function Expenses() {
             <div className="table-wrap">
               {data.rows.length ? (
                 <table className="tbl">
-                  <thead><tr><th>تاریخ</th><th>عنوان</th><th>شاخه</th><th className="ltr">مبلغ</th><th>ارز</th><th>شرح</th><th>عملیات</th></tr></thead>
+                  <thead>
+                    <tr>
+                      <th style={{ width: 44 }}>شماره</th>
+                      <th>تاریخ</th>
+                      <th>عنوان</th>
+                      <th className="ltr">مبلغ</th>
+                      <th>شاخه</th>
+                      <th>تفصیل</th>
+                      <th>ثبت‌کننده</th>
+                      <th style={{ width: 58 }}>عملیات</th>
+                    </tr>
+                  </thead>
                   <tbody>
-                    {data.rows.map((e) => (
+                    {data.rows.map((e, i) => (
                       <tr key={e.uid}>
+                        <td>{(page - 1) * 25 + i + 1}</td>
                         <td><DateText value={e.expense_date} /></td>
-                        <td style={{ fontWeight: 700, fontSize: 11.5 }}>{e.expense_title || "—"}</td>
+                        <td style={{ fontWeight: 700, fontSize: 11 }}>{e.expense_title || "—"}</td>
+                        <td className="ltr money">{fmt(e.expense_amount_1)} <span style={{ fontSize: 9, color: "var(--muted-2)" }}>{e.ccy || e.expense_currency_name_1}</span></td>
                         <td><span className="chip amber">{e.expense_category_name || e.expense_category || "—"}</span></td>
-                        <td className="ltr money">{fmt(e.expense_amount_1)}</td>
-                        <td style={{ fontSize: 11 }}>{e.ccy}</td>
-                        <td style={{ fontSize: 11, color: "var(--muted)", maxWidth: 260 }}>{e.description || "—"}</td>
-                        <td><button className="icon-x" onClick={() => setDeleting(e)}><Trash2 size={14} /></button></td>
+                        <td style={{ maxWidth: 260, fontSize: 10.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={e.description || ""}>{e.description || "—"}</td>
+                        <td style={{ fontSize: 10.5, color: "var(--muted)" }}>{e.user_name || "—"}</td>
+                        <td><button className="act danger" onClick={() => setDeleting(e)}><Trash2 /></button></td>
                       </tr>
                     ))}
                   </tbody>

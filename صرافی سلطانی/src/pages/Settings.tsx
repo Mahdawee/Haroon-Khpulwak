@@ -11,7 +11,7 @@ import {
 import { importSqlDump, readSqlFile, type ImportResult, type ImportProgress } from "../db/sql-import";
 import { importAppDbBytes, importLegacyDbBytes } from "../db/legacy";
 import { buildJsonDump, buildSqlDump, databaseStats, saveBlob } from "../db/export";
-import { ensureDefaultAdmin } from "../db/auth";
+import { ensureDefaultAdmin, ensureImportAccess } from "../db/auth";
 import { clearCompanyCache, clearCurrencyCache } from "../db/accounting";
 import { Notice, PageHead, useToast } from "../components/ui";
 import { fmt } from "../lib/format";
@@ -19,7 +19,7 @@ import { clearSession, isAdmin } from "../state/session";
 import { TABLES } from "../db/schema.generated";
 
 export default function Settings() {
-  const { revision, refresh } = useApp();
+  const { revision, refresh, setUser } = useApp();
   const toast = useToast();
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
@@ -59,13 +59,15 @@ export default function Settings() {
       if (!c.customers) {
         res.errors = [...res.errors, "هیچ مشتری‌ای وارد نشد — فایل بکاپ با ساختار برنامه سازگار نبود"];
       }
+      const who = await ensureImportAccess();
+      if (who) setUser(who);
       setResult(res);
-      if (!res.errors.length && c.customers) clearSession();
       const warning = res.errors.length > 0 || !c.customers;
       toast.push(
         warning
           ? `هشدار: ${fmt(res.rows)} ردیف وارد شد ولی گزارش خطا دارد — جزئیات را ببینید`
-          : `بکاپ وارد شد — ${fmt(res.rows)} ردیف، ${fmt(c.customers)} مشتری، ${fmt(c.statement)} سند مالی`,
+          : `بکاپ وارد شد — ${fmt(res.rows)} ردیف، ${fmt(c.customers)} مشتری، ${fmt(c.statement)} سند مالی` +
+            (who ? ` · دسترسی با «${who.name}»` : ""),
         warning ? "error" : undefined,
       );
       reload(); refresh();
@@ -76,7 +78,7 @@ export default function Settings() {
   }
 
   async function verifyCounts(): Promise<Record<string, number>> {
-    const tables = ["customers", "currencies", "journal", "statement", "transactions", "sent_hawala", "recieved_hawala", "exchange", "cheques", "expenses"];
+    const tables = ["customers", "users", "branches", "currencies", "journal", "statement", "transactions", "sent_hawala", "recieved_hawala", "exchange", "cheques", "expenses", "customer_opening_balance"];
     const out: Record<string, number> = {};
     for (const t of tables) {
       try { out[t] = Number((await scalar<number>(`SELECT COUNT(*) FROM "${t}"`)) ?? 0); } catch { out[t] = 0; }
@@ -135,8 +137,10 @@ export default function Settings() {
       await ensureDefaultAdmin();
       const c = await verifyCounts();
       setCounts(c);
-      clearSession();
-      toast.push(`دیتابیس بازیابی شد — ${fmt(c.customers)} مشتری و ${fmt(c.statement)} سند مالی`);
+      const who = await ensureImportAccess();
+      if (who) setUser(who);
+      toast.push(`دیتابیس بازیابی شد — ${fmt(c.customers)} مشتری و ${fmt(c.statement)} سند مالی` +
+        (who ? ` · دسترسی با «${who.name}»` : ""));
       setTimeout(() => location.reload(), 1500);
     } catch (e: any) {
       toast.push(String(e?.message || e), "error");

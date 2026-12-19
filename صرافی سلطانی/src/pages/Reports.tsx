@@ -16,19 +16,28 @@ export default function Reports() {
   const [tab, setTab] = useState("balance");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [ccy, setCcy] = useState("");
 
   const { data, loading } = useAsync(async () => {
     const cs = await currencies();
     const cmap = new Map(cs.map((c) => [c.uid, c]));
     const trial = await trialBalance({ from, to });
 
+    const dateWhere = [from ? "statement_date >= ?" : "", to ? "statement_date <= ?" : ""].filter(Boolean);
+    const dateParams = [from, to].filter(Boolean);
     const balances = await all<any>(
-      `SELECT customer, currency, SUM(CAST(debit AS REAL)) AS d, SUM(CAST(credit AS REAL)) AS c
-       FROM statement GROUP BY customer, currency`
+      `SELECT customer, currency, MAX(currency_name) AS currency_name, MAX(currency_symbol) AS currency_symbol,
+              SUM(CAST(debit AS REAL)) AS d, SUM(CAST(credit AS REAL)) AS c
+       FROM statement ${dateWhere.length ? "WHERE " + dateWhere.join(" AND ") : ""}
+       GROUP BY customer, currency`,
+      dateParams
     );
     const custNames = new Map<string, string>();
-    (await all<any>(`SELECT uid, firstname, lastname FROM customers`)).forEach((c) =>
-      custNames.set(c.uid, `${c.firstname || ""} ${c.lastname || ""}`.trim() || c.uid));
+    const custInfo = new Map<string, any>();
+    (await all<any>(`SELECT uid, firstname, lastname, account, is_safe_equalance, type FROM customers`)).forEach((c) => {
+      custNames.set(c.uid, `${c.firstname || ""} ${c.lastname || ""}`.trim() || c.uid);
+      custInfo.set(c.uid, c);
+    });
     const custUSD = new Map<string, number>();
     let recv = 0, pay = 0;
     for (const b of balances) {
@@ -65,8 +74,33 @@ export default function Reports() {
       return s + toUsd(r.profit_status === "loss" ? -v : r.profit_status === "profit" ? v : 0, c);
     }, 0);
 
+    const accountRows = balances
+      .filter((b: any) => b.customer !== company.uid)
+      .map((b: any) => {
+        const info = custInfo.get(String(b.customer)) || {};
+        const d = num(b.d), c = num(b.c);
+        return {
+          uid: b.customer, currency: b.currency,
+          name: custNames.get(String(b.customer)) || String(b.customer),
+          account: info.account ?? "—", isSafe: info.is_safe_equalance === "yes",
+          currency_name: b.currency_name || cmap.get(String(b.currency))?.name || b.currency,
+          symbol: b.currency_symbol || cmap.get(String(b.currency))?.symbol || "",
+          debit: d, credit: c, balance: d - c,
+        };
+      })
+      .filter((r: any) => Math.abs(r.balance) > 0.00001);
+
+    const grandMap = new Map<string, any>();
+    for (const r of accountRows) {
+      const g = grandMap.get(r.uid) || { uid: r.uid, name: r.name, account: r.account, vals: {} as Record<string, number> };
+      g.vals[r.currency] = (g.vals[r.currency] || 0) + r.balance;
+      grandMap.set(r.uid, g);
+    }
+    const grandRows = [...grandMap.values()].sort((a, b) => (Number(a.account) || 0) - (Number(b.account) || 0) || a.name.localeCompare(b.name, "fa"));
+    const safeRows = accountRows.filter((r: any) => r.isSafe);
+
     return {
-      trial, customerRows, recv, pay,
+      trial, customerRows, recv, pay, accountRows, grandRows, safeRows,
       capital: sumUSD(capital), liabilities: sumUSD(liabilities),
       assets: sumUSD(assets, "rate"), taxes: sumUSD(taxes), expenses: sumUSD(expenses, "expense_amount_1"),
       commissionUSD, commissionRows, exPL, cmap,
@@ -98,6 +132,15 @@ export default function Reports() {
           { key: "name", title: "مشتری" },
           { key: "usd", title: "مانده (USD)" },
         ], data.customerRows);
+      } else if (tab === "currency" || tab === "grand") {
+        await exportCsv(`${tab === "currency" ? "currency-balance" : "grand-balance"}-${stamp}`, [
+          { key: "account", title: "شماره حساب" },
+          { key: "name", title: "حساب" },
+          { key: "currency_name", title: "ارز" },
+          { key: "debit", title: "بنام" },
+          { key: "credit", title: "بستانکار" },
+          { key: "balance", title: "بیلانس" },
+        ], data.accountRows);
       } else if (tab === "commission") {
         await exportCsv(`commissions-${stamp}`, [
           { key: "statement_date", title: "تاریخ" },
@@ -154,8 +197,10 @@ export default function Reports() {
 
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: "balance", label: "ترازنامه" },
+        { id: "currency", label: "بیلانس اسعار" },
+        { id: "grand", label: "گرند بیلانس" },
+        { id: "customers", label: "بیلانس دالری" },
         { id: "trial", label: "تراز آزمایشی" },
-        { id: "customers", label: "مانده مشتریان" },
         { id: "profit", label: "سود و زیان" },
         { id: "commission", label: "کمیشن‌ها" },
       ]} />
@@ -205,6 +250,79 @@ export default function Reports() {
               </div>
             </>
           )}
+
+          {tab === "currency" && (() => {
+            const cs = [...new Set(data.accountRows.map((r: any) => r.currency))];
+            const active = ccy || String(data.accountRows.find((r: any) => r.currency_name === "USD")?.currency || cs[0] || "");
+            const rows = data.accountRows.filter((r: any) => String(r.currency) === String(active));
+            const symbol = rows[0]?.symbol || data.cmap.get(active)?.symbol || "";
+            const d = rows.reduce((s: number, r: any) => s + r.debit, 0);
+            const c = rows.reduce((s: number, r: any) => s + r.credit, 0);
+            const safe = data.safeRows.filter((r: any) => String(r.currency) === String(active)).reduce((s: number, r: any) => s + r.balance, 0);
+            return (
+              <div className="card">
+                <div className="card-head">
+                  <h3>بیلانس اسعار — بدهکار / بستانکار</h3>
+                  <div className="spacer" />
+                  <select className="select" style={{ width: 150 }} value={active} onChange={(e) => setCcy(e.target.value)}>
+                    {cs.map((u: any) => <option key={u} value={u}>{data.cmap.get(u)?.name || u}</option>)}
+                  </select>
+                </div>
+                <div className="table-wrap">
+                  <table className="tbl balance">
+                    <thead><tr><th style={{ width: 55 }}>شماره</th><th>حساب</th><th className="ltr">جمع (بستانکار)</th><th className="ltr">بنام (بدهکار)</th><th className="ltr">بیلانس</th></tr></thead>
+                    <tbody>
+                      {rows.map((r: any, i: number) => (
+                        <tr key={r.uid}>
+                          <td>{i + 1}</td>
+                          <td>{r.account} ({r.name})</td>
+                          <td className="ltr money" style={{ color: "#0e9f98" }}>{symbol} {fmt(r.credit, 2)}</td>
+                          <td className="ltr money" style={{ color: "#f64e60" }}>{symbol} {fmt(r.debit, 2)}</td>
+                          <td className="ltr money" style={{ color: r.balance >= 0 ? "#0e9f98" : "#f64e60" }}>{symbol} {fmt(r.balance, 2)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr><td /><td>جمع</td><td className="ltr">{fmt(c, 2)}</td><td className="ltr">{fmt(d, 2)}</td><td className="ltr">{fmt(c - d, 2)}</td></tr>
+                      <tr><td /><td>نقدهٔ صندوق</td><td /><td /><td className="ltr">{symbol} {fmt(safe, 2)}</td></tr>
+                    </tfoot>
+                  </table>
+                  {!rows.length && <Empty title="مانده‌ای برای این ارز نیست" />}
+                </div>
+              </div>
+            );
+          })()}
+
+          {tab === "grand" && (() => {
+            const cs: any[] = [];
+            for (const r of data.accountRows) if (!cs.find((x) => x.uid === r.currency)) cs.push({ uid: r.currency, name: r.currency_name, symbol: r.symbol });
+            const totals = new Map<string, number>();
+            for (const r of data.accountRows) totals.set(r.currency, (totals.get(r.currency) || 0) + r.balance);
+            return (
+              <div className="card">
+                <div className="card-head"><h3>گرند بیلانس — ماندهٔ همهٔ حساب‌ها به تفکیک ارز</h3><div className="spacer" /><span className="chip gray">{data.grandRows.length} حساب</span></div>
+                <div className="table-wrap">
+                  <table className="tbl balance">
+                    <thead><tr><th style={{ width: 55 }}>شماره</th><th>حساب</th>{cs.map((c) => <th key={c.uid} className="ltr">{c.name}</th>)}</tr></thead>
+                    <tbody>
+                      {data.grandRows.map((g: any, i: number) => (
+                        <tr key={g.uid}>
+                          <td>{i + 1}</td>
+                          <td>{g.account} ({g.name})</td>
+                          {cs.map((c) => <td key={c.uid} className="ltr money" style={{ color: (g.vals[c.uid] || 0) >= 0 ? "#0e9f98" : "#f64e60" }}>{g.vals[c.uid] ? fmt(g.vals[c.uid], 2) : "—"}</td>)}
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr><td /><td>جمع بیلانس</td>{cs.map((c) => <td key={c.uid} className="ltr">{fmt(totals.get(c.uid) || 0, 2)}</td>)}</tr>
+                      <tr><td /><td>جمع بنام (بدهکار)</td>{cs.map((c) => <td key={c.uid} className="ltr" style={{ color: "#f64e60" }}>{fmt(data.accountRows.filter((r: any) => r.currency === c.uid && r.balance < 0).reduce((s: number, r: any) => s - r.balance, 0), 2)}</td>)}</tr>
+                      <tr><td /><td>جمع بستانکار</td>{cs.map((c) => <td key={c.uid} className="ltr" style={{ color: "#0e9f98" }}>{fmt(data.accountRows.filter((r: any) => r.currency === c.uid && r.balance > 0).reduce((s: number, r: any) => s + r.balance, 0), 2)}</td>)}</tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
 
           {tab === "trial" && (
             <div className="card">

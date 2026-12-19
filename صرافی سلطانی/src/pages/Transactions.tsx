@@ -72,29 +72,47 @@ export default function Transactions() {
             <div className="table-wrap">
               {data.rows.length ? (
                 <table className="tbl">
-                  <thead><tr><th>تاریخ</th><th>نمبر</th><th>از حساب</th><th>به حساب</th><th>ارز</th><th className="ltr">مبلغ</th><th className="ltr">کمیشن</th><th>وضعیت</th><th style={{ width: 110 }}>عملیات</th></tr></thead>
+                  <thead>
+                    <tr>
+                      <th style={{ width: 44 }}>شماره</th>
+                      <th>تاریخ</th>
+                      <th>نمبر انتقال</th>
+                      <th>حساب بنام</th>
+                      <th>حساب جمع</th>
+                      <th className="ltr">مبلغ بنام</th>
+                      <th className="ltr">مبلغ جمع</th>
+                      <th>تفصیل</th>
+                      <th>وضعیت</th>
+                      <th>ثبت‌کننده</th>
+                      <th style={{ width: 58 }}>عملیات</th>
+                    </tr>
+                  </thead>
                   <tbody>
-                    {data.rows.map((t) => (
+                    {data.rows.map((t, i) => (
                       <tr key={t.uid}>
+                        <td>{(page - 1) * 25 + i + 1}</td>
                         <td><DateText value={t.transaction_date} /></td>
                         <td><span className="chip gray" dir="ltr">{t.transaction_num || "—"}</span></td>
-                        <td style={{ fontSize: 11.5 }}>{t.transaction_from_account_name}</td>
-                        <td style={{ fontSize: 11.5 }}>{t.transaction_to_account_name}</td>
-                        <td style={{ fontSize: 11 }}>{t.ccy}</td>
-                        <td className="ltr money">{fmt(t.transaction_amount)}</td>
-                        <td className="ltr" style={{ color: "var(--gold)", fontSize: 11 }}>
-                          {fmt(num(t.transaction_from_commission) + num(t.transaction_to_commission))}
+                        <td style={{ fontSize: 10.5 }}>{t.transaction_debit_account_name || t.transaction_from_account_name || "—"}</td>
+                        <td style={{ fontSize: 10.5 }}>{t.transaction_credit_account_name || t.transaction_to_account_name || "—"}</td>
+                        <td className="ltr money" style={{ color: "#f64e60" }}>
+                          {fmt(t.transaction_debit_amount || t.transaction_amount)} <span style={{ fontSize: 9, color: "var(--muted-2)" }}>{t.transaction_debit_currency_name || t.ccy}</span>
                         </td>
+                        <td className="ltr money" style={{ color: "#0e9f98" }}>
+                          {fmt(t.transaction_credit_amount || t.transaction_amount)} <span style={{ fontSize: 9, color: "var(--muted-2)" }}>{t.transaction_credit_currency_name || t.ccy}</span>
+                        </td>
+                        <td style={{ maxWidth: 210, fontSize: 10.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={t.description || ""}>{t.description || "—"}</td>
                         <td>
                           {t.status === "approved" ? <span className="chip green">تأییدشده</span>
                             : t.status === "done" ? <span className="chip blue">اجراشده</span>
                               : t.status === "cancelled" ? <span className="chip red">لغو</span>
                                 : <span className="chip amber">در انتظار</span>}
                         </td>
+                        <td style={{ fontSize: 10.5, color: "var(--muted)" }}>{t.user_name || "—"}</td>
                         <td>
-                          <div style={{ display: "flex", gap: 3 }}>
-                            {t.status === "pending" && <button className="icon-x" title="تأیید" onClick={() => changeStatus(t, "approved")}><Check size={14} /></button>}
-                            <button className="icon-x" title="حذف" onClick={() => setDeleting(t)}><Trash2 size={14} /></button>
+                          <div className="tbl-act">
+                            {t.status === "pending" && <button className="act" title="تأیید" onClick={() => changeStatus(t, "approved")}><Check /></button>}
+                            <button className="act danger" title="حذف" onClick={() => setDeleting(t)}><Trash2 /></button>
                           </div>
                         </td>
                       </tr>

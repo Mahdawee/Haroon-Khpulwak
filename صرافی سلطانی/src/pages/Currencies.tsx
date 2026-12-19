@@ -27,7 +27,7 @@ export default function Currencies() {
         await updateRow("currencies", r.id, {
           name: r.name, symbol: r.symbol, is_high: r.is_high, is_hide: r.is_hide,
           is_afghani: r.is_afghani, usd_rate: String(r.usd_rate), db_rate: String(r.db_rate),
-          balancesheet_rate: String(r.balancesheet_rate),
+          balancesheet_rate: String(r.balancesheet_rate), max_limit: r.max_limit == null ? null : String(r.max_limit),
         });
       }
       clearCurrencyCache(); refresh();
@@ -54,15 +54,17 @@ export default function Currencies() {
             <table className="tbl">
               <thead>
                 <tr>
-                  <th>نام ارز</th><th>علامت</th><th>بالاتر از دالر</th><th>افغانی</th>
-                  <th className="ltr">نرخ دالر</th><th className="ltr">نرخ دفتر</th><th className="ltr">نرخ ترازنامه</th><th>پنهان</th>
+                  <th style={{ width: 48 }}>شماره</th><th>نام ارز</th><th>علامت</th><th className="ltr">حداکثر حد</th><th>بالاتر از دالر</th><th>افغانی</th>
+                  <th className="ltr">نرخ دالر</th><th className="ltr">نرخ دفتر</th><th className="ltr">نرخ ترازنامه</th><th>پنهان</th><th>ثبت‌کننده</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r, i) => (
                   <tr key={r.uid}>
-                    <td><div className="cust-cell"><span className="avatar-sm" style={{ background: "#0f766e" }}>{r.name?.slice(0, 2)}</span><b>{r.name}</b></div></td>
+                    <td>{i + 1}</td>
+                    <td><div className="cust-cell"><span className="avatar-sm" style={{ background: "#0e9f98" }}>{r.name?.slice(0, 2)}</span><b>{r.name}</b></div></td>
                     <td><input className="input ltr" style={{ width: 80, height: 30 }} value={r.symbol || ""} onChange={(e) => set(i, "symbol", e.target.value)} /></td>
+                    <td><input className="input ltr" style={{ width: 90, height: 30 }} value={r.max_limit || ""} onChange={(e) => set(i, "max_limit", e.target.value)} /></td>
                     <td>
                       <select className="select" style={{ width: 80, height: 30 }} value={r.is_high === "yes" ? "yes" : "no"} onChange={(e) => set(i, "is_high", e.target.value)}>
                         <option value="no">خیر</option><option value="yes">بلی</option>
@@ -77,6 +79,7 @@ export default function Currencies() {
                         <option value="no">نمایش</option><option value="yes">پنهان</option>
                       </select>
                     </td>
+                    <td style={{ fontSize: 10.5, color: "var(--muted)" }}>{r.user_name || "—"}</td>
                   </tr>
                 ))}
               </tbody>

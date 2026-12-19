@@ -12,6 +12,7 @@ const KEY = "soltani.session.v1";
 
 export function getSession(): SessionUser | null {
   try {
+    if (typeof localStorage === "undefined") return null;
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const s = JSON.parse(raw) as SessionUser;
@@ -20,11 +21,11 @@ export function getSession(): SessionUser | null {
 }
 
 export function setSession(u: SessionUser): void {
-  localStorage.setItem(KEY, JSON.stringify(u));
+  try { localStorage.setItem(KEY, JSON.stringify(u)); } catch { /* محیط بدون localStorage */ }
 }
 
 export function clearSession(): void {
-  localStorage.removeItem(KEY);
+  try { localStorage.removeItem(KEY); } catch { /* محیط بدون localStorage */ }
 }
 
 export function canWrite(): boolean {

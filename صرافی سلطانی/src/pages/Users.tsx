@@ -49,24 +49,25 @@ export default function Users() {
         <div className="table-wrap">
           {(data || []).length ? (
             <table className="tbl">
-              <thead><tr><th>کاربر</th><th>نام کاربری</th><th>نقش</th><th>وضعیت</th><th>آخرین ورود</th><th>تاریخ ایجاد</th><th>عملیات</th></tr></thead>
+              <thead><tr><th style={{ width: 55 }}>شماره</th><th>نام</th><th>نام کاربری</th><th>وضعیت</th><th>شعبه</th><th>نقش</th><th>آخرین ورود</th><th style={{ width: 86 }}>عملیات</th></tr></thead>
               <tbody>
-                {(data || []).map((u) => (
+                {(data || []).map((u, i) => (
                   <tr key={u.id}>
-                    <td><UserCell name={u.name} sub={u.role === "admin" ? "مدیر سیستم" : u.role === "viewer" ? "فقط خواندن" : "مدیر"} /></td>
+                    <td>{i + 1}</td>
+                    <td><UserCell name={u.name} sub={u.user_name || undefined} /></td>
                     <td dir="ltr" style={{ fontSize: 11.5 }}>{u.username}</td>
+                    <td>{u.status === "active" ? <span className="chip green"><ShieldCheck size={11} /> فعال</span> : <span className="chip red">غیرفعال</span>}</td>
+                    <td style={{ fontSize: 10.5, color: "var(--muted)" }}>{u.branch_name || u.branch_id || "—"}</td>
                     <td>
                       <span className={`chip ${u.role === "admin" ? "violet" : u.role === "viewer" ? "gray" : "blue"}`}>
                         {u.role === "admin" ? "ادمین" : u.role === "viewer" ? "بیننده" : "مدیر"}
                       </span>
                     </td>
-                    <td>{u.status === "active" ? <span className="chip green"><ShieldCheck size={11} /> فعال</span> : <span className="chip red">غیرفعال</span>}</td>
                     <td><DateText value={u.last_login_at} withTime /></td>
-                    <td><DateText value={u.created_at} /></td>
                     <td>
-                      <div style={{ display: "flex", gap: 3 }}>
-                        <button className="icon-x" title="تغییر وضعیت" onClick={() => toggle(u)}><UserX size={14} /></button>
-                        <button className="icon-x" title="حذف" onClick={() => remove(u)}><Trash2 size={14} /></button>
+                      <div className="tbl-act">
+                        <button className="act" title="تغییر وضعیت" onClick={() => toggle(u)}><UserX /></button>
+                        <button className="act danger" title="حذف" onClick={() => remove(u)}><Trash2 /></button>
                       </div>
                     </td>
                   </tr>

@@ -109,42 +109,44 @@ export default function Journal() {
                 <table className="tbl">
                   <thead>
                     <tr>
-                      <th style={{ width: 44 }}>#</th>
+                      <th style={{ width: 48 }}>شماره</th>
                       <th>تاریخ</th>
                       <th>حساب</th>
-                      <th>نوع</th>
-                      <th>ارز</th>
-                      <th className="ltr">مبلغ</th>
-                      <th>تبادل</th>
-                      <th>شرح</th>
-                      <th style={{ width: 70 }}>عملیات</th>
+                      <th className="ltr">نرخ</th>
+                      <th>نوعیت</th>
+                      <th className="ltr">جمع (رسید)</th>
+                      <th className="ltr">بنام (برد)</th>
+                      <th>تفصیل</th>
+                      <th>ثبت‌کننده</th>
+                      <th style={{ width: 62 }}>عملیات</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {data.rows.map((j) => {
+                    {data.rows.map((j, i) => {
                       const credit = j.transaction_type === "credit";
-                      const cur = credit ? j.recieved_currency : j.paid_currency;
-                      const amt = credit ? j.recieved_amount : j.paid_amount;
-                      const isEx = j.journal_type === "exchange";
                       return (
                         <tr key={j.uid}>
-                          <td><span style={{ color: "var(--muted-2)", fontSize: 10 }}>{(j.id as number).toLocaleString("fa-AF")}</span></td>
+                          <td>{(page - 1) * 25 + i + 1}</td>
                           <td><DateText value={j.journal_date} /></td>
                           <td>
                             <div className="cust-cell">
-                              <span className="avatar-sm" style={{ background: j.account === company.uid ? "#0b3b33" : "#9a7b3d" }}>{j.account_name?.slice(0, 1) || "؟"}</span>
-                              <div><b>{j.account_name || "—"}</b><span>{j.account === company.uid ? "حساب شرکت" : "مشتری"}</span></div>
+                              <span className="avatar-sm" style={{ background: j.account === company.uid ? "#0e9f98" : "#3699ff" }}>{j.account_name?.slice(0, 1) || "؟"}</span>
+                              <div>
+                                <b>{j.account_name || j.firstname || "—"}</b>
+                                <span>{j.account === company.uid ? "حساب شرکت" : (j.recieved_currency_name || j.paid_currency_name || "مشتری")}</span>
+                              </div>
                             </div>
                           </td>
+                          <td className="ltr">{j.rate ? fmt(j.rate, 4) : "—"}</td>
                           <td><span className={`chip ${credit ? "green" : "red"}`}>{credit ? "جمع" : "بنام"}</span></td>
-                          <td style={{ fontSize: 11 }}>{j.ccy_name || "—"}</td>
-                          <td className="ltr money">{fmt(amt)}</td>
-                          <td>{isEx ? <span className="chip violet">تبادله</span> : <span style={{ color: "var(--muted-2)" }}>—</span>}</td>
-                          <td style={{ maxWidth: 240, fontSize: 11, color: "var(--muted)" }}>{j.description || "—"}</td>
+                          <td className="ltr money" style={{ color: "#0e9f98" }}>{Number(j.recieved_amount) ? fmt(j.recieved_amount) : "—"}</td>
+                          <td className="ltr money" style={{ color: "#f64e60" }}>{Number(j.paid_amount) ? fmt(j.paid_amount) : "—"}</td>
+                          <td style={{ maxWidth: 260, fontSize: 10.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={j.description || ""}>{j.description || "—"}</td>
+                          <td style={{ fontSize: 10.5, color: "var(--muted)" }}>{j.user_name || "—"}</td>
                           <td>
-                            <div style={{ display: "flex", gap: 3 }}>
-                              <button className="icon-x" title="مشاهده" onClick={() => setSelected(j)}><Eye size={14} /></button>
-                              <button className="icon-x" title="حذف" onClick={() => setDeleting(j)}><Trash2 size={14} /></button>
+                            <div className="tbl-act">
+                              <button className="act" title="مشاهده" onClick={() => setSelected(j)}><Eye /></button>
+                              <button className="act danger" title="حذف" onClick={() => setDeleting(j)}><Trash2 /></button>
                             </div>
                           </td>
                         </tr>

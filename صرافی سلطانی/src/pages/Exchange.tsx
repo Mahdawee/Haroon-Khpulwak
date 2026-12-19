@@ -85,22 +85,46 @@ export default function Exchange() {
             <div className="table-wrap">
               {data.rows.length ? (
                 <table className="tbl">
-                  <thead><tr><th>تاریخ</th><th>نوعیت</th><th>خرید</th><th>فروش</th><th>حساب خرید</th><th>حساب فروش</th><th className="ltr">نرخ</th><th>شرح</th><th style={{ width: 70 }}>عملیات</th></tr></thead>
+                  <thead>
+                    <tr>
+                      <th style={{ width: 44 }}>شماره</th>
+                      <th>تاریخ</th>
+                      <th>نوعیت</th>
+                      <th className="ltr">نرخ</th>
+                      <th>حساب خرید</th>
+                      <th className="ltr">مبلغ خرید</th>
+                      <th>حساب فروش</th>
+                      <th className="ltr">مبلغ فروش</th>
+                      <th className="ltr">نرخ پیش‌فرض</th>
+                      <th className="ltr">سود / نقص</th>
+                      <th>سند</th>
+                      <th>تفصیل</th>
+                      <th>ثبت‌کننده</th>
+                      <th style={{ width: 58 }}>عملیات</th>
+                    </tr>
+                  </thead>
                   <tbody>
-                    {data.rows.map((e) => (
+                    {data.rows.map((e, i) => (
                       <tr key={e.uid}>
+                        <td>{(page - 1) * 25 + i + 1}</td>
                         <td><DateText value={e.exchange_date} /></td>
                         <td><span className="chip blue">{TYPE_LABEL[e.exchange_type] || e.exchange_type}</span></td>
-                        <td className="ltr money">{fmt(e.purchase_amount)} <span style={{ fontSize: 9, color: "var(--muted-2)" }}>{e.p_ccy}</span></td>
-                        <td className="ltr money">{fmt(e.sale_amount)} <span style={{ fontSize: 9, color: "var(--muted-2)" }}>{e.s_ccy}</span></td>
-                        <td style={{ fontSize: 11 }}>{e.purchase_account_name || "—"}</td>
-                        <td style={{ fontSize: 11 }}>{e.sale_account_name || "—"}</td>
                         <td className="ltr">{fmt(e.rate, 4)}</td>
-                        <td style={{ maxWidth: 220, fontSize: 11, color: "var(--muted)" }}>{e.description || "—"}</td>
+                        <td style={{ fontSize: 10.5 }}>{e.purchase_account_name || "—"}</td>
+                        <td className="ltr money">{fmt(e.purchase_amount)} <span style={{ fontSize: 9, color: "var(--muted-2)" }}>{e.p_ccy}</span></td>
+                        <td style={{ fontSize: 10.5 }}>{e.sale_account_name || "—"}</td>
+                        <td className="ltr money">{fmt(e.sale_amount)} <span style={{ fontSize: 9, color: "var(--muted-2)" }}>{e.s_ccy}</span></td>
+                        <td className="ltr">{e.rate_field_default ? fmt(e.rate_field_default, 4) : (e.sale_amount_default ? fmt(e.sale_amount_default, 4) : "—")}</td>
+                        <td className="ltr" style={{ color: e.profit_status === "loss" ? "#f64e60" : "#0e9f98" }}>
+                          {e.profit_loss ? `${e.profit_status === "loss" ? "−" : "+"}${fmt(Math.abs(Number(e.profit_loss)))}` : "—"}
+                        </td>
+                        <td>{e.exchange_doc ? <span className="chip blue">دارد</span> : "—"}</td>
+                        <td style={{ maxWidth: 220, fontSize: 10.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={e.description || ""}>{e.description || "—"}</td>
+                        <td style={{ fontSize: 10.5, color: "var(--muted)" }}>{e.user_name || "—"}</td>
                         <td>
-                          <div style={{ display: "flex", gap: 3 }}>
-                            <button className="icon-x" onClick={() => setSelected(e)}><Eye size={14} /></button>
-                            <button className="icon-x" onClick={() => setDeleting(e)}><Trash2 size={14} /></button>
+                          <div className="tbl-act">
+                            <button className="act" title="مشاهده" onClick={() => setSelected(e)}><Eye /></button>
+                            <button className="act danger" title="حذف" onClick={() => setDeleting(e)}><Trash2 /></button>
                           </div>
                         </td>
                       </tr>

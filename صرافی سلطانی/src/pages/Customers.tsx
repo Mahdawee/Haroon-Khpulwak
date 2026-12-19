@@ -1,26 +1,22 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Ban, Plus, Search, UserPlus, Users, X } from "lucide-react";
+import { Eye, Fingerprint, Pencil, Plus, UserPlus, X } from "lucide-react";
 import { useApp } from "../state/app";
 import { useAsync, useDebounced } from "../lib/hooks";
 import { customerList } from "../db/queries";
-import { insertRow, nowSql, uid } from "../db/util";
+import { insertRow, nowSql, uid, updateRow } from "../db/util";
 import { getCompany } from "../db/accounting";
 import {
-  Empty, ErrorBox, Field, Loading, Modal, PageHead, Pagination, SearchInput, useToast, UserCell,
+  Empty, ErrorBox, Field, Loading, Modal, PageHead, Pagination, SearchInput, useToast,
 } from "../components/ui";
-import { fmt, num } from "../lib/format";
+import { num } from "../lib/format";
 
 const TYPES = [
-  { value: "general", label: "مشتری عادی" },
+  { value: "customer", label: "مشتری" },
+  { value: "sarafy", label: "صرافی" },
   { value: "bank", label: "بانک" },
-  { value: "sarafi", label: "صرافی" },
-  { value: "rep", label: "نمایندگی حواله‌جات" },
-  { value: "employee", label: "کارمند" },
-  { value: "expense", label: "حساب مصرف" },
+  { value: "branch", label: "شعبه" },
 ];
-
-const TYPE_LABEL: Record<string, string> = Object.fromEntries(TYPES.map((t) => [t.value, t.label]));
 
 export default function Customers() {
   const { revision, refresh, company } = useApp();
@@ -32,6 +28,7 @@ export default function Customers() {
   const [type, setType] = useState("");
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(params.get("new") === "1");
+  const [editing, setEditing] = useState<any>(null);
 
   useEffect(() => { if (params.get("q")) { setQ(params.get("q")!); setPage(1); } }, [params]);
   useEffect(() => { if (params.get("new") === "1") setOpen(true); }, [params]);
@@ -62,37 +59,41 @@ export default function Customers() {
               {data.rows.length ? (
                 <table className="tbl">
                   <thead>
-                    <tr><th>مشتری</th><th>شماره حساب</th><th>تلیفون</th><th>نوعیت</th><th className="ltr">مانده (USD)</th><th>وضعیت</th><th style={{ width: 80 }}>عملیات</th></tr>
+                    <tr>
+                      <th style={{ width: 45 }}>شماره</th>
+                      <th>نام</th>
+                      <th>تخلص</th>
+                      <th>تلیفون</th>
+                      <th>شماره حساب</th>
+                      <th>آدرس</th>
+                      <th style={{ width: 80 }}>استیتمنت</th>
+                      <th style={{ width: 80 }}>اثر انگشت</th>
+                      <th>ثبت‌کننده</th>
+                      <th style={{ width: 105 }}>عملیات</th>
+                    </tr>
                   </thead>
                   <tbody>
-                    {data.rows.map((c) => {
-                      const pos = c.balance_usd > 0.5, neg = c.balance_usd < -0.5;
-                      return (
-                        <tr key={c.uid} style={{ cursor: "pointer" }} onClick={() => navigate(`/customers/${c.uid}`)}>
-                          <td>
-                            <UserCell name={c.name_full || "(بی‌نام)"} sub={c.address || c.business_name || "—"} />
-                          </td>
-                          <td><span className="chip gray" dir="ltr">{c.account ?? "—"}</span></td>
-                          <td dir="ltr" style={{ fontSize: 11 }}>{c.phone || "—"}</td>
-                          <td>
-                            <span className="chip blue">
-                              {c.built_in === "yes" ? "سیستمی" : TYPE_LABEL[c.type] || c.type || "مشتری"}
-                            </span>
-                          </td>
-                          <td className="ltr money" style={{ color: pos ? "#a4401f" : neg ? "var(--green)" : "var(--muted)" }}>
-                            {pos ? "+" : neg ? "−" : ""}${fmt(Math.abs(c.balance_usd))}
-                          </td>
-                          <td>
-                            {c.is_temporary === "yes" ? <span className="chip amber">موقت</span>
-                              : c.status === "inactive" ? <span className="chip red">غیرفعال</span>
-                                : <span className="chip green">فعال</span>}
-                          </td>
-                          <td>
-                            <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); navigate(`/customers/${c.uid}`); }}>استیتمنت</button>
-                          </td>
-                        </tr>
-                      );
-                    })}
+                    {data.rows.map((c, i) => (
+                      <tr key={c.uid} onDoubleClick={() => navigate(`/customers/${c.uid}`)}>
+                        <td>{(page - 1) * 25 + i + 1}</td>
+                        <td style={{ fontWeight: 700 }}>{c.firstname || "—"}</td>
+                        <td>{c.lastname || c.business_name || "—"}</td>
+                        <td dir="ltr" style={{ textAlign: "right" }}>{c.phone || "—"}</td>
+                        <td><span className="chip gray" dir="ltr">{c.account ?? "—"}</span></td>
+                        <td style={{ maxWidth: 280, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={c.address || ""}>{c.address || "—"}</td>
+                        <td>
+                          <button className="act" title="استیتمنت" onClick={() => navigate(`/customers/${c.uid}`)}><Eye /></button>
+                        </td>
+                        <td><span className="chip gray"><Fingerprint size={11} /> —</span></td>
+                        <td style={{ fontSize: 10.5, color: "var(--muted)" }}>{c.user_name || "—"}</td>
+                        <td>
+                          <div className="tbl-act">
+                            <button className="act" title="پروفایل" onClick={() => navigate(`/customers/${c.uid}`)}><Eye /></button>
+                            <button className="act" title="ویرایش" onClick={() => setEditing(c)}><Pencil /></button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               ) : <Empty title="مشتری پیدا نشد" desc="جستجو را تغییر دهید یا مشتری جدید بسازید" />}
@@ -103,6 +104,7 @@ export default function Customers() {
       </div>
 
       <CustomerModal open={open} onClose={() => setOpen(false)} onSaved={() => { reload(); refresh(); }} branchId={company.branchId} />
+      <CustomerModal open={!!editing} onClose={() => setEditing(null)} initial={editing} onSaved={() => { reload(); refresh(); }} branchId={company.branchId} />
     </>
   );
 }
@@ -114,9 +116,14 @@ export function CustomerModal({ open, onClose, onSaved, branchId, initial }: {
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState<any>({
     firstname: "", lastname: "", phone: "", whatsapp: "", email: "", address: "", account: "",
-    type: "general", type_h_k: "h", tazkira: "", father_name: "", job: "", source_of_income: "",
+    type: "customer", type_h_k: "h", tazkira: "", father_name: "", job: "", source_of_income: "",
     monthly_income: "", goal_of_account: "", danger_grade: "low", is_temporary: "no",
-    statement_access: "no", notes: "",
+    statement_access: "no", business_name: "", customer_type: "regular", tin: "", business_license: "",
+    type_of_activity: "", business_phone: "", office_number: "", no_of_shareholders: "", position: "",
+    card_type: "", card_number: "", jawaz: "", jawaz_issue_date: "", jawaz_expiry_date: "",
+    business_created_date: "", business_start_date: "", kyc_expiry: "", sanction_list: "no",
+    pep: "no", sanctioned: "no", political_person: "no", shareholders: "",
+    status: "active", bussines_issue_date: "", bussines_expiry_date: "",
   });
   const set = (k: string, v: any) => setF((x: any) => ({ ...x, [k]: v }));
 
@@ -127,7 +134,7 @@ export function CustomerModal({ open, onClose, onSaved, branchId, initial }: {
     } else {
       setF({
         firstname: "", lastname: "", phone: "", whatsapp: "", email: "", address: "", account: "",
-        type: "general", type_h_k: "h", tazkira: "", father_name: "", job: "", source_of_income: "",
+        type: "customer", type_h_k: "h", tazkira: "", father_name: "", job: "", source_of_income: "",
         monthly_income: "", goal_of_account: "", danger_grade: "low", is_temporary: "no",
         statement_access: "no", notes: "",
       });
@@ -140,11 +147,9 @@ export function CustomerModal({ open, onClose, onSaved, branchId, initial }: {
     setBusy(true);
     try {
       const name = `${f.firstname} ${f.lastname}`.trim();
-      const cu = uid("CUS");
       const c = await getCompany();
-      await insertRow("customers", {
-        uid: cu,
-        branch_id: branchId || c.branchId || null,
+      const data: Record<string, any> = {
+        branch_id: initial?.branch_id || branchId || c.branchId || null,
         firstname: f.firstname, lastname: f.lastname,
         phone: f.phone, whatsapp: f.whatsapp, email: f.email, address: f.address,
         account: num(f.account) || null,
@@ -153,10 +158,30 @@ export function CustomerModal({ open, onClose, onSaved, branchId, initial }: {
         source_of_income: f.source_of_income, monthly_income: f.monthly_income,
         goal_of_account: f.goal_of_account, danger_grade: f.danger_grade,
         is_temporary: f.is_temporary, statement_access: f.statement_access,
-        is_customer: "yes", built_in: "no", is_safe_equalance: "no",
-        status: "active", created_at: nowSql(), import_query: "no",
-      });
-      toast.push(`مشتری «${name}» ساخته شد`);
+        business_name: f.business_name, customer_type: f.customer_type, tin: f.tin,
+        business_license: f.business_license, type_of_activity: f.type_of_activity,
+        business_phone: f.business_phone, office_number: f.office_number,
+        no_of_shareholders: f.no_of_shareholders, position: f.position,
+        card_type: f.card_type, card_number: f.card_number, jawaz: f.jawaz,
+        jawaz_issue_date: f.jawaz_issue_date || null, jawaz_expiry_date: f.jawaz_expiry_date || null,
+        business_created_date: f.business_created_date || null, business_start_date: f.business_start_date || null,
+        kyc_expiry: f.kyc_expiry || null, sanction_list: f.sanction_list,
+        pep: f.pep, sanctioned: f.sanctioned, political_person: f.political_person,
+        shareholders: f.shareholders, bussines_issue_date: f.bussines_issue_date || null,
+        bussines_expiry_date: f.bussines_expiry_date || null,
+        is_customer: initial?.is_customer ?? "yes", built_in: initial?.built_in || "no",
+        is_safe_equalance: initial?.is_safe_equalance || "no",
+        status: initial?.status || "active",
+      };
+      if (initial?.uid) {
+        await updateRow("customers", initial.id, data);
+        toast.push(`مشتری «${name}» ویرایش شد`);
+      } else {
+        await insertRow("customers", {
+          ...data, uid: uid("CUS"), created_at: nowSql(), import_query: "no",
+        });
+        toast.push(`مشتری «${name}» ساخته شد`);
+      }
       onSaved(); onClose();
     } catch (e: any) { toast.push(String(e?.message || e), "error"); } finally { setBusy(false); }
   }
@@ -165,9 +190,10 @@ export function CustomerModal({ open, onClose, onSaved, branchId, initial }: {
     <Modal open={open} onClose={onClose} size="lg" title={initial ? "ویرایش مشتری" : "ثبت مشتری جدید"} sub="اطلاعات هویتی و KYC"
       footer={<><button className="btn btn-primary" disabled={busy} onClick={submit}>{busy ? <span className="spinner light" /> : <Plus size={15} />} ذخیرهٔ مشتری</button><button className="btn" onClick={onClose}>انصراف</button></>}>
       <div className="section-title">اطلاعات اصلی</div>
-      <div className="grid grid-2" style={{ marginBottom: 12 }}>
+      <div className="grid grid-3" style={{ marginBottom: 12 }}>
         <Field label="نام" req><input className="input" value={f.firstname} onChange={(e) => set("firstname", e.target.value)} /></Field>
-        <Field label="تخلص / نام شرکت"><input className="input" value={f.lastname} onChange={(e) => set("lastname", e.target.value)} /></Field>
+        <Field label="تخلص / نام خانوادگی"><input className="input" value={f.lastname} onChange={(e) => set("lastname", e.target.value)} /></Field>
+        <Field label="نام تجاری / شرکت"><input className="input" value={f.business_name} onChange={(e) => set("business_name", e.target.value)} /></Field>
       </div>
       <div className="grid grid-3" style={{ marginBottom: 12 }}>
         <Field label="شماره حساب"><input className="input ltr" value={f.account} onChange={(e) => set("account", e.target.value)} /></Field>
@@ -175,32 +201,72 @@ export function CustomerModal({ open, onClose, onSaved, branchId, initial }: {
         <Field label="واتس‌اپ"><input className="input ltr" value={f.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} /></Field>
       </div>
       <div className="grid grid-3" style={{ marginBottom: 12 }}>
+        <Field label="ایمیل"><input className="input ltr" value={f.email} onChange={(e) => set("email", e.target.value)} /></Field>
         <Field label="نوعیت حساب"><select className="select" value={f.type} onChange={(e) => set("type", e.target.value)}>
           {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
         </select></Field>
+        <Field label="نوعیت مشتری"><select className="select" value={f.customer_type} onChange={(e) => set("customer_type", e.target.value)}>
+          <option value="regular">عادی</option><option value="temporary">موقت</option><option value="vip">ویژه</option>
+        </select></Field>
+      </div>
+      <div className="grid grid-3" style={{ marginBottom: 12 }}>
         <Field label="حقیقی / حقوقی"><select className="select" value={f.type_h_k} onChange={(e) => set("type_h_k", e.target.value)}>
           <option value="h">حقیقی</option><option value="k">حقوقی</option>
         </select></Field>
         <Field label="درجهٔ خطر"><select className="select" value={f.danger_grade} onChange={(e) => set("danger_grade", e.target.value)}>
           <option value="low">کم</option><option value="medium">متوسط</option><option value="high">بلند</option>
         </select></Field>
+        <Field label="تاریخ ختم KYC"><input className="input" type="date" value={f.kyc_expiry} onChange={(e) => set("kyc_expiry", e.target.value)} /></Field>
       </div>
       <Field label="آدرس" style={{ marginBottom: 12 }}><input className="input" value={f.address} onChange={(e) => set("address", e.target.value)} /></Field>
-      <Field label="ایمیل" style={{ marginBottom: 16 }}><input className="input ltr" value={f.email} onChange={(e) => set("email", e.target.value)} /></Field>
 
       <div className="section-title">اطلاعات هویتی (KYC)</div>
       <div className="grid grid-3" style={{ marginBottom: 12 }}>
         <Field label="نمبر تذکره"><input className="input ltr" value={f.tazkira} onChange={(e) => set("tazkira", e.target.value)} /></Field>
         <Field label="نام پدر"><input className="input" value={f.father_name} onChange={(e) => set("father_name", e.target.value)} /></Field>
-        <Field label="وظیفه"><input className="input" value={f.job} onChange={(e) => set("job", e.target.value)} /></Field>
+        <Field label="وظیفه / سمت"><input className="input" value={f.position || f.job} onChange={(e) => { set("position", e.target.value); set("job", e.target.value); }} /></Field>
+      </div>
+      <div className="grid grid-3" style={{ marginBottom: 12 }}>
+        <Field label="شماره جواز"><input className="input ltr" value={f.jawaz} onChange={(e) => set("jawaz", e.target.value)} /></Field>
+        <Field label="تاریخ صدور جواز"><input className="input" type="date" value={f.jawaz_issue_date} onChange={(e) => set("jawaz_issue_date", e.target.value)} /></Field>
+        <Field label="تاریخ ختم جواز"><input className="input" type="date" value={f.jawaz_expiry_date} onChange={(e) => set("jawaz_expiry_date", e.target.value)} /></Field>
       </div>
       <div className="grid grid-3" style={{ marginBottom: 12 }}>
         <Field label="منبع عاید"><input className="input" value={f.source_of_income} onChange={(e) => set("source_of_income", e.target.value)} placeholder="تجارت / معاش / زراعت" /></Field>
         <Field label="عاید ماهانه"><input className="input ltr" value={f.monthly_income} onChange={(e) => set("monthly_income", e.target.value)} /></Field>
         <Field label="هدف از حساب"><input className="input" value={f.goal_of_account} onChange={(e) => set("goal_of_account", e.target.value)} /></Field>
       </div>
+      <div className="grid grid-3" style={{ marginBottom: 12 }}>
+        <Field label="شخص سیاسی (PEP)"><select className="select" value={f.pep} onChange={(e) => set("pep", e.target.value)}><option value="no">خیر</option><option value="yes">بلی</option></select></Field>
+        <Field label="در لیست تحریم"><select className="select" value={f.sanction_list} onChange={(e) => { set("sanction_list", e.target.value); set("sanctioned", e.target.value); }}><option value="no">خیر</option><option value="yes">بلی</option></select></Field>
+        <Field label="سهام‌داران"><input className="input" value={f.shareholders} onChange={(e) => set("shareholders", e.target.value)} /></Field>
+      </div>
+
+      <div className="section-title">معلومات تجارت</div>
+      <div className="grid grid-3" style={{ marginBottom: 12 }}>
+        <Field label="شماره جواز تجارت"><input className="input ltr" value={f.business_license} onChange={(e) => set("business_license", e.target.value)} /></Field>
+        <Field label="شماره TIN"><input className="input ltr" value={f.tin} onChange={(e) => set("tin", e.target.value)} /></Field>
+        <Field label="نوعیت فعالیت"><input className="input" value={f.type_of_activity} onChange={(e) => set("type_of_activity", e.target.value)} /></Field>
+      </div>
+      <div className="grid grid-3" style={{ marginBottom: 12 }}>
+        <Field label="تلیفون دفتر"><input className="input ltr" value={f.business_phone} onChange={(e) => set("business_phone", e.target.value)} /></Field>
+        <Field label="شماره دفتر"><input className="input ltr" value={f.office_number} onChange={(e) => set("office_number", e.target.value)} /></Field>
+        <Field label="تعداد سهام‌داران"><input className="input ltr" value={f.no_of_shareholders} onChange={(e) => set("no_of_shareholders", e.target.value)} /></Field>
+      </div>
+      <div className="grid grid-3" style={{ marginBottom: 12 }}>
+        <Field label="تاریخ ثبت تجارت"><input className="input" type="date" value={f.business_created_date} onChange={(e) => set("business_created_date", e.target.value)} /></Field>
+        <Field label="تاریخ صدور جواز تجارت"><input className="input" type="date" value={f.bussines_issue_date} onChange={(e) => set("bussines_issue_date", e.target.value)} /></Field>
+        <Field label="تاریخ ختم جواز تجارت"><input className="input" type="date" value={f.bussines_expiry_date} onChange={(e) => set("bussines_expiry_date", e.target.value)} /></Field>
+      </div>
+
+      <div className="section-title">معلومات بانکی و دسترسی</div>
+      <div className="grid grid-3" style={{ marginBottom: 12 }}>
+        <Field label="نوعیت کارت"><input className="input" value={f.card_type} onChange={(e) => set("card_type", e.target.value)} /></Field>
+        <Field label="شماره کارت"><input className="input ltr" value={f.card_number} onChange={(e) => set("card_number", e.target.value)} /></Field>
+        <Field label="وضعیت حساب"><select className="select" value={f.status || "active"} onChange={(e) => set("status", e.target.value)}><option value="active">فعال</option><option value="inactive">غیرفعال</option></select></Field>
+      </div>
       <div className="grid grid-2">
-        <Field label="نوعیت مشتری"><select className="select" value={f.is_temporary} onChange={(e) => set("is_temporary", e.target.value)}>
+        <Field label="نوعیت دائمی / موقت"><select className="select" value={f.is_temporary} onChange={(e) => set("is_temporary", e.target.value)}>
           <option value="no">دائمی</option><option value="yes">موقت</option>
         </select></Field>
         <Field label="دسترسی به استیتمنت آنلاین"><select className="select" value={f.statement_access} onChange={(e) => set("statement_access", e.target.value)}>

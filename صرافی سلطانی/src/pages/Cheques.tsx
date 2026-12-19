@@ -61,21 +61,37 @@ export default function Cheques() {
             <div className="table-wrap">
               {data.rows.length ? (
                 <table className="tbl">
-                  <thead><tr><th>تاریخ</th><th>نمبر چک</th><th>حساب</th><th className="ltr">مبلغ</th><th>ارز</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+                  <thead>
+                    <tr>
+                      <th style={{ width: 44 }}>شماره</th>
+                      <th>تاریخ</th>
+                      <th className="ltr">مبلغ</th>
+                      <th>حساب</th>
+                      <th>نمبر چک</th>
+                      <th>تفصیل</th>
+                      <th>تصویر چک</th>
+                      <th>وضعیت</th>
+                      <th>ثبت‌کننده</th>
+                      <th style={{ width: 86 }}>عملیات</th>
+                    </tr>
+                  </thead>
                   <tbody>
-                    {data.rows.map((ch) => (
+                    {data.rows.map((ch, i) => (
                       <tr key={ch.uid}>
+                        <td>{(page - 1) * 25 + i + 1}</td>
                         <td><DateText value={ch.cheque_date} /></td>
+                        <td className="ltr money">{fmt(ch.cheque_amount)} <span style={{ fontSize: 9, color: "var(--muted-2)" }}>{ch.ccy || ch.currency_name}</span></td>
+                        <td style={{ fontSize: 10.5 }}>{ch.account_name}</td>
                         <td><span className="chip gray" dir="ltr">{ch.cheque_num}</span></td>
-                        <td style={{ fontSize: 11.5 }}>{ch.account_name}</td>
-                        <td className="ltr money">{fmt(ch.cheque_amount)}</td>
-                        <td style={{ fontSize: 11 }}>{ch.ccy || ch.currency_name}</td>
+                        <td style={{ maxWidth: 240, fontSize: 10.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={ch.description || ""}>{ch.description || "—"}</td>
+                        <td>{ch.cheque_img ? <span className="chip blue">دارد</span> : "—"}</td>
                         <td>{ch.status === "passed" ? <span className="chip green">پاس‌شده</span> : ch.status === "cancelled" ? <span className="chip red">برگشتی</span> : <span className="chip amber">در جریان</span>}</td>
+                        <td style={{ fontSize: 10.5, color: "var(--muted)" }}>{ch.user_name || "—"}</td>
                         <td>
-                          <div style={{ display: "flex", gap: 3 }}>
-                            {ch.status !== "passed" && <button className="icon-x" title="پاس شد" onClick={() => change(ch, "passed")}><Check size={14} /></button>}
-                            {ch.status === "pending" && <button className="icon-x" title="برگشت" onClick={() => change(ch, "cancelled")}><X size={14} /></button>}
-                            <button className="icon-x" title="حذف" onClick={() => setDeleting(ch)}><Trash2 size={14} /></button>
+                          <div className="tbl-act">
+                            {ch.status !== "passed" && <button className="act" title="پاس شد" onClick={() => change(ch, "passed")}><Check /></button>}
+                            {ch.status === "pending" && <button className="act" title="برگشت" onClick={() => change(ch, "cancelled")}><X /></button>}
+                            <button className="act danger" title="حذف" onClick={() => setDeleting(ch)}><Trash2 /></button>
                           </div>
                         </td>
                       </tr>

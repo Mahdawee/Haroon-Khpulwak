@@ -228,9 +228,9 @@ export function parseValues(text: string, pos: number): { rows: SqlValue[][]; en
         let j = i;
         while (j < n && text[j] !== "," && text[j] !== ")") j++;
         let tok = text.slice(i, j).trim();
-        if (/^_binary$/i.test(tok)) {
-          // _binary '...' یا _binary 0x...
-          i = j;
+        if (/^_binary\b/i.test(tok)) {
+          // پیشوند _binary را رد کن تا مقدار بعدی (رشته یا 0x…) درست خوانده شود
+          i += "_binary".length;
           while (i < n && /\s/.test(text[i])) i++;
           continue;
         }
@@ -296,9 +296,11 @@ async function insertBatch(table: string, columns: string[], rows: SqlValue[][])
 }
 
 export async function importSqlDump(
-  text: string,
+  rawText: string,
   options: { replace?: boolean; onProgress?: (p: ImportProgress) => void } = {}
 ): Promise<ImportResult> {
+  // BOM فایل‌های UTF-8/UTF-16 نباید اولین CREATE/INSERT را از کار بیندازد
+  const text = rawText.replace(/^\uFEFF/, "");
   if (!text || text.length < 10) throw new Error("فایل بکاپ خالی یا ناخوانا است");
   if (!/CREATE\s+TABLE|INSERT\s+INTO/i.test(text.slice(0, 5000)) && !/INSERT\s+INTO/i.test(text.slice(0, 500000))) {
     throw new Error("این فایل یک دامپ SQL معتبر به نظر نمی‌رسد");
@@ -316,6 +318,7 @@ export async function importSqlDump(
   let importedRows = 0;
   let skipped = 0;
   let tableCount = 0;
+  const rowsByTable = new Map<string, number>();
 
   // تخمین تعداد ردیف برای نمایش درصد
   const totalRows = (text.match(/\),\(/g)?.length ?? 0) + (text.match(/\bVALUES\b/gi)?.length ?? 0);
@@ -334,10 +337,14 @@ export async function importSqlDump(
     }
   }
 
+  // کل بازیابی اتمیک است: اگر وسط کار خطای غیرمنتظره رخ دهد،
+  // داده‌های قبلی دست‌نخورده می‌مانند و «نیمه‌وارد‌شده» نمی‌شوند.
+  await db().begin();
   if (options.replace) {
     // پاک‌سازی کامل همهٔ جدول‌های سیستمی تا داده‌های نمونه با بکاپ قاطی نشوند
     for (const t of TABLES) {
-      try { await run(`DELETE FROM "${t.name}"`); } catch { /* table maybe missing */ }
+      try { await run(`DELETE FROM "${t.name}"`); }
+      catch (e: any) { errors.push(`پاک‌سازی ${t.name}: ${String(e?.message || e).slice(0, 120)}`); }
     }
     try { await run(`DELETE FROM sqlite_sequence`); } catch { /* optional */ }
   }
@@ -359,12 +366,14 @@ export async function importSqlDump(
     try {
       await insertBatch(pendingTable, pendingCols, pendingRows);
       importedRows += pendingRows.length;
+      rowsByTable.set(pendingTable, (rowsByTable.get(pendingTable) || 0) + pendingRows.length);
     } catch (e: any) {
       errors.push(`${pendingTable}: ${String(e?.message || e).slice(0, 180)}`);
     }
     pendingRows = [];
   };
 
+  try {
   for (const st of statements(text)) {
     const sql = st.sql;
     const head = sql.slice(0, 80).toUpperCase();
@@ -430,6 +439,31 @@ export async function importSqlDump(
   }
   await flush();
 
+  // راستی‌آزمایی داخل همان تراکنش: تعداد واقعی هر جدول نباید از تعداد
+  // ردیف‌های خوانده‌شده کمتر باشد. اگر کمتر بود، کل بازیابی برمی‌گردد.
+  if (options.replace) {
+    for (const [name, expected] of rowsByTable) {
+      try {
+        const row = await db().all<{ n: number }>(`SELECT COUNT(*) AS n FROM "${name}"`);
+        const actual = Number(row[0]?.n ?? 0);
+        if (actual < expected) {
+          errors.push(`${name}: فقط ${actual.toLocaleString("fa-AF")} از ${expected.toLocaleString("fa-AF")} ردیف ذخیره شد`);
+        }
+      } catch (e: any) {
+        errors.push(`${name}: راستی‌آزمایی ناموفق — ${String(e?.message || e).slice(0, 120)}`);
+      }
+    }
+  }
+  if (errors.length) {
+    throw new Error(`بازیابی ناقص بود و هیچ تغییری ذخیره نشد: ${errors[0]}`);
+  }
+  await db().commit();
+  } catch (e) {
+    try { await db().rollback(); } catch { /* noop */ }
+    try { await db().persist(); } catch { /* noop */ }
+    throw e;
+  }
+
   onProgress?.({ phase: "finalize", percent: 96, rows: importedRows, totalRows, message: "نهایی‌سازی و بازسازی ایندکس‌ها…" });
   try {
     await run("PRAGMA optimize");
@@ -451,11 +485,11 @@ export async function importSqlDump(
 export async function readSqlFile(file: File): Promise<string> {
   const buf = await file.arrayBuffer();
   const head = new Uint8Array(buf.slice(0, 4));
-  if (head[0] === 0xff && head[1] === 0xfe) return new TextDecoder("utf-16le").decode(buf);
+  if (head[0] === 0xff && head[1] === 0xfe) return new TextDecoder("utf-16le").decode(buf).replace(/^\uFEFF/, "");
   if (head[0] === 0xfe && head[1] === 0xff) {
     const swapped = new Uint8Array(buf);
     for (let i = 0; i + 1 < swapped.length; i += 2) { const t = swapped[i]; swapped[i] = swapped[i + 1]; swapped[i + 1] = t; }
-    return new TextDecoder("utf-16le").decode(swapped);
+    return new TextDecoder("utf-16le").decode(swapped).replace(/^\uFEFF/, "");
   }
-  return new TextDecoder("utf-8").decode(buf);
+  return new TextDecoder("utf-8").decode(buf).replace(/^\uFEFF/, "");
 }

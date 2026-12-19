@@ -107,8 +107,8 @@ export default function CustomerProfile() {
             </div>
           </div>
           <div className="close" style={{ marginRight: "auto", display: "flex", gap: 6 }}>
-            <button className="btn btn-sm" style={{ background: "rgba(255,255,255,.08)", color: "#f4eddd", borderColor: "rgba(255,255,255,.14)" }} onClick={() => setOpenEdit(true)}><Pencil size={14} /> ویرایش</button>
-            <button className="btn btn-sm" style={{ background: "rgba(255,255,255,.08)", color: "#f4eddd", borderColor: "rgba(255,255,255,.14)" }} onClick={() => window.print()}><Printer size={14} /> چاپ</button>
+            <button className="btn btn-sm" onClick={() => setOpenEdit(true)}><Pencil size={14} /> ویرایش</button>
+            <button className="btn btn-sm" onClick={() => window.print()}><Printer size={14} /> چاپ</button>
             <button className="btn btn-sm btn-gold" onClick={() => navigate(`/journal?new=1&account=${customer.uid}`)}><Plus size={14} /> ژورنال</button>
           </div>
         </div>

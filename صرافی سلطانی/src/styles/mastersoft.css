@@ -1,0 +1,439 @@
+/* ==================================================================
+   پوستهٔ «ماستر سافت» — بازسازی ظاهر Metronic/MasterSoft
+   این فایل بعد از app.css بارگذاری می‌شود و تمام متغیرها/اجزا را
+   به ظاهر روشن، فشرده و سبز-فیروزه‌ای برنامهٔ اصلی نزدیک می‌کند.
+   ================================================================== */
+
+:root {
+  --ink: #181c32;
+  --ink-2: #3f4254;
+  --muted: #7e8299;
+  --muted-2: #a1a5b7;
+  --paper: #f3f6f9;
+  --paper-2: #e9edf3;
+  --card: #ffffff;
+  --line: #ebedf3;
+  --line-2: #f2f4f8;
+  --sidebar: #ffffff;
+  --sidebar-2: #f7f8fa;
+  --sidebar-3: #eef1f6;
+  --gold: #1bc5bd;
+  --gold-2: #1bc5bd;
+  --gold-soft: #e6f8f7;
+  --green: #0e9f98;
+  --green-soft: #e6f8f7;
+  --red: #f64e60;
+  --red-soft: #ffe9ec;
+  --blue: #3699ff;
+  --blue-soft: #e8f3ff;
+  --amber: #ffa800;
+  --amber-soft: #fff6e0;
+  --violet: #8950fc;
+  --violet-soft: #f2ecff;
+  --radius: 6px;
+  --radius-sm: 5px;
+  --shadow: none;
+  --shadow-lg: 0 12px 40px -12px rgba(24, 28, 50, .28);
+  --font: "Vazirmatn", "DroidArabicKufiRegular", "Segoe UI", Tahoma, sans-serif;
+  --z-sidebar: 1000;
+  --z-topbar: 1100;
+  --z-scrim: 1200;
+  --z-nav: 1300;
+  --z-modal: 5000;
+  --z-drop: 7000;
+  --z-toast: 9000;
+}
+
+html, body { background: var(--paper); }
+body { color: var(--ink); font-size: 13px; line-height: 1.65; }
+h1, h2, h3, h4, h5, h6, th, label, b, strong { font-weight: 900; }
+::selection { background: #bff3f0; color: #123; }
+::-webkit-scrollbar-thumb { background: #cfd4e0; border-color: var(--paper); }
+
+/* ---------------------------------------------------------------- */
+/* Sidebar — همان منوی سفید MasterSoft                               */
+/* ---------------------------------------------------------------- */
+.sidebar {
+  background: #fff; color: var(--ink-2); border-left: 1px solid var(--line);
+  z-index: var(--z-sidebar); box-shadow: 1px 0 0 rgba(0,0,0,.01);
+}
+.sidebar-head { padding: 18px 18px 14px; border-bottom: 1px solid var(--line-2); }
+.sidebar-head b { color: var(--ink); font-size: 17px; }
+.sidebar-head span { color: var(--muted-2); font-size: 9px; letter-spacing: .3px; }
+.sidebar-branch {
+  background: var(--sidebar-2); border: 1px solid var(--line); color: var(--ink-2);
+  border-radius: 5px; margin: 12px 12px 8px; padding: 8px 10px;
+}
+.sidebar-branch .dot { background: var(--gold); box-shadow: 0 0 0 3px rgba(27,197,189,.14); }
+.sidebar-nav { padding: 0 8px 16px; }
+.nav-group { margin-top: 13px; }
+.nav-group > span {
+  color: var(--muted-2); font-size: 9.5px; letter-spacing: .4px;
+  padding: 0 10px 5px; font-weight: 700;
+}
+.nav-item {
+  color: var(--ink-2); border-radius: 4px; padding: 8px 10px; font-size: 12.5px;
+  margin-bottom: 1px; border: 0; border-right: 3px solid transparent;
+}
+.nav-item svg { color: #7e8299; opacity: .85; width: 16px; height: 16px; }
+.nav-item:hover { background: #f3f6f9; color: var(--ink); }
+.nav-item:hover svg { color: var(--gold); }
+.nav-item.active {
+  background: #e8f8f7; color: #0e9f98; border-color: transparent;
+  border-right-color: var(--gold); font-weight: 900;
+}
+.nav-item.active svg { color: var(--gold); opacity: 1; }
+.sidebar-foot { border-top: 1px solid var(--line); background: #fff; padding: 10px 12px 14px; }
+.user-chip:hover { background: var(--sidebar-2); }
+.user-chip .avatar {
+  border-radius: 4px; background: #e8f8f7; color: #0e9f98; font-size: 11px;
+  border: 1px solid #c8efec;
+}
+.user-chip b { color: var(--ink); font-size: 12px; }
+.user-chip span { color: var(--muted-2); font-size: 9.5px; }
+
+/* ---------------------------------------------------------------- */
+/* Topbar + page                                                     */
+/* ---------------------------------------------------------------- */
+.topbar {
+  height: 60px; padding: 0 22px; background: #fff; border-bottom: 1px solid var(--line);
+  backdrop-filter: none; z-index: var(--z-topbar); gap: 11px;
+}
+.topbar h2 { font-size: 16px; color: var(--ink); letter-spacing: -.2px; }
+.topbar .crumb { color: var(--muted-2); font-size: 10px; margin-top: 0; }
+.topbar-search { width: min(320px, 34vw); }
+.topbar-search input {
+  height: 34px; border-radius: 4px; border-color: var(--line); background: #f7f8fa;
+  font-size: 11.5px;
+}
+.topbar-search input:focus { background: #fff; border-color: var(--gold); box-shadow: 0 0 0 2px rgba(27,197,189,.12); }
+.topbar-search svg { top: 9px; color: var(--muted-2); }
+.topbar-search .hint { top: 7px; background: #fff; }
+.topbar-user {
+  display: flex; align-items: center; gap: 9px; padding-right: 12px; margin-right: 2px;
+  border-right: 1px solid var(--line); cursor: pointer; min-width: 0;
+}
+.topbar-user .avatar {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: #e8f8f7; color: #0e9f98; font-weight: 900; font-size: 11px;
+  border: 1px solid #c8efec;
+}
+.topbar-user b { display: block; font-size: 11.5px; line-height: 1.4; color: var(--ink); }
+.topbar-user span { display: block; font-size: 9.5px; color: var(--muted-2); }
+.icon-btn { border-radius: 4px; background: #fff; border-color: var(--line); color: var(--ink-2); }
+.icon-btn:hover { background: #f3f6f9; border-color: #dfe3ec; }
+.page { padding: 18px 22px 36px; max-width: 1640px; }
+.page-head { margin-bottom: 12px; align-items: center; }
+.page-head .title { font-size: 18px; color: var(--ink); letter-spacing: -.2px; }
+.page-head .desc { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+/* ---------------------------------------------------------------- */
+/* Buttons / inputs                                                  */
+/* ---------------------------------------------------------------- */
+.btn {
+  height: 34px; border-radius: 4px; border-color: #dfe3ec; background: #fff;
+  color: var(--ink-2); font-size: 12px; font-weight: 700; box-shadow: none;
+}
+.btn:hover { background: #f7f8fa; border-color: #d3d8e3; transform: none; }
+.btn svg { width: 15px; height: 15px; }
+.btn-primary {
+  background: var(--gold); border-color: var(--gold); color: #fff;
+  box-shadow: none;
+}
+.btn-primary:hover { background: #12aaa3; border-color: #12aaa3; color: #fff; }
+.btn-gold { background: #ffb822; border-color: #ffb822; color: #fff; }
+.btn-gold:hover { background: #f0a900; border-color: #f0a900; color: #fff; }
+.btn-danger { background: #fff; border-color: #ffd3d8; color: var(--red); }
+.btn-danger:hover { background: var(--red-soft); }
+.btn-ghost { background: transparent; border-color: transparent; }
+.btn-ghost:hover { background: #f3f6f9; }
+.btn-sm { height: 28px; padding: 0 9px; font-size: 11px; border-radius: 4px; }
+.btn-lg { height: 42px; border-radius: 4px; }
+
+.field > label, .field-label { font-size: 11.5px; color: #3f4254; margin-bottom: 3px; font-weight: 900; }
+.input, .select, textarea.input {
+  height: 35px; border-radius: 4px; border: 1px solid #d9dde7; background: #fff;
+  font-size: 12px; padding: 0 9px; color: var(--ink);
+}
+textarea.input { min-height: 70px; }
+.input:focus, .select:focus, textarea.input:focus {
+  border-color: var(--gold); box-shadow: 0 0 0 2px rgba(27,197,189,.15); background: #fff;
+}
+.input::placeholder { color: #b3b8c8; }
+.select { padding-left: 26px; background-position: left 8px center; }
+
+.seg { border-radius: 4px; background: #eef1f6; padding: 2px; }
+.seg button { height: 28px; border-radius: 3px; font-size: 11px; }
+.seg button.active { background: #fff; color: #0e9f98; }
+
+/* ---------------------------------------------------------------- */
+/* Cards / stats                                                     */
+/* ---------------------------------------------------------------- */
+.card { border-radius: 6px; border-color: var(--line); box-shadow: none; background: #fff; }
+.card-head { padding: 12px 15px; border-bottom: 1px solid var(--line); background: #fff; }
+.card-head h3 { font-size: 13px; }
+.card-head .sub { font-size: 9.5px; }
+.card-body { padding: 15px; }
+.card-foot { padding: 10px 15px; }
+
+.stat {
+  border-radius: 6px; border-color: var(--line); box-shadow: none; padding: 14px 15px;
+  background: #fff; border-right: 3px solid var(--gold);
+}
+.stat .label { color: var(--muted); font-size: 10.5px; }
+.stat .value { font-size: 21px; color: var(--ink); letter-spacing: -.5px; margin-top: 4px; }
+.stat .value small { font-size: 10px; }
+.stat .foot { font-size: 9.5px; color: var(--muted-2); margin-top: 4px; }
+.stat .icon {
+  width: 32px; height: 32px; border-radius: 4px; background: var(--gold-soft);
+  color: var(--gold); left: 12px; top: 12px;
+}
+.stat.hero { background: #fff; color: var(--ink); border-color: var(--line); border-right-color: var(--green); }
+.stat.hero .label { color: var(--muted); }
+.stat.hero .foot { color: var(--muted-2); }
+.stat.hero .icon { background: #e6f8f7; color: var(--green); }
+.stat.hero .value { color: var(--ink); }
+.stat.hero .value small { color: var(--muted-2); }
+
+/* ---------------------------------------------------------------- */
+/* Tables — هدر سبز MasterSoft و ردیف‌های فشرده                      */
+/* ---------------------------------------------------------------- */
+.table-wrap {
+  width: 100%; overflow: auto; background: #fff;
+  border-radius: 0 0 6px 6px; position: relative;
+}
+table.tbl {
+  width: 100%; border-collapse: separate; border-spacing: 0; font-size: 11.5px;
+  color: var(--ink-2);
+}
+table.tbl th {
+  background: #1bc5bd; color: #fff; font-size: 11px; font-weight: 900;
+  padding: 7px 8px; text-align: right; white-space: nowrap;
+  border-bottom: 0; border-left: 1px solid rgba(255,255,255,.18);
+  position: sticky; top: 0; z-index: 5; text-shadow: none;
+}
+table.tbl th:last-child { border-left: 0; }
+table.tbl td {
+  padding: 5px 8px; border-bottom: 1px solid var(--line-2); vertical-align: middle;
+  background: #fff; line-height: 1.55;
+}
+table.tbl tbody tr:nth-child(even) td { background: #fbfcfe; }
+table.tbl tbody tr:hover td { background: #f2fbfa; }
+table.tbl tbody tr:last-child td { border-bottom: 0; }
+table.tbl tfoot td { background: #f7f8fa; border-top: 1px solid var(--line); font-size: 11px; padding: 7px 8px; color: var(--ink); }
+table.tbl td.ltr, table.tbl th.ltr { text-align: left; direction: ltr; }
+table.tbl .money { font-weight: 700; }
+table.tbl th:first-child, table.tbl td:first-child { text-align: center; }
+.tbl-wrap-border { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+
+.toolbar {
+  background: #fff; border-bottom: 1px solid var(--line); border-radius: 6px 6px 0 0;
+  padding: 9px 12px; gap: 7px;
+}
+.toolbar .input, .toolbar .select { height: 32px; font-size: 11px; }
+.chip { height: 21px; padding: 0 7px; border-radius: 3px; font-size: 9.5px; font-weight: 700; }
+.chip.green { background: #e6f8f7; color: #0e9f98; }
+.chip.red { background: #ffe9ec; color: #f64e60; }
+.chip.amber { background: #fff6e0; color: #b8860b; }
+.chip.blue { background: #e8f3ff; color: #3699ff; }
+.chip.violet { background: #f2ecff; color: #8950fc; }
+.chip.gray { background: #f3f6f9; color: #7e8299; }
+.chip.gold { background: #e6f8f7; color: #0e9f98; }
+.avatar-sm { width: 27px; height: 27px; border-radius: 4px; font-size: 9.5px; }
+.cust-cell b { font-size: 11.5px; }
+.cust-cell span { font-size: 9.5px; }
+.pagination { padding: 8px 12px; font-size: 10.5px; border-top: 1px solid var(--line); }
+.pagination button { width: 27px; height: 27px; border-radius: 3px; }
+.pagination button.active { background: var(--gold); border-color: var(--gold); color: #fff; }
+.table-empty { padding: 34px 16px; }
+
+/* دکمهٔ عملیات کوچک شبیه MasterSoft */
+.tbl-act { display: inline-flex; align-items: center; gap: 3px; }
+.act, .tbl-act .act {
+  width: 24px; height: 24px; border: 0; border-radius: 3px; display: inline-grid;
+  place-items: center; background: #f3f6f9; color: #7e8299; padding: 0;
+}
+.act:hover, .tbl-act .act:hover { background: #e8f8f7; color: #0e9f98; }
+.act.danger:hover, .tbl-act .act.danger:hover { background: #ffe9ec; color: #f64e60; }
+.act svg, .tbl-act .act svg { width: 12px; height: 12px; }
+
+/* ---------------------------------------------------------------- */
+/* Modal — پاپ‌آپ تمیز MasterSoft، لایهٔ بسیار بالا                   */
+/* ---------------------------------------------------------------- */
+.overlay {
+  background: rgba(24, 28, 50, .46); backdrop-filter: none;
+  z-index: var(--z-modal); padding: 16px;
+}
+.modal {
+  border-radius: 8px; border: 0; box-shadow: 0 18px 60px -12px rgba(24,28,50,.4);
+  background: #fff; position: relative; z-index: 1;
+}
+.modal-head {
+  padding: 13px 18px; background: #fff; border-bottom: 1px solid var(--line);
+  border-radius: 8px 8px 0 0;
+}
+.modal-head h3 { font-size: 14px; color: var(--ink); }
+.modal-head .sub { font-size: 9.5px; color: var(--muted-2); }
+.modal-head .close {
+  width: 30px; height: 30px; border-radius: 50%; background: #f3f6f9;
+  border: 0; color: var(--muted);
+}
+.modal-head .close:hover { background: #ffe9ec; color: var(--red); }
+.modal-body { padding: 16px 18px; overflow: auto; position: relative; }
+.modal-foot {
+  padding: 11px 18px; background: #f7f8fa; border-top: 1px solid var(--line);
+  border-radius: 0 0 8px 8px;
+}
+.section-title { font-size: 11px; color: #0e9f98; margin: 2px 0 9px; }
+.section-title::after { background: var(--line); }
+
+/* پنل بازشوی انتخاب مشتری — بالاتر از همه و خارج از overflow مودال */
+.drop-panel {
+  position: fixed; z-index: var(--z-drop); background: #fff; border: 1px solid var(--line);
+  border-radius: 5px; box-shadow: 0 12px 34px -10px rgba(24,28,50,.28);
+  max-height: 250px; overflow: auto; padding: 3px;
+}
+.drop-panel .cust-cell { padding: 6px 7px; border-radius: 4px; cursor: pointer; }
+.drop-panel .cust-cell:hover { background: #e8f8f7; }
+.drop-empty { padding: 12px; font-size: 11px; color: var(--muted-2); text-align: center; }
+
+/* ---------------------------------------------------------------- */
+/* Misc                                                              */
+/* ---------------------------------------------------------------- */
+.notice { border-radius: 4px; font-size: 11px; padding: 10px 12px; }
+.notice.info { background: #e8f3ff; border-color: #cfe6ff; color: #1d5f9e; }
+.notice.warn { background: #fff6e0; border-color: #ffe7ad; color: #8a6400; }
+.notice.danger { background: #ffe9ec; border-color: #ffd0d6; color: #a32432; }
+.notice.ok { background: #e6f8f7; border-color: #c8efec; color: #0e7a74; }
+.toasts { z-index: var(--z-toast); }
+.toast { background: #1e1e2d; border-radius: 4px; font-size: 11.5px; border: 0; }
+.toast.error { background: #a32432; }
+.toast svg { color: #1bc5bd; }
+.tabs { border-bottom: 1px solid var(--line); margin-bottom: 12px; gap: 0; }
+.tabs button { padding: 8px 13px; font-size: 11.5px; color: var(--muted); font-weight: 700; }
+.tabs button.active { color: #0e9f98; border-bottom-color: #1bc5bd; font-weight: 900; }
+.rate-pill { border-radius: 4px; padding: 8px 10px; background: #fff; }
+.rate-pill .ccy { border-radius: 4px; background: #e8f8f7; color: #0e9f98; }
+.quick { border-radius: 4px; background: #fff; }
+.quick:hover { border-color: #c8efec; background: #f4fcfb; transform: none; }
+.quick svg { color: #1bc5bd; }
+.bars .bar i { background: #b5eae7; border-radius: 2px 2px 0 0; }
+.bars .bar.b i { background: #1bc5bd; }
+.list-activity .dot { border-radius: 4px; background: #f3f6f9; }
+.rows-editor { border-radius: 4px; }
+.rows-editor .head { background: #f7f8fa; }
+.rows-editor .row { background: #fff; }
+.section-title { font-weight: 900; }
+.spinner { border-top-color: #1bc5bd; }
+.spinner.light { border-top-color: #fff; }
+
+/* کارت مشتری: سفید و شبیه پنل بیلانس MasterSoft (بدون هیروی تیره) */
+.customer-hero {
+  background: #fff; color: var(--ink); border: 1px solid var(--line);
+  border-radius: 6px; padding: 16px 18px; box-shadow: none;
+}
+.customer-hero::after { display: none; }
+.customer-hero .avatar {
+  border-radius: 4px; background: #e8f8f7; color: #0e9f98; font-size: 16px;
+  border: 1px solid #c8efec;
+}
+.customer-hero h2 { color: var(--ink); font-size: 17px; }
+.customer-hero .meta { color: var(--muted); }
+.customer-hero .balances {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px; margin-top: 14px;
+}
+.customer-hero .balances > div {
+  border: 3px solid #111; border-radius: 3px; padding: 8px 10px; background: #fff;
+}
+.customer-hero .balances div span { color: #e11d48; font-size: 10.5px; font-weight: 900; }
+.customer-hero .balances div b { color: var(--ink); font-size: 16px; }
+.customer-hero .balances div b.pos { color: #e11d48; }
+.customer-hero .balances div b.neg { color: #0e9f98; }
+.customer-hero .top .btn {
+  background: #fff !important; color: var(--ink-2) !important; border-color: #dfe3ec !important;
+}
+.customer-hero .top .btn-gold { background: #1bc5bd !important; color: #fff !important; border-color: #1bc5bd !important; }
+
+/* Login — روشن و ساده مثل پنل MasterSoft */
+.login { background: #fff; grid-template-columns: 1fr 1fr; }
+.login-art {
+  background: linear-gradient(145deg, #0e7a74, #12aaa3 55%, #1bc5bd);
+  color: #fff;
+}
+.login-art::after { opacity: .5; }
+.login-hero .eyebrow, .login-stats div b { color: #d9fffc; }
+.login-hero h1 { color: #fff; }
+.login-hero p { color: #e6fffd; }
+.login-stats div span, .login-art .brandline span { color: #d1f8f5; }
+.login-form-wrap { background: #f3f6f9; }
+.login-card { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 30px 28px; box-shadow: 0 10px 34px -18px rgba(24,28,50,.25); }
+.login-card h2 { font-size: 22px; }
+.login-note { background: #fff6e0; border-color: #ffe7ad; color: #8a6400; border-radius: 4px; }
+.login-error { border-radius: 4px; }
+
+/* ---------------------------------------------------------------- */
+/* Responsive / z-index fixes                                         */
+/* ---------------------------------------------------------------- */
+@media (max-width: 1024px) {
+  .sidebar { z-index: var(--z-nav); box-shadow: -14px 0 40px rgba(24,28,50,.2); }
+  .mobile-scrim { z-index: var(--z-scrim); background: rgba(24,28,50,.38); }
+  .topbar { z-index: var(--z-topbar); }
+  .topbar-user { display: none; }
+}
+@media (max-width: 720px) {
+  .login-form-wrap { background: #f3f6f9; }
+  .login-card { border: 0; box-shadow: none; padding: 22px 18px; }
+  .bottom-nav {
+    background: #fff; border-top: 1px solid var(--line); z-index: 1150; height: 58px;
+  }
+  .bottom-nav a { color: var(--muted); }
+  .bottom-nav a.active { color: #0e9f98; background: #e8f8f7; }
+  .page-head .title { font-size: 16px; }
+  .stat .value { font-size: 18px; }
+  .stat { padding: 11px 12px; }
+  table.tbl { font-size: 11px; }
+  table.tbl th { font-size: 10.5px; padding: 6px 7px; }
+  table.tbl td { padding: 5px 7px; }
+}
+@media print {
+  .sidebar, .topbar, .bottom-nav { display: none !important; }
+  body { background: #fff; }
+  .page { padding: 0; }
+  table.tbl th { background: #1bc5bd !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* جدول‌های بیلانس MasterSoft: هدر سرمه‌ای تیره */
+table.tbl.balance th { background: #181c32 !important; border-left-color: rgba(255,255,255,.08); }
+table.tbl.balance tbody td { font-size: 12px; }
+table.tbl.balance tfoot td { background: #f7f8fa; font-weight: 900; }
+
+/* اصلاحات دکمهٔ کاربر و لایه‌ها */
+.topbar-user { border: 0; background: transparent; font-family: inherit; padding-top: 0; padding-bottom: 0; }
+.topbar-user span span { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1280px) {
+  .topbar-user > span:last-child { display: none; }
+  .topbar-search { width: 220px; }
+}
+
+/* فونت اصلی MasterSoft — Droid Arabic Kufi */
+@font-face {
+  font-family: "DroidArabicKufi";
+  src: url("/fonts/droid-arabic-kufi.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+:root { --font: "DroidArabicKufi", "Vazirmatn", "DroidArabicKufiRegular", Tahoma, sans-serif; }
+body, button, input, select, textarea { font-family: var(--font); font-synthesis: weight; }
+body { font-size: 13px; }
+h1, h2, h3, h4, h5, h6, th, label, b, strong, .btn, .nav-item, .chip { font-weight: 900; }
+
+/* صفحهٔ بارگذاری روشن */
+.boot { background: #f3f6f9; color: var(--ink); z-index: 10000; }
+.boot h1 { color: var(--ink); }
+.boot p, .boot-msg { color: var(--muted); }
+.boot-bar { background: #e4e8ef; }
+.boot-bar i { background: #1bc5bd; }
+.boot-error { background: #ffe9ec; border-color: #ffd0d6; color: #a32432; }
+.login-art::after { display: none; }

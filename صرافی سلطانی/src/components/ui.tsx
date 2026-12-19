@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, Inbox, Info,
@@ -260,38 +260,64 @@ export function CustomerPicker({
 }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
+  const [box, setBox] = useState<{ top?: number; bottom?: number; left: number; width: number } | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const selected = customers.find((c) => c.uid === value);
   useEffect(() => {
     if (selected) setQ(selected.name_full || `${selected.firstname ?? ""} ${selected.lastname ?? ""}`.trim());
     else if (!value) setQ("");
   }, [value, selected]);
+
+  // فهرست در body و با position:fixed رندر می‌شود تا داخل مودال/جدول
+  // بریده نشود و همیشه بالاتر از پنل‌های دیگر دیده شود.
+  const place = useCallback(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const below = window.innerHeight - r.bottom;
+    const up = below < 220 && r.top > below;
+    setBox({
+      ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
+      left: Math.max(6, Math.min(r.left, window.innerWidth - Math.max(r.width, 250) - 6)),
+      width: Math.max(r.width, 250),
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    place();
+    const fn = () => place();
+    window.addEventListener("resize", fn);
+    window.addEventListener("scroll", fn, true);
+    return () => { window.removeEventListener("resize", fn); window.removeEventListener("scroll", fn, true); };
+  }, [open, place]);
+
   const filtered = customers.filter((c) => {
     const label = (c.name_full || `${c.firstname ?? ""} ${c.lastname ?? ""}`).toLowerCase();
     return label.includes(q.toLowerCase()) || String(c.account ?? "").includes(q);
   }).slice(0, 40);
+
   return (
-    <div style={{ position: "relative" }}>
+    <div>
       <input
+        ref={inputRef}
         className="input" value={q} autoFocus={autoFocus}
         placeholder={placeholder}
+        aria-expanded={open}
         onChange={(e) => { setQ(e.target.value); setOpen(true); if (!e.target.value && allowEmpty) onChange(""); }}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 160)}
       />
-      {open && (
-        <div style={{
-          position: "absolute", top: "calc(100% + 4px)", right: 0, left: 0, zIndex: 60,
-          background: "#fffdf8", border: "1px solid var(--line)", borderRadius: 11,
-          boxShadow: "var(--shadow-lg)", maxHeight: 240, overflow: "auto", padding: 4,
-        }}>
-          {allowEmpty && <div className="cust-cell" style={{ padding: "7px 8px", borderRadius: 8, cursor: "pointer" }} onMouseDown={() => { onChange(""); setOpen(false); }}>
+      {open && box && createPortal(
+        <div className="drop-panel" style={{ ...box }} onMouseDown={(e) => e.preventDefault()}>
+          {allowEmpty && <div className="cust-cell" onMouseDown={() => { onChange(""); setOpen(false); }}>
             <span className="avatar-sm" style={{ background: "var(--muted-2)" }}>—</span>
             <b>بدون حساب / نقد</b>
           </div>}
           {filtered.map((c) => {
             const name = c.name_full || `${c.firstname ?? ""} ${c.lastname ?? ""}`.trim();
             return (
-              <div key={c.uid} className="cust-cell" style={{ padding: "7px 8px", borderRadius: 8, cursor: "pointer" }}
+              <div key={c.uid} className="cust-cell"
                 onMouseDown={() => { onChange(c.uid, c); setOpen(false); }}>
                 <span className="avatar-sm" style={{ background: colorFor(name) }}>{initials(name)}</span>
                 <div style={{ minWidth: 0 }}>
@@ -301,8 +327,9 @@ export function CustomerPicker({
               </div>
             );
           })}
-          {!filtered.length && <div style={{ padding: 12, fontSize: 11, color: "var(--muted-2)" }}>مشتری پیدا نشد</div>}
-        </div>
+          {!filtered.length && <div className="drop-empty">مشتری پیدا نشد</div>}
+        </div>,
+        document.body
       )}
     </div>
   );
@@ -314,12 +341,12 @@ export function CustomerPicker({
 export function Logo({ size = 40 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      <rect width="64" height="64" rx="15" fill="#0b1f1c" />
-      <rect x="1" y="1" width="62" height="62" rx="14" stroke="#c8a45c" strokeOpacity=".35" />
-      <path d="M17 44c0-9.5 6.7-15 15-15s15 5.5 15 15" stroke="#d6b26a" strokeWidth="3.4" strokeLinecap="round" />
-      <path d="M22 24h20M22 17h20" stroke="#f4ead6" strokeWidth="3.4" strokeLinecap="round" />
-      <path d="M32 44v10" stroke="#d6b26a" strokeWidth="3.4" strokeLinecap="round" />
-      <circle cx="32" cy="32" r="2.3" fill="#f4ead6" />
+      <rect width="64" height="64" rx="12" fill="#181c32" />
+      <rect x="1" y="1" width="62" height="62" rx="11" stroke="#1bc5bd" strokeOpacity=".75" />
+      <path d="M17 44c0-9.5 6.7-15 15-15s15 5.5 15 15" stroke="#1bc5bd" strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M22 24h20M22 17h20" stroke="#ffffff" strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M32 44v10" stroke="#1bc5bd" strokeWidth="3.4" strokeLinecap="round" />
+      <circle cx="32" cy="32" r="2.3" fill="#ffffff" />
     </svg>
   );
 }

@@ -77,7 +77,7 @@ export async function getCompany(): Promise<{ uid: string; name: string; branchI
   let uidv = "";
   if (branchId) uidv = String((await scalar<string>(`SELECT company_account FROM branches WHERE uid=? LIMIT 1`, [branchId])) ?? "");
   if (!uidv) {
-    uidv = String((await scalar<string>(`SELECT uid FROM customers WHERE built_in='yes' AND is_customer='yes' ORDER BY id LIMIT 1`)) ?? "");
+    uidv = String((await scalar<string>(`SELECT uid FROM customers WHERE built_in='yes' AND COALESCE(is_safe_equalance,'no')<>'yes' ORDER BY id LIMIT 1`)) ?? "");
   }
   if (!uidv) {
     uidv = String((await scalar<string>(`SELECT uid FROM customers WHERE is_safe_equalance='yes' LIMIT 1`)) ?? "");

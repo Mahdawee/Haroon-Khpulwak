@@ -80,7 +80,7 @@ export async function dashboardData() {
     pendingRec, pendingTx, pendingCheque,
     recentJournal, activity, monthCounts, rates,
   ] = await Promise.all([
-    scalar<number>(`SELECT COUNT(*) FROM customers WHERE COALESCE(is_customer,'yes')<>'no'`).then((v) => Number(v ?? 0)),
+    scalar<number>(`SELECT COUNT(*) FROM customers`).then((v) => Number(v ?? 0)),
     scalar<number>(`SELECT COUNT(*) FROM journal`).then((v) => Number(v ?? 0)),
     scalar<number>(`SELECT COUNT(*) FROM sent_hawala`).then((v) => Number(v ?? 0)),
     scalar<number>(`SELECT COUNT(*) FROM recieved_hawala`).then((v) => Number(v ?? 0)),
@@ -203,7 +203,9 @@ export async function hawalaList(kind: "sent" | "rec", opts: {
 export async function customerList(opts: { q?: string; type?: string; page?: number; pageSize?: number }) {
   const page = opts.page ?? 1;
   const pageSize = opts.pageSize ?? 25;
-  const where: string[] = ["COALESCE(c.is_customer,'yes') <> 'no'"];
+  // در دامپ MasterSoft همهٔ ۴۴۹ حساب در جدول customers هستند؛ پرچم is_customer
+  // فقط دسترسی پورتال مشتری را نشان می‌دهد، نه حساب بودن را.
+  const where: string[] = ["1=1"];
   const params: any[] = [];
   if (opts.q) {
     const like = `%${opts.q}%`;
@@ -220,16 +222,21 @@ export async function customerList(opts: { q?: string; type?: string; page?: num
   );
   const cs = await currencies();
   const cmap = new Map(cs.map((c) => [c.uid, c]));
-  const withBalances = [];
-  for (const r of rows) {
-    const balances = await all<any>(
-      `SELECT currency, SUM(CAST(debit AS REAL))-SUM(CAST(credit AS REAL)) AS net
-       FROM statement WHERE customer=? GROUP BY currency`, [r.uid]
+  // همهٔ مانده‌های صفحهٔ جاری را با یک کوئری می‌گیریم (نه یک کوئری برای هر مشتری)
+  const byCustomer = new Map<string, number>();
+  if (rows.length) {
+    const marks = rows.map(() => "?").join(",");
+    const groups = await all<any>(
+      `SELECT customer, currency, SUM(CAST(debit AS REAL))-SUM(CAST(credit AS REAL)) AS net
+       FROM statement WHERE customer IN (${marks}) GROUP BY customer, currency`,
+      rows.map((r) => r.uid)
     );
-    let usd = 0;
-    for (const b of balances) usd += toUsd(toNum(b.net), cmap.get(String(b.currency)));
-    withBalances.push({ ...r, balance_usd: usd });
+    for (const b of groups) {
+      const usd = toUsd(toNum(b.net), cmap.get(String(b.currency)));
+      byCustomer.set(String(b.customer), (byCustomer.get(String(b.customer)) || 0) + usd);
+    }
   }
+  const withBalances = rows.map((r) => ({ ...r, balance_usd: byCustomer.get(String(r.uid)) || 0 }));
   return { rows: withBalances, total, pages: Math.max(1, Math.ceil(total / pageSize)) };
 }
 

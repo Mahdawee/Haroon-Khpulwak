@@ -69,33 +69,56 @@ export default function SentHawala() {
                 <table className="tbl">
                   <thead>
                     <tr>
-                      <th>تاریخ</th><th>نمبر</th><th>فرستنده → گیرنده</th><th>از حساب</th><th>به حساب</th>
-                      <th className="ltr">مبلغ ارسال</th><th className="ltr">مبلغ دریافت</th><th className="ltr">کمیشن</th><th>وضعیت</th><th style={{ width: 70 }}>عملیات</th>
+                      <th style={{ width: 42 }}>#</th>
+                      <th>تاریخ</th>
+                      <th>فرستنده</th>
+                      <th>گیرنده</th>
+                      <th>ولایت</th>
+                      <th>از حساب</th>
+                      <th>به حساب</th>
+                      <th>نمبر حواله</th>
+                      <th className="ltr">مبلغ</th>
+                      <th className="ltr">نرخ</th>
+                      <th className="ltr">مبلغ تبادله</th>
+                      <th className="ltr">کمیشن</th>
+                      <th className="ltr">کمیشن برد</th>
+                      <th>تفصیل</th>
+                      <th>سند</th>
+                      <th>معلومات</th>
+                      <th>وضعیت</th>
+                      <th>ثبت‌کننده</th>
+                      <th style={{ width: 58 }}>عملیات</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {data.rows.map((h) => (
+                    {data.rows.map((h, i) => (
                       <tr key={h.uid}>
+                        <td>{(page - 1) * 25 + i + 1}</td>
                         <td><DateText value={h.hawala_date} /></td>
+                        <td style={{ fontWeight: 700 }}>{h.sender_name || "—"}</td>
+                        <td>{h.reciever_name || "—"}</td>
+                        <td>{h.province || "—"}</td>
+                        <td style={{ fontSize: 10.5 }}>{h.from_account_name || (h.hawala_type === "sent_hawala_cash" ? "صندوق شرکت" : "—")}</td>
+                        <td style={{ fontSize: 10.5 }}>{h.to_account_name || "—"}</td>
                         <td><span className="chip gray" dir="ltr">{h.hawala_num}</span></td>
-                        <td>
-                          <div style={{ fontSize: 11.5, fontWeight: 700 }}>{h.sender_name || "—"}</div>
-                          <div style={{ fontSize: 10, color: "var(--muted-2)" }}>← {h.reciever_name || "—"}</div>
-                        </td>
-                        <td style={{ fontSize: 11 }}>{h.from_account_name || (h.hawala_type === "sent_hawala_cash" ? "صندوق شرکت" : "—")}</td>
-                        <td style={{ fontSize: 11 }}>{h.to_account_name || "—"}</td>
                         <td className="ltr money">{fmt(h.send_amount)} <span style={{ fontSize: 9, color: "var(--muted-2)" }}>{h.send_ccy}</span></td>
+                        <td className="ltr">{h.rate ? fmt(h.rate, 4) : "—"}</td>
                         <td className="ltr">{fmt(h.recieved_amount)} <span style={{ fontSize: 9, color: "var(--muted-2)" }}>{h.rec_ccy}</span></td>
-                        <td className="ltr" style={{ color: "var(--gold)" }}>{fmt(h.credit_commission)}</td>
+                        <td className="ltr" style={{ color: "var(--green)" }}>{fmt(h.credit_commission)}</td>
+                        <td className="ltr" style={{ color: "var(--red)" }}>{fmt(h.debit_commission)}</td>
+                        <td style={{ maxWidth: 190, fontSize: 10.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={h.description || ""}>{h.description || "—"}</td>
+                        <td>{h.hawala_doc ? <span className="chip blue">دارد</span> : "—"}</td>
+                        <td style={{ fontSize: 10 }}>{h.sender_info_mobile || h.status_details || "—"}</td>
                         <td>
                           {h.status === "passed" ? <span className="chip green">پاس‌شده</span>
                             : h.status === "cancelled" ? <span className="chip red">لغو</span>
                               : <span className="chip amber">در انتظار</span>}
                         </td>
+                        <td style={{ fontSize: 10.5, color: "var(--muted)" }}>{h.user_name || "—"}</td>
                         <td>
-                          <div style={{ display: "flex", gap: 3 }}>
-                            <button className="icon-x" onClick={() => setSelected(h)}><Eye size={14} /></button>
-                            <button className="icon-x" onClick={() => setDeleting(h)}><Trash2 size={14} /></button>
+                          <div className="tbl-act">
+                            <button className="act" title="مشاهده" onClick={() => setSelected(h)}><Eye /></button>
+                            <button className="act danger" title="حذف" onClick={() => setDeleting(h)}><Trash2 /></button>
                           </div>
                         </td>
                       </tr>

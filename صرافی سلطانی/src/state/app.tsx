@@ -60,13 +60,12 @@ export async function loadCustomersForPicker(limit = 5000): Promise<any[]> {
     `SELECT uid, firstname, lastname, account, type, is_safe_equalance, built_in,
             TRIM(COALESCE(firstname,'') || ' ' || COALESCE(lastname,'')) AS name_full
      FROM customers
-     WHERE COALESCE(is_customer,'yes') <> 'no'
      ORDER BY (built_in='yes') DESC, id DESC LIMIT ?`,
     [limit]
   );
   const typeLabel: Record<string, string> = {
-    general: "مشتری", bank: "بانک", sarafi: "صرافی", rep: "نمایندگی",
-    employee: "کارمند", expense: "مصرف", company: "شرکت",
+    general: "مشتری", customer: "مشتری", bank: "بانک", sarafi: "صرافی", sarafy: "صرافی",
+    branch: "شعبه", rep: "نمایندگی", employee: "کارمند", expense: "مصرف", company: "شرکت",
   };
   return rows.map((r) => ({
     ...r,
