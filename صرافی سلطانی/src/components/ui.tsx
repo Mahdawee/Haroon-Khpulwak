@@ -264,9 +264,14 @@ export function CustomerPicker({
   const [box, setBox] = useState<{ top?: number; bottom?: number; left: number; width: number } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const selected = customers.find((c) => c.uid === value);
+  const labelOf = (c: any) => {
+    const name = c?.name_full || `${c?.firstname ?? ""} ${c?.lastname ?? ""}`.trim();
+    return `${c?.account != null && c?.account !== "" ? `${c.account} — ` : ""}${name || "(بی‌نام)"}`;
+  };
   useEffect(() => {
-    if (selected) setQ(selected.name_full || `${selected.firstname ?? ""} ${selected.lastname ?? ""}`.trim());
+    if (selected) setQ(labelOf(selected));
     else if (!value) setQ("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, selected]);
 
   // فهرست در body و با position:fixed رندر می‌شود تا داخل مودال/جدول
@@ -293,21 +298,23 @@ export function CustomerPicker({
     return () => { window.removeEventListener("resize", fn); window.removeEventListener("scroll", fn, true); };
   }, [open, place]);
 
+  const needle = q.trim().toLowerCase();
   const filtered = customers.filter((c) => {
+    if (!needle) return true;
     const label = (c.name_full || `${c.firstname ?? ""} ${c.lastname ?? ""}`).toLowerCase();
-    return label.includes(q.toLowerCase()) || String(c.account ?? "").includes(q);
-  }).slice(0, 40);
+    return label.includes(needle) || String(c.account ?? "").toLowerCase().includes(needle);
+  }).slice(0, 50);
 
   return (
     <div>
       <input
         ref={inputRef}
-        className="input" value={q} autoFocus={autoFocus}
+        className="input select2-input" value={q} autoFocus={autoFocus}
         placeholder={placeholder}
         aria-expanded={open}
         onChange={(e) => { setQ(e.target.value); setOpen(true); if (!e.target.value && allowEmpty) onChange(""); }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 160)}
+        onFocus={() => { setOpen(true); if (selected) setQ(""); }}
+        onBlur={() => setTimeout(() => { setOpen(false); setQ(selected ? labelOf(selected) : ""); }, 160)}
       />
       {open && box && createPortal(
         <div className="drop-panel" style={{ ...box }} onMouseDown={(e) => e.preventDefault()}>
@@ -321,9 +328,12 @@ export function CustomerPicker({
               <div key={c.uid} className="cust-cell"
                 onMouseDown={() => { onChange(c.uid, c); setOpen(false); }}>
                 <span className="avatar-sm" style={{ background: colorFor(name) }}>{initials(name)}</span>
-                <div style={{ minWidth: 0 }}>
-                  <b>{name || "(بی‌نام)"}</b>
-                  <span>{c.type_label || c.type || "مشتری"} {c.account ? `· ${c.account}` : ""}</span>
+                <div style={{ minWidth: 0, display: "flex", alignItems: "center", gap: 8 }}>
+                  {c.account != null && c.account !== "" && <span className="select2-acc" dir="ltr">{c.account}</span>}
+                  <div style={{ minWidth: 0 }}>
+                    <b>{name || "(بی‌نام)"}</b>
+                    <span>{c.type_label || c.type || "مشتری"}</span>
+                  </div>
                 </div>
               </div>
             );

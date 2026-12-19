@@ -72,7 +72,9 @@ it("صفحهٔ اصلی و داشبورد رندر می‌شود", async () => {
 it("همهٔ صفحات بدون خطا باز می‌شوند", async () => {
   const routes = ["#/journal", "#/sent", "#/received", "#/exchange", "#/transactions", "#/customers", "#/customers/new",
     "#/cheques", "#/expenses", "#/accounts", "#/currencies", "#/branches", "#/users", "#/activity",
-    "#/roznamcha", "#/reports", "#/settings"];
+    "#/roznamcha", "#/reports", "#/settings",
+    "#/reports?tab=statement", "#/reports?tab=dollar", "#/reports?tab=branches",
+    "#/reports?tab=mashkok", "#/reports?tab=hawala", "#/reports?tab=daily"];
   for (const r of routes) {
     await go(r);
     const txt = document.body.textContent || "";

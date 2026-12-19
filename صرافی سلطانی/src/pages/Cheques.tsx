@@ -116,15 +116,15 @@ export default function Cheques() {
 function ChequeModal({ open, onClose, currencies, customers, onSaved }: any) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [f, setF] = useState<any>({ date: todaySql(), num: "", account: "", currency: currencies[0]?.uid || "", amount: "", description: "", status: "pending" });
+  const [f, setF] = useState<any>({ date: todaySql(), num: "", account: "", currency: currencies[0]?.uid || "", amount: "", description: "", status: "pending", img: "", });
   const set = (k: string, v: any) => setF((x: any) => ({ ...x, [k]: v }));
-  useEffect(() => { if (open) setF((x: any) => ({ ...x, date: todaySql(), num: "", account: "", amount: "", description: "" })); }, [open]);
+  useEffect(() => { if (open) setF((x: any) => ({ ...x, date: todaySql(), num: "", account: "", amount: "", description: "", img: "" })); }, [open]);
 
   async function submit() {
     if (!f.account || !f.amount) { toast.push("حساب و مبلغ ضروری است", "error"); return; }
     setBusy(true);
     try {
-      await createCheque({ date: f.date, num: f.num, account: f.account, currency: f.currency, amount: num(f.amount), description: f.description, status: f.status });
+      await createCheque({ date: f.date, num: f.num, account: f.account, currency: f.currency, amount: num(f.amount), description: f.description, status: f.status, img: f.img });
       toast.push("چک ثبت شد"); onSaved(); onClose();
     } catch (e: any) { toast.push(String(e?.message || e), "error"); } finally { setBusy(false); }
   }
@@ -134,19 +134,25 @@ function ChequeModal({ open, onClose, currencies, customers, onSaved }: any) {
       footer={<><button className="btn btn-primary" disabled={busy} onClick={submit}>{busy ? <span className="spinner light" /> : <CreditCard size={15} />} ثبت چک</button><button className="btn" onClick={onClose}>انصراف</button></>}>
       <div className="grid grid-3" style={{ marginBottom: 12 }}>
         <Field label="تاریخ"><input className="input" type="date" value={f.date} onChange={(e) => set("date", e.target.value)} /></Field>
-        <Field label="نمبر چک"><input className="input ltr" value={f.num} onChange={(e) => set("num", e.target.value)} /></Field>
+        <Field label="بررسی #"><input className="input ltr" value={f.num} onChange={(e) => set("num", e.target.value)} /></Field>
         <Field label="وضعیت"><select className="select" value={f.status} onChange={(e) => set("status", e.target.value)}>
           <option value="pending">در جریان</option><option value="passed">پاس‌شده</option>
         </select></Field>
       </div>
       <Field label="حساب" req style={{ marginBottom: 12 }}><CustomerPicker customers={customers} value={f.account} onChange={(v) => set("account", v)} allowEmpty={false} /></Field>
       <div className="grid grid-2" style={{ marginBottom: 12 }}>
-        <Field label="ارز"><select className="select" value={f.currency} onChange={(e) => set("currency", e.target.value)}>
+        <Field label="واحد پول"><select className="select" value={f.currency} onChange={(e) => set("currency", e.target.value)}>
           {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
         </select></Field>
         <Field label="مبلغ" req><input className="input ltr" value={f.amount} onChange={(e) => set("amount", e.target.value)} /></Field>
       </div>
-      <Field label="شرح"><textarea className="input" value={f.description} onChange={(e) => set("description", e.target.value)} /></Field>
+      <Field label="جزئیات"><textarea className="input" value={f.description} onChange={(e) => set("description", e.target.value)} /></Field>
+      <Field label="کپی اسکن شده" style={{ marginTop: 10 }}>
+        <label className="ms-file">
+          <span>{f.img || "No file chosen"}</span>
+          <input type="file" onChange={(e) => set("img", e.target.files?.[0]?.name || "")} />
+        </label>
+      </Field>
     </Modal>
   );
 }

@@ -191,14 +191,14 @@ function TxModal({ open, onClose, currencies, customers, onSaved }: {
         <div className="entry-grid" style={{ marginBottom: 12 }}>
           <div className="entry-balance-line"><span>موجودی حساب بنام</span></div>
           <div />
-          <div className="entry-balance-line"><span>موجودی حساب جمع</span></div>
+          <div className="entry-balance-line"><span>موجودی حساب رسید</span></div>
           <div />
         </div>
 
         <div className="entry-grid">
           <Field label="تاریخ"><input className="input ltr" type="date" value={f.date} onChange={(e) => set("date", e.target.value)} /></Field>
           <Field label="معامله #"><input className="input ltr" value={f.num} onChange={(e) => set("num", e.target.value)} /></Field>
-          <Field label="کمیشن حساب برد"><input className="input ltr" inputMode="decimal" placeholder="0" value={f.fromCommission} onChange={(e) => set("fromCommission", e.target.value)} /></Field>
+          <Field label="کمیشن حساب بید"><input className="input ltr" inputMode="decimal" placeholder="0" value={f.fromCommission} onChange={(e) => set("fromCommission", e.target.value)} /></Field>
           <Field label="کمیشن حساب رسید"><input className="input ltr" inputMode="decimal" placeholder="0" value={f.toCommission} onChange={(e) => set("toCommission", e.target.value)} /></Field>
         </div>
 

@@ -896,7 +896,7 @@ export async function setTransactionStatus(txUid: string, status: string): Promi
 
 export async function createCheque(input: {
   date: string; num: string; account: string; currency: string; amount: number;
-  description?: string; status?: string;
+  description?: string; status?: string; img?: string;
 }): Promise<number> {
   const sess = getSession();
   const company = await getCompany();
@@ -914,6 +914,7 @@ export async function createCheque(input: {
     currency_symbol: cmap.get(input.currency)?.symbol,
     currency_name: cmap.get(input.currency)?.name,
     cheque_amount: String(input.amount),
+    cheque_img: input.img || null,
     description: input.description || "",
     status: input.status || "pending",
     user_id: sess?.uid || null,
@@ -933,7 +934,8 @@ export async function createCheque(input: {
 
 export async function createExpense(input: {
   date: string; category: string; account?: string; currency: string; amount: number;
-  description?: string; recipient?: string;
+  description?: string; recipient?: string; expenseType?: string;
+  currency2?: string; amount2?: number;
 }): Promise<number> {
   const sess = getSession();
   const company = await getCompany();
@@ -943,7 +945,7 @@ export async function createExpense(input: {
   await insertRow("expenses", {
     uid: eUid,
     branch_id: sess?.branch_id || company.branchId || null,
-    expense_type: "normal",
+    expense_type: input.expenseType || "normal",
     account: input.account || null,
     expense_date: input.date,
     sorting_date_time: nowSql(),
@@ -954,6 +956,10 @@ export async function createExpense(input: {
     expense_currency_1: input.currency,
     expense_currency_symbol_1: cur?.symbol,
     expense_currency_name_1: cur?.name,
+    expense_amount_2: input.amount2 ? String(input.amount2) : null,
+    expense_currency_2: input.currency2 || null,
+    expense_currency_symbol_2: input.currency2 ? cmap.get(input.currency2)?.symbol : null,
+    expense_currency_name_2: input.currency2 ? cmap.get(input.currency2)?.name : null,
     description: input.description || "",
     paid: "yes",
     user_id: sess?.uid || null,

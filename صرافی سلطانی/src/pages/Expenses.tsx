@@ -107,7 +107,7 @@ function ExpenseModal({ open, onClose, currencies, onSaved }: any) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [cats, setCats] = useState<string[]>([]);
-  const [f, setF] = useState<any>({ date: todaySql(), category: "", currency: currencies[0]?.uid || "", amount: "", description: "", recipient: "" });
+  const [f, setF] = useState<any>({ date: todaySql(), type: "simple_expense", category: "", currency: currencies[0]?.uid || "", amount: "", currency2: "", amount2: "", description: "", recipient: "" });
   const set = (k: string, v: any) => setF((x: any) => ({ ...x, [k]: v }));
 
   useEffect(() => {
@@ -123,7 +123,12 @@ function ExpenseModal({ open, onClose, currencies, onSaved }: any) {
   async function submit() {
     setBusy(true);
     try {
-      await createExpense({ date: f.date, category: f.category, currency: f.currency, amount: num(f.amount), description: f.description, recipient: f.recipient });
+      await createExpense({
+        date: f.date, category: f.category, currency: f.currency, amount: num(f.amount),
+        description: f.description, recipient: f.recipient, expenseType: f.type,
+        currency2: f.type === "exchange_expense" ? f.currency2 : undefined,
+        amount2: f.type === "exchange_expense" ? num(f.amount2) : undefined,
+      });
       toast.push("مصرف ثبت شد"); onSaved(); onClose();
     } catch (e: any) { toast.push(String(e?.message || e), "error"); } finally { setBusy(false); }
   }
@@ -132,19 +137,29 @@ function ExpenseModal({ open, onClose, currencies, onSaved }: any) {
     <Modal open={open} onClose={onClose} title="ثبت مصرف" sub="هزینه از صندوق شرکت"
       footer={<><button className="btn btn-primary" disabled={busy} onClick={submit}>{busy ? <span className="spinner light" /> : <Wallet size={15} />} ثبت مصرف</button><button className="btn" onClick={onClose}>انصراف</button></>}>
       <div className="grid grid-3" style={{ marginBottom: 12 }}>
+        <Field label="ساده/تبادله؟">
+          <select className="select" value={f.type} onChange={(e) => set("type", e.target.value)}>
+            <option value="simple_expense">ساده</option><option value="exchange_expense">تبادله</option>
+          </select>
+        </Field>
         <Field label="تاریخ"><input className="input" type="date" value={f.date} onChange={(e) => set("date", e.target.value)} /></Field>
-        <Field label="شاخه"><select className="select" value={f.category} onChange={(e) => set("category", e.target.value)}>
+        <Field label="نام مصرف"><input className="input" value={f.recipient} onChange={(e) => set("recipient", e.target.value)} placeholder="مثلاً کرایهٔ ماه" /></Field>
+        <Field label="دسته بندی"><select className="select" value={f.category} onChange={(e) => set("category", e.target.value)}>
           {cats.map((c) => <option key={c} value={c}>{c}</option>)}
         </select></Field>
-        <Field label="عنوان مصرف"><input className="input" value={f.recipient} onChange={(e) => set("recipient", e.target.value)} placeholder="مثلاً کرایهٔ ماه" /></Field>
-      </div>
-      <div className="grid grid-2" style={{ marginBottom: 12 }}>
-        <Field label="ارز"><select className="select" value={f.currency} onChange={(e) => set("currency", e.target.value)}>
+        <Field label="واحد پول"><select className="select" value={f.currency} onChange={(e) => set("currency", e.target.value)}>
           {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
         </select></Field>
         <Field label="مبلغ" req><input className="input ltr" value={f.amount} onChange={(e) => set("amount", e.target.value)} /></Field>
+        {f.type === "exchange_expense" && <>
+          <Field label="ارز مبادله ای"><select className="select" value={f.currency2} onChange={(e) => set("currency2", e.target.value)}>
+            <option value="">--انتخاب--</option>
+            {currencies.map((c: any) => <option key={c.uid} value={c.uid}>{c.name}</option>)}
+          </select></Field>
+          <Field label="مبلغ مبادله"><input className="input ltr" value={f.amount2} onChange={(e) => set("amount2", e.target.value)} /></Field>
+        </>}
       </div>
-      <Field label="شرح"><textarea className="input" value={f.description} onChange={(e) => set("description", e.target.value)} /></Field>
+      <Field label="جزئیات"><textarea className="input" value={f.description} onChange={(e) => set("description", e.target.value)} /></Field>
     </Modal>
   );
 }

@@ -16,9 +16,13 @@ export default function Reports() {
   const toast = useToast();
   const [params] = useSearchParams();
   const normTab = (q: string | null) => {
-    if (q === "dollar") return "customers";
-    if (q === "pnl" || q === "income" || q === "daily-capital") return "profit";
-    if (q === "customers" || q === "commission" || q === "trial") return q;
+    if (q === "dollar") return "dollar";
+    if (q === "balance") return "statement";
+    if (q === "general") return "balance";
+    if (q === "pnl" || q === "income") return "profit";
+    if (q === "daily-capital") return "daily";
+    if (q === "hawala-statement") return "hawala";
+    if (["customers", "commission", "trial", "branches", "mashkok", "daily", "hawala", "grand", "currency", "dollar", "statement"].includes(String(q))) return String(q);
     return "balance";
   };
   const [tab, setTab] = useState(() => normTab(params.get("tab")));
@@ -113,11 +117,53 @@ export default function Reports() {
     const grandRows = [...grandMap.values()].sort((a, b) => (Number(a.account) || 0) - (Number(b.account) || 0) || a.name.localeCompare(b.name, "fa"));
     const safeRows = accountRows.filter((r: any) => r.isSafe);
 
+    const branchRows = await all<any>(
+      `SELECT COALESCE(b.name, 'مرکزی') AS branch, s.branch_id, s.currency,
+              MAX(s.currency_name) AS currency_name, MAX(s.currency_symbol) AS currency_symbol,
+              SUM(CAST(s.debit AS REAL)) AS d, SUM(CAST(s.credit AS REAL)) AS c
+       FROM statement s LEFT JOIN branches b ON b.uid = s.branch_id
+       ${dateWhere.length ? "WHERE " + dateWhere.map((w) => w.replace("statement_date", "s.statement_date")).join(" AND ") : ""}
+       GROUP BY s.branch_id, s.currency ORDER BY branch, s.currency`,
+      dateParams
+    );
+    const mashkokRows = await all<any>(
+      `SELECT s.*, c.account AS customer_account
+       FROM statement s LEFT JOIN customers c ON c.uid = s.customer
+       WHERE s.mashkok='yes'
+       ${dateWhere.length ? "AND " + dateWhere.map((w) => w.replace("statement_date", "s.statement_date")).join(" AND ") : ""}
+       ORDER BY s.statement_date DESC, s.id DESC LIMIT 300`,
+      dateParams
+    );
+    const sentRows = await all<any>(
+      `SELECT h.*, 'ارسالی' AS kind FROM sent_hawala h
+       ${dateWhere.length ? "WHERE " + dateWhere.map((w) => w.replace("statement_date", "hawala_date")).join(" AND ") : ""}
+       ORDER BY h.hawala_date DESC, h.id DESC LIMIT 200`,
+      dateParams
+    );
+    const recRows = await all<any>(
+      `SELECT h.*, 'دریافتی' AS kind FROM recieved_hawala h
+       ${dateWhere.length ? "WHERE " + dateWhere.map((w) => w.replace("statement_date", "rec_hawala_date")).join(" AND ") : ""}
+       ORDER BY h.rec_hawala_date DESC, h.id DESC LIMIT 200`,
+      dateParams
+    );
+    const hawalaRows = [...sentRows, ...recRows].sort((a, b) =>
+      String(b.hawala_date || b.rec_hawala_date || "").localeCompare(String(a.hawala_date || a.rec_hawala_date || ""))
+    ).slice(0, 300);
+    const dailyRows = await all<any>(
+      `SELECT exchange_date AS date, COUNT(*) AS cnt,
+              SUM(CAST(purchase_amount AS REAL)) AS purchase, SUM(CAST(sale_amount AS REAL)) AS sale,
+              SUM(CAST(profit_loss AS REAL)) AS profit
+       FROM exchange
+       ${dateWhere.length ? "WHERE " + dateWhere.map((w) => w.replace("statement_date", "exchange_date")).join(" AND ") : ""}
+       GROUP BY exchange_date ORDER BY exchange_date DESC LIMIT 90`,
+      dateParams
+    );
+
     return {
       trial, customerRows, recv, pay, accountRows, grandRows, safeRows,
       capital: sumUSD(capital), liabilities: sumUSD(liabilities),
       assets: sumUSD(assets, "rate"), taxes: sumUSD(taxes), expenses: sumUSD(expenses, "expense_amount_1"),
-      commissionUSD, commissionRows, exPL, cmap,
+      commissionUSD, commissionRows, exPL, cmap, branchRows, mashkokRows, hawalaRows, dailyRows,
       counts: {
         capital: capital.length, liabilities: liabilities.length, assets: assets.length,
         taxes: taxes.length, expenses: expenses.length,
@@ -200,6 +246,12 @@ export default function Reports() {
     trial: ["تراز آزمایشی", "جمع بنام و جمع اقلام"],
     profit: ["صورت حساب سود و زیان", "عواید، مصارف و مفاد"],
     commission: ["گزارش کمیشن ها", "کمیشن حواله و تبادله"],
+    branches: ["ترازنامه نمایندگی ها", "مانده هر نمایندگی به تفکیک ارز"],
+    statement: ["ترازنامه جمع/بنام", "جمع و بنام هر حساب"],
+    dollar: ["موجودی بر اساس دالر", "بیلانس مشتریان معادل دالر"],
+    mashkok: ["گزارش معاملات مشکوک", "معاملات علامت‌گذاری‌شده"],
+    hawala: ["استیتمنت حواله ها", "فهرست حواله‌های ارسالی و دریافتی"],
+    daily: ["گزارش سرمایه به اساس روز نرخ", "مفاد و نقص روزانه تبادله"],
   } as Record<string, [string, string]>)[tab] || ["ترازنامه عمومی", "ترازنامه، صورت حساب و کمیشن‌ها"];
 
   return (
@@ -227,11 +279,17 @@ export default function Reports() {
         { id: "trial", label: "تراز آزمایشی" },
         { id: "profit", label: "سود و زیان" },
         { id: "commission", label: "کمیشن‌ها" },
+        { id: "statement", label: "ترازنامه جمع/بنام" },
+        { id: "dollar", label: "موجودی بر اساس دالر" },
+        { id: "branches", label: "ترازنامه نمایندگی ها" },
+        { id: "mashkok", label: "معاملات مشکوک" },
+        { id: "hawala", label: "استیتمنت حواله ها" },
+        { id: "daily", label: "روز نرخ" },
       ]} />
 
       {loading ? <Loading text="در حال محاسبهٔ گزارش…" /> : data && (
         <>
-          {tab === "balance" && (
+          {(tab === "balance" || tab === "statement") && (
             <>
               <div className="grid grid-4" style={{ marginBottom: 16 }}>
                 <div className="stat"><div className="label">دارایی‌ها</div><div className="value" dir="ltr">${fmt(data.assets)}</div><div className="foot">املاک و دارایی‌های ثابت</div></div>
@@ -373,7 +431,7 @@ export default function Reports() {
             </div>
           )}
 
-          {tab === "customers" && (
+          {(tab === "customers" || tab === "dollar") && (
             <div className="grid grid-2">
               <div className="card">
                 <div className="card-head"><h3>بنام — طلب از مشتریان</h3><div className="spacer" /><span className="chip red">${fmt(data.recv)}</span></div>
@@ -450,6 +508,103 @@ export default function Reports() {
                     </tbody>
                   </table>
                 ) : <Empty title="کمیشنی ثبت نشده" />}
+              </div>
+            </div>
+          )}
+
+          {tab === "branches" && (
+            <div className="card">
+              <div className="card-head"><h3>ترازنامه نمایندگی ها</h3></div>
+              <div className="table-wrap">
+                <table className="tbl">
+                  <thead><tr><th>نمایندگی</th><th>واحد پول</th><th className="ltr">بنام</th><th className="ltr">جمع</th><th className="ltr">بیلانس</th></tr></thead>
+                  <tbody>
+                    {data.branchRows.map((r: any, i: number) => (
+                      <tr key={i}>
+                        <td style={{ fontWeight: 700 }}>{r.branch}</td>
+                        <td>{r.currency_name || data.cmap.get(String(r.currency))?.name || r.currency}</td>
+                        <td className="ltr">{fmt(num(r.d))}</td>
+                        <td className="ltr">{fmt(num(r.c))}</td>
+                        <td className="ltr" style={{ color: num(r.d) - num(r.c) >= 0 ? "var(--green)" : "var(--red)" }}>{fmt(num(r.d) - num(r.c))}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {!data.branchRows.length && <Empty title="داده‌ای برای نمایندگی‌ها نیست" />}
+              </div>
+            </div>
+          )}
+
+          {tab === "mashkok" && (
+            <div className="card">
+              <div className="card-head"><h3>گزارش معاملات مشکوک</h3><div className="spacer" /><span className="chip red">{data.mashkokRows.length}</span></div>
+              <div className="table-wrap">
+                <table className="tbl">
+                  <thead><tr><th>#</th><th>تاریخ</th><th>مشتری</th><th>ماژول</th><th>جزئیات</th><th className="ltr">بنام</th><th className="ltr">جمع</th></tr></thead>
+                  <tbody>
+                    {data.mashkokRows.map((r: any, i: number) => (
+                      <tr key={r.id}>
+                        <td>{i + 1}</td><td><DateText value={r.statement_date} /></td>
+                        <td>{r.customer_name || r.customer}</td><td>{r.module_name}</td>
+                        <td style={{ fontSize: 11 }}>{r.description || "—"}</td>
+                        <td className="ltr">{fmt(num(r.debit))}</td><td className="ltr">{fmt(num(r.credit))}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {!data.mashkokRows.length && <Empty title="معاملهٔ مشکوکی ثبت نشده" />}
+              </div>
+            </div>
+          )}
+
+          {tab === "hawala" && (
+            <div className="card">
+              <div className="card-head"><h3>استیتمنت حواله ها</h3><div className="spacer" /><span className="chip gray">{data.hawalaRows.length}</span></div>
+              <div className="table-wrap">
+                <table className="tbl">
+                  <thead><tr><th>#</th><th>تاریخ</th><th>نوعیت</th><th>حواله#</th><th>فرستنده</th><th>گیرنده</th><th>ولایت</th><th className="ltr">مبلغ</th><th className="ltr">نرخ</th><th className="ltr">مبلغ تبادله</th><th className="ltr">کمیشن</th><th>جزئیات</th></tr></thead>
+                  <tbody>
+                    {data.hawalaRows.map((r: any, i: number) => {
+                      const sent = r.kind === "ارسالی";
+                      return (
+                        <tr key={`${r.kind}-${r.uid}`}>
+                          <td>{i + 1}</td>
+                          <td><DateText value={sent ? r.hawala_date : r.rec_hawala_date} /></td>
+                          <td><span className={`chip ${sent ? "amber" : "blue"}`}>{r.kind}</span></td>
+                          <td className="ltr">{sent ? r.hawala_num : r.rec_hawala_num}</td>
+                          <td>{r.sender_name}</td><td>{r.reciever_name}</td><td>{r.province || "—"}</td>
+                          <td className="ltr">{fmt(sent ? r.send_amount : r.send_amount)}</td>
+                          <td className="ltr">{fmt(r.rate, 2)}</td>
+                          <td className="ltr">{fmt(sent ? r.recieved_amount : r.rec_amount)}</td>
+                          <td className="ltr">{fmt(sent ? r.credit_commission : r.credit_commission)}</td>
+                          <td style={{ fontSize: 10.5 }}>{r.description || "—"}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                {!data.hawalaRows.length && <Empty title="حواله‌ای در این بازه نیست" />}
+              </div>
+            </div>
+          )}
+
+          {tab === "daily" && (
+            <div className="card">
+              <div className="card-head"><h3>گزارش سرمایه به اساس روز نرخ</h3></div>
+              <div className="table-wrap">
+                <table className="tbl">
+                  <thead><tr><th>تاریخ</th><th className="ltr">تعداد تبادله</th><th className="ltr">مبلغ خرید</th><th className="ltr">مبلغ فروش</th><th className="ltr">مفاد / نقص</th></tr></thead>
+                  <tbody>
+                    {data.dailyRows.map((r: any) => (
+                      <tr key={r.date}>
+                        <td><DateText value={r.date} /></td><td className="ltr">{fmt(r.cnt)}</td>
+                        <td className="ltr">{fmt(num(r.purchase))}</td><td className="ltr">{fmt(num(r.sale))}</td>
+                        <td className="ltr" style={{ color: num(r.profit) >= 0 ? "var(--green)" : "var(--red)" }}>{fmt(num(r.profit))}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {!data.dailyRows.length && <Empty title="تبادله‌ای در این بازه نیست" />}
               </div>
             </div>
           )}

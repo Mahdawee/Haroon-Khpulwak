@@ -1551,3 +1551,9 @@ table.tbl .act-view { background: #fff4de !important; color: #ffa800 !important;
 .tbl.ms-teal-table thead th { background: linear-gradient(180deg,#26cfc8,#12bfb7) !important; color:#fff !important; font-weight:800; border-color:#0fada6 !important; }
 .tbl.ms-teal-table tbody tr:nth-child(odd) { background:#f7fdfd; }
 .ms-info-plus { width: 16px; height: 16px; line-height: 14px; border: 0; border-radius: 3px; background: #ffb822; color: #fff; font-weight: 900; padding: 0; margin-inline-start: 3px; cursor: pointer; }
+.select2-input { background: #cfeffb !important; border: 1px solid #a9d7e8 !important; border-radius: 3px !important; height: 32px !important; font-size: 11.5px !important; }
+.drop-panel { border-radius: 4px !important; box-shadow: 0 10px 26px #0e2b3c33 !important; border: 1px solid #b9d9e8 !important; }
+.drop-panel .cust-cell { padding: 5px 8px !important; border-bottom: 1px solid #eef4f8; }
+.drop-panel .cust-cell:hover, .drop-panel .cust-cell.active { background: #1bc5bd !important; color: #fff; }
+.select2-acc { min-width: 30px; text-align: center; padding: 1px 5px; border-radius: 3px; background: #1bc5bd; color: #fff; font-size: 10px; font-weight: 800; }
+.drop-panel .cust-cell:hover .select2-acc { background: #fff; color: #0e9f98; }
