@@ -1,0 +1,1 @@
+{"name":"sarafi-interaction-tests","private":true,"scripts":{"test":"node ui.cjs && node rec-execute.cjs && node rec-single-view.cjs && node rec-undo.cjs && node trans-group.cjs && node trans-totals.cjs"},"devDependencies":{"jsdom":"30.1.0"}}

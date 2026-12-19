@@ -1,0 +1,6 @@
+{
+  "name": "sarafi-rate-input-tests",
+  "private": true,
+  "scripts": {"test": "node dom.cjs"},
+  "devDependencies": {"jsdom": "30.1.0"}
+}

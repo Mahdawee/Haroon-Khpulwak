@@ -1,0 +1,25 @@
+const {JSDOM,VirtualConsole}=require('jsdom'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+let n=0;const ck=(v,label)=>{assert.ok(v,label);n++},tick=()=>new Promise(r=>setTimeout(r,0));
+(async()=>{
+const markup=`<form id="recExecutionForm" data-number="R1" data-amount="100 USD"><input name="csrf" value="token"><input name="id" value="1"><input name="version" value="version"><input name="recipient_name" required value="Receiver"><input name="phone" value="0700123456" required><input name="tazkira" value="12345" required><input name="execution_date" id="rxDate" value="2024-01-03" required><select name="mode"><option value="cash">cash</option><option value="account">account</option></select><div id="rxAccountWrap"><select name="to_account"><option value="">choose</option><option value="client">Client</option></select></div><p id="rxCashHint"></p><input type="file" name="photo"><input type="checkbox" name="confirmed" value="1" required checked><div id="rxError" hidden></div><button id="rxSubmit" type="submit">execute</button></form>`;
+const d=new JSDOM(markup,{url:'https://sarafi.test/index.php?page=rec_execute&id=1',runScripts:'outside-only',virtualConsole:new VirtualConsole()}),w=d.window,form=w.document.querySelector('form'),field=k=>form.elements.namedItem(k),button=w.document.getElementById('rxSubmit'),error=w.document.getElementById('rxError');
+w.HTMLElement.prototype.scrollIntoView=function(){};
+let options,resolve,fires=0,requests=[];
+w.Swal={fire:o=>{fires++;options=o;return new Promise(r=>resolve=r);}};
+w.fetch=async(url,opts)=>{requests.push({url,opts});return{ok:false,json:async()=>({ok:false,message:'Validation failed'})};};
+w.eval(fs.readFileSync(path.join(__dirname,'../../assets/js/rec-execute.js'),'utf8'));
+const submit=()=>form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
+ck(field('to_account').disabled&&!field('to_account').required&&w.document.getElementById('rxAccountWrap').hidden,'cash hides and disables account');
+field('mode').value='account';field('mode').dispatchEvent(new w.Event('change'));ck(!field('to_account').disabled&&field('to_account').required&&!w.document.getElementById('rxAccountWrap').hidden,'account execution requires visible customer');
+submit();ck(fires===0&&requests.length===0,'missing customer prevents confirmation');field('to_account').value='client';field('phone').value='';submit();ck(fires===0,'missing required identity prevents confirmation');field('phone').value='0700123456';
+submit();ck(fires===1&&requests.length===0&&button.disabled,'submit opens confirmation, no financial POST yet');ck(options.text.includes('100 USD')&&options.text.includes('Client')&&options.text.includes('Receiver')&&options.text.includes('2024-01-03'),'confirmation names amount, target, recipient, date');
+submit();ck(fires===1,'double submit locked');resolve({isConfirmed:false});await tick();ck(requests.length===0&&!button.disabled,'cancel keeps form and sends nothing');
+const photo=new w.File(['fake image for multipart UI test'],'portrait.png',{type:'image/png'});Object.defineProperty(field('photo'),'files',{value:[photo],configurable:true});
+submit();field('recipient_name').value='Changed after review';resolve({isConfirmed:true});await tick();ck(requests.length===1&&requests[0].url==='api/execute_rec.php'&&requests[0].opts.method==='POST','dedicated single POST');
+const payload=requests[0].opts.body;ck(payload instanceof w.FormData&&payload.get('csrf')==='token'&&payload.get('id')==='1'&&payload.get('version')==='version','multipart includes CSRF, ID and stale guard');ck(payload.get('recipient_name')==='Receiver'&&payload.get('to_account')==='client'&&payload.get('confirmed')==='1','reviewed payload frozen');ck(!requests[0].opts.headers,'browser supplies multipart boundary');ck(!error.hidden&&error.textContent==='Validation failed'&&!button.disabled,'server validation preserves form and allows correction');
+w.fetch=async()=>{throw Error('offline');};submit();resolve({isConfirmed:true});await tick();ck(error.textContent.includes('وضعیت حواله')&&!button.disabled,'uncertain result warns to check status, no blind retry');
+let release;w.fetch=()=>new Promise(r=>release=r);submit();resolve({isConfirmed:true});await tick();const nav=new w.Event('beforeunload',{cancelable:true});w.dispatchEvent(nav);ck(nav.defaultPrevented&&button.disabled,'in-flight navigation warns and duplicate submit locked');
+release({ok:false,json:async()=>({ok:false,message:'stale'})});await tick();ck(!button.disabled,'lock released after failure');
+Object.defineProperty(field('photo'),'files',{value:[{size:2097153}],configurable:true});const count=fires;submit();ck(fires===count&&error.textContent.includes('۲'),'oversized document rejected before confirmation');
+d.window.close();console.log(`${n} detailed received-execution UI checks passed`);
+})().catch(e=>{console.error(e);process.exit(1)});

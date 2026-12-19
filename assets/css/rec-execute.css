@@ -1,0 +1,53 @@
+/* All execution fields are visible together. No wizard, clipped cards or inner scroll. */
+.rec-execution-page{max-width:1400px;margin:auto}
+.rec-exec-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.rec-exec-heading h1{font-size:20px;font-weight:800;margin:2px 0}.rec-exec-heading p{color:#64748b;font-size:11px;margin:0}
+.rec-execution-page .list-card{margin-bottom:8px;padding:12px}
+.rec-exec-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 12px;margin:0}
+.rec-exec-summary small,.rec-exec-summary dt{display:block;color:#64748b;font-size:10px;margin-bottom:1px;font-weight:500}
+.rec-exec-summary strong{display:block;font-size:14px}.rec-exec-summary dd,.rec-exec-summary span,.rec-exec-summary strong{overflow-wrap:anywhere;margin:0}
+.rec-compact-summary{font-size:12px}
+.rec-execution-page h2{font-size:15px;font-weight:800;margin:0 0 10px}.rec-execution-page h2 small{font-size:10px;color:#64748b;font-weight:400}
+.rec-execution-page label{font-size:11px;font-weight:600;margin-bottom:3px}.rec-execution-page label>b{color:#dc2626}
+.rec-execution-page .form-control,.rec-execution-page .form-select{border-radius:7px;min-height:32px;font-size:12px;padding:5px 8px}
+.rec-execution-page .form-select{padding-inline-end:28px}
+.rec-execution-page textarea{resize:vertical}
+.rec-execution-page [hidden]{display:none!important}
+.rec-form-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:stretch}
+.rec-form-grid>.list-card{min-width:0;margin:0}
+.rec-form-grid .row{--bs-gutter-x:10px;--bs-gutter-y:9px}
+.rec-exec-hint{color:#526477;font-size:10px;line-height:1.5;margin:0}
+.rec-attachments p,.rx-help{font-size:10px!important;color:#64748b;margin:0 0 8px}
+.rec-attachments input[type=file]{font-size:10px;padding:4px;min-width:0;width:100%}
+.rec-attachments input::file-selector-button{padding:5px;margin-block:-4px;font-size:10px}
+.rx-existing{font-size:10px;display:block}.rx-help{margin:7px 0 0}
+.rec-exec-notes{white-space:pre-wrap;overflow-wrap:anywhere}
+.rec-exec-submit{padding:10px 0 0}.rec-exec-submit .alert{font-size:12px;padding:8px;margin:0 0 8px}
+.rx-controls{display:flex;align-items:center;justify-content:space-between;gap:10px}.rx-controls .btn{font-size:13px;padding:8px 18px;white-space:nowrap}
+.rx-confirm{display:flex;align-items:center;gap:8px;margin:0!important}.rx-confirm input{width:17px;height:17px;flex-shrink:0;accent-color:#1672c4}
+.rec-history>summary{padding:12px;cursor:pointer;color:#526477;font-size:13px}.rec-exec-history{margin-top:12px}
+body.rec-exec-compact{display:flex;flex-direction:column;min-height:100dvh}
+.rec-exec-compact>.topbar+.d-flex{flex:1;align-items:stretch}
+.rec-exec-compact .sidebar{min-height:0}.rec-exec-compact .content{min-height:0;min-width:0}
+.rec-exec-compact>.topbar,.rec-exec-compact>.footer{flex-shrink:0}
+@media(max-width:1100px){.rec-form-grid{grid-template-columns:1fr 1fr}.rec-attachments{grid-column:1/-1}.rec-attachments .col-6{width:33.3333%}}
+@media(max-width:700px){
+ .rec-exec-heading{gap:5px;align-items:flex-start}.rec-exec-heading h1{font-size:16px}.rec-exec-heading .crumbs{font-size:10px}.rec-exec-heading p{font-size:10px}
+ .rec-exec-heading .btn{font-size:10px;padding:5px 7px}.rec-exec-heading .d-flex{gap:4px!important;justify-content:flex-end}
+ .rec-execution-page .list-card{padding:8px}.rec-compact-summary{font-size:10px;gap:5px}.rec-compact-summary strong{font-size:11px}.rec-compact-summary small{font-size:9px}
+ .rec-form-grid{gap:7px}.rec-execution-page h2{font-size:12px;margin-bottom:7px}.rec-form-grid .row{--bs-gutter-x:6px;--bs-gutter-y:6px}
+ .rec-execution-page label{font-size:10px}.rec-execution-page .form-control,.rec-execution-page .form-select{font-size:11px;padding:4px;min-height:29px}
+ .rec-execution-page .form-select{padding-inline-end:20px}.rec-payment .col-6{width:100%}.rec-identity .col-6{width:100%}
+ .rec-attachments input[type=file]{font-size:9px}.rec-attachments input::file-selector-button{font-size:9px;padding:4px}
+ .rec-exec-submit{padding-top:8px}.rx-controls .btn{font-size:11px;padding:7px 10px}.rx-confirm{font-size:10px!important}
+}
+@media print{.rec-execution-page form,.no-print{display:none!important}.rec-execution-page .list-card{break-inside:avoid;box-shadow:none;border:1px solid #ddd}}
+/* Scope compact spacing to this form; keep all data fields and all parties visible. */
+.rec-form-grid .row{row-gap:0}
+@media(max-width:700px){
+ .rec-identity .col-6,.rec-payment .col-6{width:50%}
+ .rec-exec-compact .topbar{flex-wrap:nowrap;min-height:48px;padding:6px!important;gap:4px}
+ .rec-exec-compact .topbar>.d-flex{gap:4px!important}
+ .rec-exec-compact .topbar [data-bs-target="#quickPanel"]{display:none}
+ .rec-exec-compact .topbar img{width:28px!important;height:28px!important}
+}

@@ -1,0 +1,2 @@
+date,hawala_num,send_currency,send_amount,rec_currency,rec_amount,rate,formula,sender,receiver,from,to,province,description,status
+2026-09-14,2001,USD,500,AFN,34000,68,multiply,کریم,سمیع,3,1,کابل,تست,pending

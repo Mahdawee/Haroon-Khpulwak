@@ -1,0 +1,233 @@
+*{font-family:'Vazirmatn',Tahoma,sans-serif}
+body{background:#eef1f6;margin:0}
+.topbar{background:#fff;border-bottom:1px solid #e3e6ee;min-height:64px;position:sticky;top:0;z-index:1000}
+.top-title{font-size:18px;font-weight:900;color:#000}
+.sidebar{width:270px;background:#1e1e2d;color:#a2a3b7;min-height:calc(100vh - 64px);position:sticky;top:64px}
+.sidebar .menu{list-style:none;padding:0;margin:0}
+.sidebar .menu a{display:flex;align-items:center;gap:8px;color:#a2a3b7;text-decoration:none;padding:10px 14px;font-weight:900;font-size:15px}
+.sidebar .menu a.active,.sidebar .menu a:hover{background:#43425d;color:#fff;border-radius:6px}
+.sidebar .sub ul{list-style:none;padding-right:18px;display:none}
+.sidebar .sub.open ul{display:block}
+.content{background:#eef1f6;min-height:calc(100vh - 110px)}
+.card-kpi{border:0;border-radius:10px}
+.kpi-title{color:#59d0ff;font-weight:900;font-size:20px}
+.modal-content{border-radius:16px}
+.custom-bg-input{background:#d9f0fb!important;border:1px solid #bfe3f5;border-radius:8px}
+.custom-bg-input:focus{background:#cdeaf9!important;border-color:#7cc7ec;box-shadow:0 0 0 .15rem rgba(56,189,246,.25)}
+.modal label{font-weight:700;font-size:13px;margin-bottom:2px}
+/* ---- Popup design system (مطابق اسکرین‌شات SarafMaster) ---- */
+.custom-popup{border:0;border-radius:22px;box-shadow:0 12px 45px rgba(0,0,0,.28)}
+.custom-popup .modal-header{border-bottom:1px solid #e8ebf1;padding:14px 22px;background:#fff;border-radius:22px 22px 0 0}
+.popup-title{font-weight:900;font-size:18px;margin:0;color:#111}
+.popup-close{width:32px;height:32px;border-radius:50%;background:#f1f5f9;border:0;font-size:18px;line-height:1;color:#555}
+.popup-close:hover{background:#e2e8f0}
+.custom-popup .modal-body{padding:18px 22px}
+.sec-box{border:3px solid #111;border-radius:8px;padding:10px 12px;margin:10px 0;background:#fff}
+.sec-box-title{border:1px solid #9aa0a6;border-radius:5px;text-align:center;font-weight:900;font-size:14px;padding:5px;margin:-3px -3px 10px;background:#fafafa}
+.bal-label{color:#e11d48;font-weight:900;font-size:13px}
+.bal-value{font-weight:900;font-size:14px;color:#111}
+.warn-row{background:#fde2e4;border-radius:12px;padding:10px 14px;color:#d90429;font-weight:700;font-size:13px}
+.warn-row .form-check-label{font-weight:700}
+.btn-add-list{background:#14b8a6;border:0;color:#fff;font-weight:900;border-radius:12px;padding:10px;font-size:15px}
+.btn-add-list:hover{background:#0d9488;color:#fff}
+.btn-add-list:disabled{background:#9ca3af}
+.btn-submit-all{background:#38bdf6;border:0;color:#fff;font-weight:900;border-radius:12px;padding:10px;font-size:15px}
+.btn-submit-all:hover{background:#0284c7;color:#fff}
+.btn-submit-all:disabled{background:#9ca3af}
+.staging-table th{background:#f1f5f9;font-size:12px}
+/* ---- جدول ثبت (staging) منظم ---- */
+.staging-table th,.staging-table td{font-size:12px;vertical-align:middle}
+.staging-table th{white-space:nowrap;text-align:center}
+.staging-table td{white-space:normal}
+.staging-table td.text-nowrap{white-space:nowrap}
+.staging-table td:last-child,.staging-table th:last-child{text-align:center;width:74px}
+.staging-table .badge{font-weight:700}
+.hawala-ex-col .sec-box,.hawala-simple-col .sec-box{height:100%}
+/* ---- Filter bar ---- */
+.filter-bar{background:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.filter-bar label{font-weight:700;font-size:12px;margin-bottom:2px}
+.totals-row{background:#eef2f7;font-weight:900}
+/* ---- Pretty list pages (مطابق اسکرین‌شات اصلی) ---- */
+.crumbs{font-size:12px;color:#888;margin-bottom:6px}
+.crumbs b{color:#333}
+.filter-card{background:#fff;border-radius:10px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.filter-card label{font-weight:900;font-size:13px;margin-bottom:4px;display:block}
+.pill-input{border-radius:20px!important;background:#d9f0fb!important;border:1px solid #bfe3f5}
+.btn-search{background:#29b6f6;color:#fff;font-weight:900;border-radius:20px;padding:8px 34px;border:0;box-shadow:0 3px 10px rgba(41,182,246,.5)}
+.btn-search:hover{background:#0284c7;color:#fff}
+.btn-clear{background:#7dd3fc;color:#0c4a6e;font-weight:900;border-radius:20px;padding:8px 26px;border:0}
+.btn-clear:hover{background:#38bdf6;color:#fff}
+.list-card{background:#fff;border-radius:10px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.list-title{font-weight:900;font-size:20px;margin:0}
+.btn-new{background:#29b6f6;color:#fff;font-weight:900;border-radius:20px;padding:7px 20px;border:0;box-shadow:0 3px 10px rgba(41,182,246,.45)}
+.btn-new:hover{background:#0284c7;color:#fff}
+.btn-cols{background:#7dd3fc;color:#0c4a6e;font-weight:900;border-radius:20px;padding:7px 18px;border:0}
+/* ---- پنل تنظیم ستون‌ها: داخل کادر، قابل اسکرول، مناسب موبایل ---- */
+.cols-panel{background:#fff;border:1px solid #dfe7f1;border-radius:12px;padding:10px 12px;margin:0 0 10px;box-shadow:0 6px 18px rgba(15,23,42,.06);max-width:100%}
+.cols-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:13px;margin-bottom:8px;flex-wrap:wrap}
+.cols-panel-actions{display:flex;gap:6px;align-items:center}
+.cols-panel .cols-act{background:#eef1f6;border:0;border-radius:14px;padding:3px 12px;font-size:12px;font-weight:700;color:#333}
+.cols-panel .cols-act:hover{background:#dbe2ec}
+.cols-panel-body{display:flex;flex-wrap:wrap;gap:8px;max-height:190px;overflow:auto}
+.cols-item{display:flex;align-items:center;gap:6px;font-size:13px;background:#f5f9fd;border:1px solid #e4edf6;border-radius:9px;padding:6px 10px;margin:0;cursor:pointer;max-width:100%}
+.cols-item input{accent-color:#29b6f6;width:16px;height:16px;flex:0 0 auto}
+.cols-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-pass{background:#38bdf6;color:#001;font-weight:900;border-radius:40px;padding:10px 70px;border:0;font-size:26px;box-shadow:0 3px 12px rgba(56,189,246,.5)}
+.btn-pass:hover{background:#0284c7;color:#fff}
+.export-pills{display:flex;gap:6px;flex-wrap:wrap}
+.export-pills .pill{background:#eef1f6;border:0;border-radius:14px;padding:4px 12px;font-size:12px;font-weight:700;color:#333}
+.export-pills .pill:hover{background:#dbe2ec}
+/* ---- ستون «انجام/عمل» (آخرین ستون) همیشه در دید بماند، حتی وقتی جدول اسکرول می‌شود ---- */
+table.sticky-act > thead > tr > th:last-child,
+table.sticky-act > tbody > tr > td:last-child{
+  position: sticky; left: 0; z-index: 3; background: #fff; white-space: nowrap;
+  box-shadow: -6px 0 8px -6px rgba(15,23,42,.18);
+}
+html[dir="ltr"] table.sticky-act > thead > tr > th:last-child,
+html[dir="ltr"] table.sticky-act > tbody > tr > td:last-child{
+  left: auto; right: 0; box-shadow: 6px 0 8px -6px rgba(15,23,42,.18);
+}
+/* هدر ستون چسبان، رنگ هدر همان جدول را بگیرد (پیچ/آبی/بنفش) */
+table.sticky-act > thead > tr > th:last-child{ z-index: 4; background: inherit; }
+table.sticky-act > tbody > tr > td:last-child .act-icons{ flex-wrap: nowrap; }
+table.sticky-act > tbody > tr:nth-child(even) > td:last-child{ background: #fbfdff; }
+table.sticky-act > tbody > tr:hover > td:last-child{ background: #eef7ff; }
+@media print { table.sticky-act > thead > tr > th:last-child, table.sticky-act > tbody > tr > td:last-child{ position: static; box-shadow: none; } }
+
+table.peach-table{border:1px solid #e5d9c3}
+table.peach-table thead th{background:#ffdf9e!important;color:#111;font-weight:900;font-size:14px;border:1px solid #ecd9ac!important;white-space:nowrap}
+table.peach-table tbody td{border:1px solid #eee!important;vertical-align:middle;font-size:13px}
+table.peach-table tbody tr.recv-row{background:#d9f6f4}
+/* روزنامچه: رنگ ردیف‌ها مثل mastersoft (بردگی/بنام صورتی، رسیدگی/جمع فیروزه‌ای) */
+table.datatable tbody tr.bg-debit-row>td,table.peach-table tbody tr.bg-debit-row>td{background:#f64e6036!important}
+table.datatable tbody tr.bg-credit-row>td,table.peach-table tbody tr.bg-credit-row>td{background:#1bc5bd36!important}
+.time-badge{background:#ff9800;color:#fff;font-size:10px;border-radius:4px;padding:1px 6px;white-space:nowrap}
+/* ---- ردیف‌های استیتمنت: نااجرا / اجراشده / لغو (درک کنسلی) ---- */
+.bg-pending-row{background:#fff7df!important}
+.bg-passed-row{background:#eefaf0!important}
+.bg-cancel-row{background:#fdeaea!important}
+.bg-cancel-row td{color:#8b1a1a}
+.status-pill{background:#38bdf6;color:#fff;font-weight:900;border-radius:16px;padding:5px 22px;font-size:13px;display:inline-block;white-space:nowrap}
+.status-pill.red{background:#ef4444}.status-pill.green{background:#22c55e}.status-pill.gray{background:#9ca3af}
+/* ---- نوعیت در جدول تبادله (پیل مثل mastersoft) ---- */
+.type-pill{display:inline-block;min-width:78px;padding:3px 10px;border-radius:14px;font-size:12px;font-weight:800;color:#fff;white-space:nowrap}
+.type-pill.cash{background:#f59e0b}
+.type-pill.account{background:#22c55e}
+.type-pill.c2c{background:#ec4899}
+#exTable tbody td,#exTable tfoot td{text-align:center}
+.act-icons{display:flex;gap:4px;justify-content:center}
+.act-icons a{width:26px;height:26px;border-radius:50%;background:#fff;border:1px solid #e3e6ee;display:inline-flex;align-items:center;justify-content:center;font-size:12px;text-decoration:none}
+.act-icons a:hover{background:#f1f5f9}
+.act-icons a.del{color:#ef4444}.act-icons a.edit{color:#14b8a6}.act-icons a.ok{color:#22c55e}.act-icons a.no{color:#ef4444}
+.amt{font-weight:900;white-space:nowrap}.amt small{font-weight:400;color:#666}
+/* ---- Roznamcha ---- */
+.kish-bar{border-radius:6px;color:#fff;font-weight:900;padding:6px;text-align:center;margin-bottom:4px;font-size:14px}
+.kish-bar small{font-weight:400}
+.kish-purple{background:#5b21b6}.kish-red{background:#dc2626}.kish-blue{background:#bae6fd;color:#0c4a6e}
+.roznamcha-table{border:2px solid #111}
+.roznamcha-table thead th{background:#1f2937!important;color:#fff!important;font-weight:900;font-size:13px;border:1px solid #444!important}
+.roznamcha-table tbody td{border:1px solid #ddd!important;font-size:13px;vertical-align:middle}
+.roznamcha-title{font-weight:900;font-size:18px;text-align:center;margin:8px 0}
+.cur-pill{background:#14b8a6;color:#fff;border:0;border-radius:14px;padding:3px 14px;font-size:12px;font-weight:700}
+.cur-pill:hover{background:#0d9488;color:#fff}
+.cust-search-btn{width:100%;background:#26263a;color:#cfd0e3;border:1px solid #3a3a55;border-radius:8px;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.cust-search-btn:hover{background:#30304a;color:#fff}
+.cust-search-item{text-align:right;font-size:13px;background:#fff}
+.cust-search-item.active{background:#29b6f6!important;color:#fff!important;border-color:#29b6f6!important}
+/* شمارندهٔ نتایج جستجوی مشتری — همیشه بالای لیست دیده شود */
+.cust-search-count{position:sticky;top:0;z-index:2;background:#26263a;color:#cfd0e3;border-bottom:1px solid #3a3a55}
+@media print{.topbar,.sidebar,.footer,.no-print{display:none!important}.content{padding:0!important}}
+table.dataTable{font-size:13px}
+.footer{background:#fff;border-top:1px solid #e3e6ee}
+@media(max-width:992px){.sidebar{position:fixed;z-index:1100;right:-280px;transition:.2s}.sidebar.show{right:0}}
+.red{color:red!important}.green{color:green!important}
+/* ---- Minimal top shortcuts (beside pending hawala) ---- */
+.top-shortcuts{gap:6px;margin:0 2px}
+.top-shortcut{width:30px;height:30px;border-radius:50%;border:0;display:inline-flex;align-items:center;justify-content:center;font-size:13px;transition:transform .12s,box-shadow .12s;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.top-shortcut:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.ts-journal{background:#e0f2f1;color:#0d9488}
+.ts-exchange{background:#e3f2fd;color:#0284c7}
+.ts-trans{background:#fce4ec;color:#e11d48}
+.ts-sent{background:#e8eaf6;color:#4338ca}
+.ts-rec{background:#fff3e0;color:#ef6c00}
+/* ---- Minimal quick panel (left side) ---- */
+.quick-minimal{width:230px!important;background:#fff;border:0;box-shadow:-8px 0 30px rgba(0,0,0,.12)}
+.quick-minimal-header{padding:12px 14px;border-bottom:1px solid #eef1f6}
+.quick-minimal-header h6{font-weight:900;font-size:14px;color:#111}
+.quick-minimal-body{display:flex;flex-direction:column;gap:6px;padding:12px}
+.quick-btn{display:flex;align-items:center;gap:8px;border:0;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;color:#333;background:#f4f6fa;text-align:right;width:100%;transition:background .12s,transform .12s}
+.quick-btn i{font-size:12px;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.quick-btn:hover{background:#e9edf3;transform:translateX(-2px)}
+.qb-journal i{color:#0d9488}.qb-exchange i{color:#0284c7}.qb-trans i{color:#e11d48}.qb-cheque i{color:#6d28d9}.qb-expense i{color:#b45309}.qb-sent i{color:#4338ca}.qb-rec i{color:#ef6c00}
+/* ---- cute minimal confirm popup ---- */
+.swal-min{border-radius:22px!important;padding:22px 18px!important;width:320px!important;font-size:14px}
+.swal-min .swal2-title{font-size:17px!important;font-weight:800;color:#111}
+.swal-min .swal2-icon{width:52px;height:52px;margin:0 auto 10px;font-size:12px}
+.swal-btn-ok{border-radius:999px!important;padding:7px 30px!important;font-weight:800;font-size:14px}
+.swal-btn-no{border-radius:999px!important;padding:7px 26px!important;font-weight:700;font-size:14px;color:#374151!important}
+/* ---- Select2 like native dropdowns (pill / custom-bg / default) ---- */
+.select2-container--bootstrap-5 .select2-selection--single{background:#fff;border:1px solid #dee2e6;border-radius:6px;min-height:38px;display:flex;align-items:center;padding:5px 12px;box-shadow:none}
+.select2-container--bootstrap-5.s2-pill .select2-selection--single{background:#d9f0fb;border:1px solid #bfe3f5;border-radius:20px}
+.select2-container--bootstrap-5.s2-cbg .select2-selection--single{background:#d9f0fb;border:1px solid #bfe3f5;border-radius:8px}
+.select2-container--bootstrap-5.select2-container--focus .select2-selection--single,
+.select2-container--bootstrap-5.select2-container--open .select2-selection--single{border-color:#7cc7ec;box-shadow:0 0 0 .15rem rgba(56,189,246,.25)}
+.select2-container--bootstrap-5 .select2-selection--single .select2-selection__rendered{color:#212529;font-weight:400;padding:0}
+.select2-container--bootstrap-5 .select2-selection--single .select2-selection__placeholder{color:#8aa0b4}
+.select2-dropdown{border:1px solid #bfe3f5;border-radius:12px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.14)}
+.select2-container--bootstrap-5 .select2-dropdown .select2-search{padding:8px}
+.select2-container--bootstrap-5 .select2-dropdown .select2-search__field{border:1px solid #bfe3f5;border-radius:8px;background:#f1f8fd;padding:6px 10px;outline:none}
+.select2-container--bootstrap-5 .select2-dropdown .select2-results__option{padding:7px 12px;font-size:13px}
+.select2-container--bootstrap-5 .select2-dropdown .select2-results__option--highlighted{background:#29b6f6!important;color:#fff}
+.select2-container--bootstrap-5 .select2-dropdown .select2-results__option[aria-selected=true]{font-weight:700;background:#e8f4fd}
+/* ---- i18n: fonts per language ---- */
+html[lang=en] *{font-family:'Inter',system-ui,-apple-system,Tahoma,sans-serif}
+html[lang=ps] *{font-family:'Vazirmatn','Noto Naskh Arabic',Tahoma,sans-serif}
+/* ---- i18n: LTR adjustments ---- */
+html[dir=ltr] .sidebar .sub ul{padding-right:0;padding-left:18px}
+html[dir=ltr] .cust-search-item{text-align:left}
+html[dir=ltr] .quick-btn{text-align:left}
+html[dir=ltr] .quick-btn:hover{transform:translateX(2px)}
+@media(max-width:992px){html[dir=ltr] .sidebar{right:auto;left:-280px}html[dir=ltr] .sidebar.show{left:0;right:auto}}
+/* ---- Balance overlay مستقل: بدون Bootstrap، همیشه وسط و قابل مشاهده ---- */
+.bal-overlay{position:fixed!important;top:0!important;left:0!important;width:100%!important;height:100%!important;background:rgba(15,23,42,.62)!important;z-index:99999!important;display:none;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+.bal-overlay.open{display:flex!important}
+.bal-dialog{width:100%;max-width:560px;max-height:88vh;overflow:auto}
+.bal-card{background:#fff;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.4);overflow:hidden}
+.bal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 18px;border-bottom:1px solid #e8ebf1;background:#fff}
+.bal-body{padding:16px 18px}
+.bal-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid #eef1f6;background:#fff}
+.bal-stmt{width:28px;height:28px;border-radius:50%;background:#fff;border:1px solid #e3e6ee;display:inline-flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;color:#14b8a6}
+.bal-stmt:hover{background:#f1f5f9}
+#balRows .bal-row td{vertical-align:middle}
+
+/* ===== mastersoft-style بخش تبادله/گزارشات: هدر جدول آبی، ردیف جمع، اخطارها ===== */
+table.peach-table thead.ms-thead th{background:#3699ff!important;color:#fff!important;border-color:#2b87e6!important;font-weight:900}
+table.peach-table thead.ms-thead th a,table.peach-table thead.ms-thead th span{color:#fff!important}
+.pointer-none{pointer-events:none;opacity:.65}
+.bal-label{font-weight:800;color:#333;font-size:13px}
+.bal-value{font-weight:800;color:#0d6b3f;font-size:13px}
+#exBalanceRow{background:#f7fbff;border:1px dashed #cfe3ff;border-radius:8px;padding:6px 10px}
+.warn-row{background:#fff8e1;border:1px solid #ffe082;border-radius:8px;padding:6px 10px;font-size:12.5px;font-weight:700;color:#7a5b00}
+table.peach-table tfoot .totals-row td{background:#eef2f7;font-weight:900;border-top:2px solid #c9d6e4!important}
+.ex-profit-badge{font-size:11px}
+
+/* ---------- «نوع ورودی» تبادل: دو طرف به‌صورت کارت شماره‌دار (ترتیب نخست/دوم واضح) ---------- */
+.ex-sides{display:flex;flex-direction:column;gap:10px}
+.ex-side{border:1px solid #e3e9f2;border-radius:14px;padding:10px 12px 12px;background:#fbfdff}
+.ex-side.ex-first{border-color:#7cc7ec;background:#f2faff;box-shadow:0 0 0 .12rem rgba(56,189,246,.12)}
+.ex-side-head{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:13.5px}
+.ex-side-num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;
+  background:#e8f4fd;color:#0f6c9c;font-weight:800}
+.ex-side.ex-first .ex-side-num{background:#29b6f6;color:#fff}
+@media (max-width:575.98px){ .ex-sides .col-6{width:100%;flex:0 0 100%;max-width:100%} }
+
+/* Full financial narrative: readable wrapping, no hidden/truncated amounts or notes. */
+td.tx-detail{min-width:230px;max-width:460px;white-space:normal;overflow-wrap:anywhere;line-height:1.85;text-align:start}
+@media print{td.tx-detail{min-width:0;max-width:none;overflow:visible;white-space:normal}}
+
+.act-icons a.rec-execution-edit{width:auto;min-width:62px;border-radius:8px;padding:0 6px;white-space:nowrap}
+
+/* ردیف Totals لیست معاملات (mastersoft-style) */
+/* ردیف Totals زیر هر قلم معامله (مثل mastersoft): لیبل راست سیاه، دو جمع زیر ستون‌های خودشان */
+.trans-totals td{font-weight:700;color:#111827;border-top:0;background:#fcfeff}
+.trans-totals td.trans-total-num{color:#0891b2}

@@ -1,0 +1,12 @@
+.sarafi-notices{position:fixed;z-index:12000;inset-block-start:22px;inset-inline-end:22px;display:flex;flex-direction:column;gap:10px;width:min(380px,calc(100vw - 28px));pointer-events:none}
+.sarafi-notice{--notice-color:#0c947c;--notice-soft:#e7f7f2;display:flex;align-items:flex-start;gap:12px;padding:16px;background:#fff;color:#183c49;border:1px solid #e3edf0;border-inline-start:3px solid var(--notice-color);border-radius:15px;box-shadow:0 10px 32px #19394418;pointer-events:auto;animation:notice-in .16s ease-out}
+.sarafi-notice.notice-error{--notice-color:#cf455c;--notice-soft:#fff0f2}
+.sarafi-notice.notice-warning{--notice-color:#aa750c;--notice-soft:#fff7df}
+.sarafi-notice.notice-info{--notice-color:#078aaa;--notice-soft:#e9f8fc}
+.notice-icon{display:grid;place-items:center;flex:0 0 30px;height:30px;background:var(--notice-soft);color:var(--notice-color);font:bold 18px system-ui;border-radius:10px}
+.notice-body{flex:1;min-width:0;text-align:start}.notice-body strong{font-size:13px;font-weight:700}.notice-body p{margin:4px 0 0;font-size:13px;line-height:1.8;color:#58707b;overflow-wrap:anywhere}
+.notice-close{background:none;border:0;color:#869ba4;line-height:1;font:20px system-ui;padding:0 3px;cursor:pointer}.notice-close:hover{color:#183c49}.notice-close:focus-visible{outline:2px solid #0891b2;outline-offset:3px}
+@keyframes notice-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+@media(max-width:600px){.sarafi-notices{inset-block-start:12px;inset-inline-end:14px}.sarafi-notice{padding:13px}}
+@media(prefers-reduced-motion:reduce){.sarafi-notice{animation:none}}
+@media print{.sarafi-notices{display:none!important}}
